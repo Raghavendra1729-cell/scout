@@ -17,7 +17,7 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | `POST /sample`, `POST /sample/reset` | Open the sample job, or put it aside and make a fresh one |
 | `POST /login`, `POST /logout` | Start or end a session |
 | `GET /me` | Who is logged in |
-| `GET /home` | What is waiting, then jobs |
+| `GET /home` | What is waiting for the manager (one line per person with their next step), then jobs |
 | `POST /jobs` | New job from a title and text |
 | `GET /jobs/{id}` | Job, rules, links, progress |
 | `POST /job-file` | Text of a PDF or Word job description, to check before saving |
@@ -28,8 +28,8 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | `POST /jobs/{id}/advert`, `/advert/approve` | Draft the advert and outreach from the approved rules; approve after a fairness check |
 | `POST /jobs/{id}/close` | Stop or restart applications |
 | `POST /jobs/{id}/cvs` | Upload up to 30 files; returns at once |
-| `GET /jobs/{id}/candidates` | Three groups, stage and progress (the page polls this) |
-| `GET /candidates/{id}` | Full record: rules, proof, reasons, chat, decisions, events |
+| `GET /jobs/{id}/candidates` | Three groups, each person's next step, progress (the page polls this) |
+| `GET /candidates/{id}` | Full record: group, next step, rules, proof, reasons, chat, decisions, events, and the CV as read with contact details, address, age and gender left out |
 | `PUT /candidates/{id}/text` | Paste text for an unreadable CV |
 | `POST /candidates/{id}/check` | Retry a failure, or re-run on request |
 | `POST /candidates/{id}/resolve` | Settle a CV and chat conflict, with a reason |
@@ -37,7 +37,7 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | `GET /chat/{token}`, `POST /chat/{token}/start`, `/answer`, `/person` | The candidate's side; the token is the key |
 | `POST /candidates/{id}/invite` | Create the chat link |
 | `POST /candidates/{id}/decision` | Yes or no; a reason is required |
-| `POST /candidates/{id}/letter` | Draft an offer (with the manager's terms) or a rejection, after a decision |
+| `POST /candidates/{id}/letter` | Draft an offer (with the company, salary, start date and terms the manager types; a blank shows as a line) or a rejection, after a decision |
 | `PUT /letters/{id}`, `POST /letters/{id}/approve`, `/sent` | Edit, approve, mark as sent. Scout sends nothing |
 | `POST /candidates/{id}/ask` | Ask why; answer cites record entries or says "not recorded" |
 
@@ -47,7 +47,7 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 |---|---|
 | `GET /apply/{token}` | The advert and a notice on how the CV is used |
 | `POST /apply/{token}` | Name, contact and CV |
-| `GET /chat/{token}` | Notice, or the conversation so far |
+| `GET /chat/{token}` | Notice and how many questions, or the conversation so far |
 | `POST /chat/{token}/start` | Accept and start |
 | `POST /chat/{token}/answer` | Send an answer, get the next question |
 | `POST /chat/{token}/person` | Ask for a person instead |
