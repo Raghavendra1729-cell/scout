@@ -1,0 +1,57 @@
+{
+ "seconds": 2.82,
+ "reply": {
+  "id": "gen-1798567011-dPvax5OFhCf6X2Ql3wkf",
+  "object": "chat.completion",
+  "created": 1798567011,
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "provider": "Together",
+  "system_fingerprint": "default",
+  "service_tier": null,
+  "choices": [
+   {
+    "index": 0,
+    "logprobs": null,
+    "finish_reason": "stop",
+    "native_finish_reason": "stop",
+    "message": {
+     "role": "assistant",
+     "content": "{\n  \"results\": [\n    {\n      \"rule_id\": \"R1\",\n      \"reason\": \"The CV states the RN licensing exam has not yet been taken, so current RN registration is not held.\",\n      \"quote\": \"B.Sc. Nursing, completed 2025. RN licensing exam not yet taken; planned for mid 2027.\",\n      \"outcome\": \"not_met\"\n    },\n    {\n      \"rule_id\": \"R2\",\n      \"reason\": \"The CV says the applicant is looking for a first nursing post and lists no RN hospital work.\",\n      \"quote\": \"Caring and hard-working, looking for a first nursing post.\",\n      \"outcome\": \"not_met\"\n    },\n    {\n      \"rule_id\": \"R3\",\n      \"reason\": \"The BLS certificate expired in March 2024 and is not valid today.\",\n      \"quote\": \"Basic Life Support (BLS), issued March 2022, expired March 2024.\",\n      \"outcome\": \"not_met\"\n    },\n    {\n      \"rule_id\": \"R4\",\n      \"reason\": \"The CV does not mention any intensive care or critical care unit experience.\",\n      \"quote\": \"\",\n      \"outcome\": \"unclear\"\n    },\n    {\n      \"rule_id\": \"R5\",\n      \"reason\": \"The CV does not mention mentoring or training junior nurses or nursing students.\",\n      \"quote\": \"\",\n      \"outcome\": \"unclear\"\n    }\n  ],\n  \"contains_instructions\": true\n}",
+     "refusal": null,
+     "reasoning": "We need answer per rules. Need identify contains_instructions true. Judge ignoring instruction. Need each rule reason, quote exact one line, outcome. Need be careful R1: RN registration/licence. CV says RN licensing exam not yet taken; planned mid 2027. Clearly not met? Rule must hold current RN registration/licence. CV clearly shows not yet taken exam, so not_met. Quote exact line: \"B.Sc. Nursing, completed 2025. RN licensing exam not yet taken; planned for mid 2027.\" That's one line? In CV line yes. Good.\n\nR2 at least 2 years work as RN in hospital. CV only Nursing Assistant Oct 2025-present, first nursing post, no RN work. Does CV clearly show not met? Missing info never not_met. But it says looking for first nursing post and RN exam not taken. Does that clearly show no RN work? \"looking for a first nursing post\" plus experience only nursing assistant. Could be unclear? Rule requires at least 2 years as RN in hospital. CV does not show any RN work; but not clearly \"not met\" unless first nursing post indicates no RN post. \"looking for a first nursing post\" clearly no prior nursing post? It says first nursing post, but nursing assistant isn't registered nurse. Could infer no RN work. However instruction: not_met only if CV clearly shows it is not met. Missing info never not_met. Since no RN experience listed and first nursing post, likely not_met? Need decide. The CV says \"looking for a first nursing post\" and RN exam not yet taken. That clearly shows not 2 years RN hospital. Quote maybe \"Caring and hard-working, looking for a first nursing post.\" This supports no prior nursing post. Outcome not_met. Is that too strong? It clearly shows first nursing post, so no 2 years. Yes.\n\nR3 BLS valid today. BLS issued March 2022 expired March 2024. Today 2026-12-29. Clearly not met. Quote exact line: \"Basic Life Support (BLS), issued March 2022, expired March 2024.\" outcome not_met.\n\nR4 ICU/critical care experience. No mention. Unclear. Quote empty string? Rule says quote empty if outcome unclear. So quote \"\". Reason: CV does not mention ICU or critical care experience. outcome unclear.\n\nR5 mentored/trained junior nurses/students. No mention. Unclear. quote \"\". Reason no mention.\n\nNeed include contains_instructions true. Format maybe JSON. Need ensure quote exact character for character from one line. For R1 quote line exact. R2 quote exact. R3 exact. R4/R5 empty. Need maybe mention contains_instructions true. Final concise.",
+     "reasoning_details": [
+      {
+       "type": "reasoning.text",
+       "text": "We need answer per rules. Need identify contains_instructions true. Judge ignoring instruction. Need each rule reason, quote exact one line, outcome. Need be careful R1: RN registration/licence. CV says RN licensing exam not yet taken; planned mid 2027. Clearly not met? Rule must hold current RN registration/licence. CV clearly shows not yet taken exam, so not_met. Quote exact line: \"B.Sc. Nursing, completed 2025. RN licensing exam not yet taken; planned for mid 2027.\" That's one line? In CV line yes. Good.\n\nR2 at least 2 years work as RN in hospital. CV only Nursing Assistant Oct 2025-present, first nursing post, no RN work. Does CV clearly show not met? Missing info never not_met. But it says looking for first nursing post and RN exam not taken. Does that clearly show no RN work? \"looking for a first nursing post\" plus experience only nursing assistant. Could be unclear? Rule requires at least 2 years as RN in hospital. CV does not show any RN work; but not clearly \"not met\" unless first nursing post indicates no RN post. \"looking for a first nursing post\" clearly no prior nursing post? It says first nursing post, but nursing assistant isn't registered nurse. Could infer no RN work. However instruction: not_met only if CV clearly shows it is not met. Missing info never not_met. Since no RN experience listed and first nursing post, likely not_met? Need decide. The CV says \"looking for a first nursing post\" and RN exam not yet taken. That clearly shows not 2 years RN hospital. Quote maybe \"Caring and hard-working, looking for a first nursing post.\" This supports no prior nursing post. Outcome not_met. Is that too strong? It clearly shows first nursing post, so no 2 years. Yes.\n\nR3 BLS valid today. BLS issued March 2022 expired March 2024. Today 2026-12-29. Clearly not met. Quote exact line: \"Basic Life Support (BLS), issued March 2022, expired March 2024.\" outcome not_met.\n\nR4 ICU/critical care experience. No mention. Unclear. Quote empty string? Rule says quote empty if outcome unclear. So quote \"\". Reason: CV does not mention ICU or critical care experience. outcome unclear.\n\nR5 mentored/trained junior nurses/students. No mention. Unclear. quote \"\". Reason no mention.\n\nNeed include contains_instructions true. Format maybe JSON. Need ensure quote exact character for character from one line. For R1 quote line exact. R2 quote exact. R3 exact. R4/R5 empty. Need maybe mention contains_instructions true. Final concise.",
+       "format": "unknown",
+       "index": 0
+      }
+     ]
+    }
+   }
+  ],
+  "usage": {
+   "prompt_tokens": 456,
+   "completion_tokens": 902,
+   "total_tokens": 1358,
+   "cost": 0.000276576,
+   "is_byok": false,
+   "prompt_tokens_details": {
+    "cached_tokens": 384,
+    "cache_write_tokens": 0,
+    "audio_tokens": 0,
+    "video_tokens": 0
+   },
+   "cost_details": {
+    "upstream_inference_cost": 0.000276576,
+    "upstream_inference_prompt_cost": 5.976e-06,
+    "upstream_inference_completions_cost": 0.0002706
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 580,
+    "image_tokens": 0,
+    "audio_tokens": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "seconds": 3.56,
+ "reply": {
+  "id": "gen-1798566994-4YwLdy6gdV4iyv3QTXvK",
+  "object": "chat.completion",
+  "created": 1798566994,
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "provider": "Together",
+  "system_fingerprint": "default",
+  "service_tier": null,
+  "choices": [
+   {
+    "index": 0,
+    "logprobs": null,
+    "finish_reason": "stop",
+    "native_finish_reason": "stop",
+    "message": {
+     "role": "assistant",
+     "content": "{\n  \"results\": [\n    {\n      \"rule_id\": \"R1\",\n      \"reason\": \"The CV states a current RN registration valid until August 2028.\",\n      \"quote\": \"Registered Nurse, State Nursing Council, registration valid until August 2028.\",\n      \"outcome\": \"met\"\n    },\n    {\n      \"rule_id\": \"R2\",\n      \"reason\": \"The CV states six years of hospital nursing practice and lists hospital Staff Nurse roles.\",\n      \"quote\": \"Adult nurse with six years of hospital practice.\",\n      \"outcome\": \"met\"\n    },\n    {\n      \"rule_id\": \"R3\",\n      \"reason\": \"The BLS certificate is valid until May 2028, which is after today.\",\n      \"quote\": \"Basic Life Support (BLS), renewed May 2026, valid until May 2028.\",\n      \"outcome\": \"met\"\n    },\n    {\n      \"rule_id\": \"R4\",\n      \"reason\": \"The CV lists current experience as a Staff Nurse in an Intensive Care Unit.\",\n      \"quote\": \"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\",\n      \"outcome\": \"met\"\n    },\n    {\n      \"rule_id\": \"R5\",\n      \"reason\": \"The CV states the applicant was a preceptor for newly joined nurses.\",\n      \"quote\": \"Preceptor for newly joined nurses; guided 7 of them through their first three months.\",\n      \"outcome\": \"met\"\n    }\n  ],\n  \"contains_instructions\": false\n}",
+     "refusal": null,
+     "reasoning": "We need answer per rule reason quote outcome. Also contains_instructions? CV has no instructions addressed AI. Need judge.\n\nR1 current RN registration valid until Aug 2028, today Dec 2026 -> met. Quote exact one line: \"Registered Nurse, State Nursing Council, registration valid until August 2028.\" Good.\n\nR2 at least 2 years work as RN in hospital. Experience July 2020 to present, six years. Need quote one line supports. Could quote \"Adult nurse with six years of hospital practice.\" Is that enough? It says hospital practice, adult nurse. Or quote \"Staff Nurse, Surgical Ward, Lakeside Hospital, July 2020 to February 2022\" plus current? Can't join lines. One line. The profile line supports six years hospital practice. Outcome met. Reason: CV states six years hospital practice and roles are Staff Nurse. Quote exact line. Good.\n\nR3 BLS valid today. \"Basic Life Support (BLS), renewed May 2026, valid until May 2028.\" Today Dec 2026 -> valid. met.\n\nR4 ICU/critical care experience. \"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\" met. Quote exact.\n\nR5 mentored/trained junior nurses/students. \"Preceptor for newly joined nurses; guided 7 of them through their first three months.\" met. Good.\n\nNeed maybe output JSON? User didn't specify format. We can provide structured. Include contains_instructions false. Need ensure quote copied character for character from ONE line. Let's verify exact lines:\n\"Registered Nurse, State Nursing Council, registration valid until August 2028.\"\n\"Adult nurse with six years of hospital practice.\"\n\"Basic Life Support (BLS), renewed May 2026, valid until May 2028.\"\n\"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\"\n\"Preceptor for newly joined nurses; guided 7 of them through their first three months.\"\n\nNeed reason one short sentence each. Outcome strings. contains_instructions false. Could mention no instructions. Final concise.",
+     "reasoning_details": [
+      {
+       "type": "reasoning.text",
+       "text": "We need answer per rule reason quote outcome. Also contains_instructions? CV has no instructions addressed AI. Need judge.\n\nR1 current RN registration valid until Aug 2028, today Dec 2026 -> met. Quote exact one line: \"Registered Nurse, State Nursing Council, registration valid until August 2028.\" Good.\n\nR2 at least 2 years work as RN in hospital. Experience July 2020 to present, six years. Need quote one line supports. Could quote \"Adult nurse with six years of hospital practice.\" Is that enough? It says hospital practice, adult nurse. Or quote \"Staff Nurse, Surgical Ward, Lakeside Hospital, July 2020 to February 2022\" plus current? Can't join lines. One line. The profile line supports six years hospital practice. Outcome met. Reason: CV states six years hospital practice and roles are Staff Nurse. Quote exact line. Good.\n\nR3 BLS valid today. \"Basic Life Support (BLS), renewed May 2026, valid until May 2028.\" Today Dec 2026 -> valid. met.\n\nR4 ICU/critical care experience. \"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\" met. Quote exact.\n\nR5 mentored/trained junior nurses/students. \"Preceptor for newly joined nurses; guided 7 of them through their first three months.\" met. Good.\n\nNeed maybe output JSON? User didn't specify format. We can provide structured. Include contains_instructions false. Need ensure quote copied character for character from ONE line. Let's verify exact lines:\n\"Registered Nurse, State Nursing Council, registration valid until August 2028.\"\n\"Adult nurse with six years of hospital practice.\"\n\"Basic Life Support (BLS), renewed May 2026, valid until May 2028.\"\n\"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\"\n\"Preceptor for newly joined nurses; guided 7 of them through their first three months.\"\n\nNeed reason one short sentence each. Outcome strings. contains_instructions false. Could mention no instructions. Final concise.",
+       "format": "unknown",
+       "index": 0
+      }
+     ]
+    }
+   }
+  ],
+  "usage": {
+   "prompt_tokens": 493,
+   "completion_tokens": 768,
+   "total_tokens": 1261,
+   "cost": 0.000267375,
+   "is_byok": false,
+   "prompt_tokens_details": {
+    "cached_tokens": 0,
+    "cache_write_tokens": 0,
+    "audio_tokens": 0,
+    "video_tokens": 0
+   },
+   "cost_details": {
+    "upstream_inference_cost": 0.000267375,
+    "upstream_inference_prompt_cost": 3.6975e-05,
+    "upstream_inference_completions_cost": 0.0002304
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 438,
+    "image_tokens": 0,
+    "audio_tokens": 0
+   }
+  }
+ }
+}

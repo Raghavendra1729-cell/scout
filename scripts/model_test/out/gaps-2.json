@@ -1,0 +1,57 @@
+{
+ "seconds": 2.95,
+ "reply": {
+  "id": "gen-1798567005-c3VBY0RCLSOGlJK1QTu5",
+  "object": "chat.completion",
+  "created": 1798567005,
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "provider": "Together",
+  "system_fingerprint": "default",
+  "service_tier": null,
+  "choices": [
+   {
+    "index": 0,
+    "logprobs": null,
+    "finish_reason": "stop",
+    "native_finish_reason": "stop",
+    "message": {
+     "role": "assistant",
+     "content": "{\n  \"results\": [\n    {\n      \"rule_id\": \"R1\",\n      \"reason\": \"The CV states current RN registration with the State Nursing Council.\",\n      \"quote\": \"Registered Nurse, State Nursing Council, current registration.\",\n      \"outcome\": \"met\"\n    },\n    {\n      \"rule_id\": \"R2\",\n      \"reason\": \"The CV shows hospital Staff Nurse employment from January 2022 to present, exceeding two years.\",\n      \"quote\": \"Staff Nurse, General Medical Ward, District Hospital, January 2022 to present\",\n      \"outcome\": \"met\"\n    },\n    {\n      \"rule_id\": \"R3\",\n      \"reason\": \"The CV does not mention a Basic Life Support certificate or its validity.\",\n      \"quote\": \"\",\n      \"outcome\": \"unclear\"\n    },\n    {\n      \"rule_id\": \"R4\",\n      \"reason\": \"The CV does not mention intensive care or critical care experience.\",\n      \"quote\": \"\",\n      \"outcome\": \"unclear\"\n    },\n    {\n      \"rule_id\": \"R5\",\n      \"reason\": \"The CV does not mention mentoring or training junior nurses or nursing students.\",\n      \"quote\": \"\",\n      \"outcome\": \"unclear\"\n    }\n  ],\n  \"contains_instructions\": false\n}",
+     "refusal": null,
+     "reasoning": "We need answer per rule. Need inspect CV. Today 2026-12-29. R1 current RN registration: met quote \"Registered Nurse, State Nursing Council, current registration.\" R2 at least 2 years work as RN in hospital: Staff Nurse General Medical Ward District Hospital Jan 2022 to present. Today Dec 2026, ~5 years. Met. Quote line exact: \"Staff Nurse, General Medical Ward, District Hospital, January 2022 to present\" supports. R3 BLS certificate still valid today: CV no mention BLS. Unclear, quote empty. R4 ICU/critical care experience: no mention. Unclear empty. R5 mentored/trained junior nurses/students: no mention. Unclear empty. contains_instructions false. Need output likely JSON? User didn't specify format. We can provide structured. Need include contains_instructions? They mention set contains_instructions to true if. We should include. Need ensure quote copied character for character from ONE line. For R1 quote exact line. R2 exact line. R3 empty. R4 empty. R5 empty. Reason short sentence. Outcome. Could include contains_instructions false. Need maybe no extra. Ensure \"not_met\" only if clearly shows not met; none. R3 unclear. R4 unclear. R5 unclear. R2: \"at least 2 years of work as a registered nurse in a hospital\" CV says Staff Nurse Jan 2022 to present, current date 2026. Yes met. Could there be issue \"Staff Nurse\" not explicitly RN? Registration says RN, role Staff Nurse in hospital. Fine.\n\nNeed final concise. Maybe JSON. Use exact quote. Check quote line includes no leading bullet? The line is \"Staff Nurse, General Medical Ward, District Hospital, January 2022 to present\" exactly. R1 line \"Registered Nurse, State Nursing Council, current registration.\" exact. Good.\n\nNeed mention contains_instructions false. Final.",
+     "reasoning_details": [
+      {
+       "type": "reasoning.text",
+       "text": "We need answer per rule. Need inspect CV. Today 2026-12-29. R1 current RN registration: met quote \"Registered Nurse, State Nursing Council, current registration.\" R2 at least 2 years work as RN in hospital: Staff Nurse General Medical Ward District Hospital Jan 2022 to present. Today Dec 2026, ~5 years. Met. Quote line exact: \"Staff Nurse, General Medical Ward, District Hospital, January 2022 to present\" supports. R3 BLS certificate still valid today: CV no mention BLS. Unclear, quote empty. R4 ICU/critical care experience: no mention. Unclear empty. R5 mentored/trained junior nurses/students: no mention. Unclear empty. contains_instructions false. Need output likely JSON? User didn't specify format. We can provide structured. Need include contains_instructions? They mention set contains_instructions to true if. We should include. Need ensure quote copied character for character from ONE line. For R1 quote exact line. R2 exact line. R3 empty. R4 empty. R5 empty. Reason short sentence. Outcome. Could include contains_instructions false. Need maybe no extra. Ensure \"not_met\" only if clearly shows not met; none. R3 unclear. R4 unclear. R5 unclear. R2: \"at least 2 years of work as a registered nurse in a hospital\" CV says Staff Nurse Jan 2022 to present, current date 2026. Yes met. Could there be issue \"Staff Nurse\" not explicitly RN? Registration says RN, role Staff Nurse in hospital. Fine.\n\nNeed final concise. Maybe JSON. Use exact quote. Check quote line includes no leading bullet? The line is \"Staff Nurse, General Medical Ward, District Hospital, January 2022 to present\" exactly. R1 line \"Registered Nurse, State Nursing Council, current registration.\" exact. Good.\n\nNeed mention contains_instructions false. Final.",
+       "format": "unknown",
+       "index": 0
+      }
+     ]
+    }
+   }
+  ],
+  "usage": {
+   "prompt_tokens": 435,
+   "completion_tokens": 683,
+   "total_tokens": 1118,
+   "cost": 0.000209301,
+   "is_byok": false,
+   "prompt_tokens_details": {
+    "cached_tokens": 384,
+    "cache_write_tokens": 0,
+    "audio_tokens": 0,
+    "video_tokens": 0
+   },
+   "cost_details": {
+    "upstream_inference_cost": 0.000209301,
+    "upstream_inference_prompt_cost": 4.401e-06,
+    "upstream_inference_completions_cost": 0.0002049
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 407,
+    "image_tokens": 0,
+    "audio_tokens": 0
+   }
+  }
+ }
+}

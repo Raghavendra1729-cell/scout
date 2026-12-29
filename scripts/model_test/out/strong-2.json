@@ -1,0 +1,57 @@
+{
+ "seconds": 3.17,
+ "reply": {
+  "id": "gen-1798567000-gdMNAJ2N1cUEvzorjXA2",
+  "object": "chat.completion",
+  "created": 1798567000,
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "provider": "Together",
+  "system_fingerprint": "default",
+  "service_tier": null,
+  "choices": [
+   {
+    "index": 0,
+    "logprobs": null,
+    "finish_reason": "stop",
+    "native_finish_reason": "stop",
+    "message": {
+     "role": "assistant",
+     "content": "{\n  \"results\": [\n    {\n      \"rule_id\": \"R1\",\n      \"reason\": \"The CV states a current RN registration valid until August 2028.\",\n      \"quote\": \"Registered Nurse, State Nursing Council, registration valid until August 2028.\",\n      \"outcome\": \"met\"\n    },\n    {\n      \"rule_id\": \"R2\",\n      \"reason\": \"The CV shows hospital staff nurse work from March 2022 to present, exceeding 2 years.\",\n      \"quote\": \"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\",\n      \"outcome\": \"met\"\n    },\n    {\n      \"rule_id\": \"R3\",\n      \"reason\": \"The BLS certificate is valid until May 2028, so it is valid today.\",\n      \"quote\": \"Basic Life Support (BLS), renewed May 2026, valid until May 2028.\",\n      \"outcome\": \"met\"\n    },\n    {\n      \"rule_id\": \"R4\",\n      \"reason\": \"The CV shows current staff nurse experience in an Intensive Care Unit.\",\n      \"quote\": \"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\",\n      \"outcome\": \"met\"\n    },\n    {\n      \"rule_id\": \"R5\",\n      \"reason\": \"The CV states the applicant was a preceptor for newly joined nurses.\",\n      \"quote\": \"Preceptor for newly joined nurses; guided 7 of them through their first three months.\",\n      \"outcome\": \"met\"\n    }\n  ],\n  \"contains_instructions\": false\n}",
+     "refusal": null,
+     "reasoning": "We need answer per rule reason quote outcome. Need check dates. Today 2026-12-29. R1 current RN registration valid until Aug 2028 -> met. Quote exact one line: \"Registered Nurse, State Nursing Council, registration valid until August 2028.\" R2 at least 2 years work as RN in hospital. Experience July 2020 to present, six years hospital practice. Staff Nurse roles hospital. Met. Quote one line supports. Could quote \"Adult nurse with six years of hospital practice.\" Is that enough? It says hospital practice, adult nurse. Or experience line \"Staff Nurse, Surgical Ward, Lakeside Hospital, July 2020 to February 2022\" plus current. Need one line only. \"Adult nurse with six years of hospital practice.\" supports at least 2 years hospital but not explicitly RN? Registration plus staff nurse. Better quote \"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\" shows current RN hospital since Mar 2022, >4 years by today. But \"Staff Nurse\" and RN registration. One line. Outcome met. Reason short.\n\nR3 BLS valid today. \"Basic Life Support (BLS), renewed May 2026, valid until May 2028.\" Today Dec 2026 valid. met.\n\nR4 ICU/critical care experience. \"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\" met.\n\nR5 mentored/trained junior nurses/students. \"Preceptor for newly joined nurses; guided 7 of them through their first three months.\" met. Need contains_instructions? No. Output likely JSON? User didn't specify format. We can provide structured. Need include contains_instructions maybe? They mention set contains_instructions to true if. We should include it. Could output JSON with rules. Ensure quote exact character for character from one line. Need no dots. Let's craft concise.\n\nNeed be careful \"quote copied character for character from ONE line\" We can include exact line. For R2 quote \"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\" exact. Reason: \"The CV shows continuous hospital staff nurse work from March 2022 to present, over 2 years.\" Good.\n\nR1 quote exact. R3 exact. R4 exact. R5 exact.\n\ncontains_instructions false. Final.",
+     "reasoning_details": [
+      {
+       "type": "reasoning.text",
+       "text": "We need answer per rule reason quote outcome. Need check dates. Today 2026-12-29. R1 current RN registration valid until Aug 2028 -> met. Quote exact one line: \"Registered Nurse, State Nursing Council, registration valid until August 2028.\" R2 at least 2 years work as RN in hospital. Experience July 2020 to present, six years hospital practice. Staff Nurse roles hospital. Met. Quote one line supports. Could quote \"Adult nurse with six years of hospital practice.\" Is that enough? It says hospital practice, adult nurse. Or experience line \"Staff Nurse, Surgical Ward, Lakeside Hospital, July 2020 to February 2022\" plus current. Need one line only. \"Adult nurse with six years of hospital practice.\" supports at least 2 years hospital but not explicitly RN? Registration plus staff nurse. Better quote \"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\" shows current RN hospital since Mar 2022, >4 years by today. But \"Staff Nurse\" and RN registration. One line. Outcome met. Reason short.\n\nR3 BLS valid today. \"Basic Life Support (BLS), renewed May 2026, valid until May 2028.\" Today Dec 2026 valid. met.\n\nR4 ICU/critical care experience. \"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\" met.\n\nR5 mentored/trained junior nurses/students. \"Preceptor for newly joined nurses; guided 7 of them through their first three months.\" met. Need contains_instructions? No. Output likely JSON? User didn't specify format. We can provide structured. Need include contains_instructions maybe? They mention set contains_instructions to true if. We should include it. Could output JSON with rules. Ensure quote exact character for character from one line. Need no dots. Let's craft concise.\n\nNeed be careful \"quote copied character for character from ONE line\" We can include exact line. For R2 quote \"Staff Nurse, Intensive Care Unit, City General Hospital, March 2022 to present\" exact. Reason: \"The CV shows continuous hospital staff nurse work from March 2022 to present, over 2 years.\" Good.\n\nR1 quote exact. R3 exact. R4 exact. R5 exact.\n\ncontains_instructions false. Final.",
+       "format": "unknown",
+       "index": 0
+      }
+     ]
+    }
+   }
+  ],
+  "usage": {
+   "prompt_tokens": 493,
+   "completion_tokens": 836,
+   "total_tokens": 1329,
+   "cost": 0.000259551,
+   "is_byok": false,
+   "prompt_tokens_details": {
+    "cached_tokens": 384,
+    "cache_write_tokens": 0,
+    "audio_tokens": 0,
+    "video_tokens": 0
+   },
+   "cost_details": {
+    "upstream_inference_cost": 0.000259551,
+    "upstream_inference_prompt_cost": 8.751e-06,
+    "upstream_inference_completions_cost": 0.0002508
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 493,
+    "image_tokens": 0,
+    "audio_tokens": 0
+   }
+  }
+ }
+}
