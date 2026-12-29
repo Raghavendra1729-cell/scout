@@ -1,0 +1,57 @@
+# Scout: architecture
+
+Scout is one agent with a fixed set of steps. **AI** reads and writes language, **code** controls what happens next and records it, and a **person** approves and decides.
+
+```mermaid
+flowchart TB
+    subgraph S1["1. Set up the job"]
+        direction LR
+        J["Manager adds job"]:::person --> D["Draft rules and questions, flag unfair ones"]:::ai --> AP["Manager approves"]:::person --> AD["Draft advert and outreach"]:::ai
+    end
+    subgraph S2["2. Source and screen"]
+        direction LR
+        CV["CVs: apply link or upload"]:::code --> H["Hide personal details: AI finds, code removes"]:::ai --> S["Judge each rule, with a quote"]:::ai --> Q["Check quotes, group"]:::code
+    end
+    subgraph S3["3. Interview"]
+        direction LR
+        IV["Manager invites"]:::person --> C["Same main questions, plus follow-ups"]:::ai --> U["Update results, flag conflicts"]:::ai
+    end
+    subgraph S4["4. Decide and offer"]
+        direction LR
+        DEC["Manager: yes or no, with reason"]:::person --> O["Draft offer or message"]:::ai --> SEND["Person sends it"]:::person
+        ASK["Ask why: answers from the record"]:::ai
+    end
+    subgraph TECH["Runs on: Oracle VM (ARM), Docker. Every step is saved."]
+        direction LR
+        CA["Existing Caddy: HTTPS"] -->|edge network| APP["FastAPI: React, API, worker, checks"]
+        APP --> PG[("Postgres: data, waiting work, audit record")]
+        APP --> FS[("Disk: CV files")]
+        APP --> LLM["DeepSeek on Together, via Hugging Face"]
+    end
+    S1 --> S2 --> S3 --> S4 --> TECH
+    classDef ai fill:#dbeafe,stroke:#1d4ed8,color:#000
+    classDef person fill:#fef3c7,stroke:#b45309,color:#000
+    classDef code fill:#e5e7eb,stroke:#374151,color:#000
+```
+
+Blue = AI, yellow = person, grey = code.
+
+## One CV, upload to decision
+
+Saved and marked *waiting* → worker picks it up → code extracts the text (or asks the manager to paste it) → personal details hidden → AI judges each rule → code verifies each quote, else *unclear* → results saved with rule version and model → grouped → interview → manager decides.
+
+## Restarts and 30 CVs
+
+A background worker in the app checks a few CVs at a time. **No Redis: the waiting list is a status in Postgres.** After a restart, unfinished checks go back to *waiting*, so a few AI calls may repeat. After 3 failures a CV is shown to the manager. This assumes one app process.
+
+## Why
+
+| Choice | Reason |
+|---|---|
+| Fixed steps, not a free-roaming agent | Every decision can be explained and audited |
+| FastAPI, React, Postgres | Known well; one backend, no microservices |
+| Docker on the existing VM | Free and always on; its Caddy gets one site file, other apps are untouched |
+
+## Access and limits
+
+Manager pages need a passcode; each candidate has a private link; Postgres is not on the shared network. CV text goes to an outside model provider, once before details are hidden. Hiding details reduces bias but does not remove it. One server, no backups in v0.

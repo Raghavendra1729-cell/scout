@@ -2,16 +2,16 @@
 
 Scout is an AI recruiter that works with a hiring manager from role to offer. It recommends and records. **A person decides.**
 
-Constraints: one builder, about 15 working hours, must work for any role. Users: hiring manager, candidate, auditor.
+One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 
 ## Functional requirements
 
 ### Job and rules
 - F1. The manager can upload a job description (PDF, Word), paste it, or describe the role in a few lines.
 - F2. Scout asks 2 or 3 questions about what is missing or vague.
-- F3. Scout drafts must-have and good-to-have rules. The manager can edit them and must approve them before screening.
+- F3. Scout drafts must-have and good-to-have rules. Scout also drafts the main interview questions. The manager can edit both and must approve them before screening.
 - F4. Scout refuses unfair rules (for example "under 30" or "male preferred"), says why, and records the refusal.
-- F5. Changing approved rules creates a new version and checks every candidate again. Old rules and results are kept.
+- F5. Changing approved rules creates a new version and checks every candidate again. Old rules and results are kept. Earlier chats stay tied to their version; only new questions are asked.
 
 ### Source
 - F6. Scout writes a job advert from the approved rules.
@@ -24,13 +24,13 @@ Constraints: one builder, about 15 working hours, must work for any role. Users:
 - F11. Every CV is checked against the same rule version.
 - F12. Each rule gets **met**, **not met** or **unclear**. Missing information is unclear, never a rejection.
 - F13. "Met" and "not met" show the proof line and its source: **CV** or **chat**.
-- F14. Scout confirms each quoted line really is in the source text. If not, the result becomes unclear and is flagged.
+- F14. Personal details are replaced with markers before screening. Scout confirms each quoted line is in that hidden text, and in the original once the markers are restored. If not, the result becomes unclear and is flagged. The record keeps both.
 - F15. Candidates are grouped: **all must-haves met**, **needs checking** (a must-have unclear, none not met), **a must-have not met**. All groups stay visible. Within a group, order is by good-to-haves met, shown as a count. There is no score.
 
 ### Converse
 - F16. The manager invites a candidate, who gets a private chat link.
 - F17. The candidate is first told it is an AI, what is recorded, and how to ask for a person instead.
-- F18. The interview asks about unclear items and the must-haves. The full chat is saved.
+- F18. Everyone for a job gets the same approved main questions, in the same words. Follow-ups are only for unclear items or conflicts, at most two per item, each with its reason saved. The full chat is saved.
 - F19. After the chat, results are updated with quotes, and earlier results are kept. A vague answer stays unclear. A chat answer is shown as the candidate's own claim.
 - F20. If the CV and chat conflict, Scout shows both and flags it. The manager decides, with a reason.
 
@@ -52,7 +52,7 @@ Constraints: one builder, about 15 working hours, must work for any role. Users:
 ## Non-functional requirements
 
 - **Any role:** nothing is written for one job or industry.
-- **Fairness:** name, gender, age, photo and address do not affect results. We test by changing them on the same CV.
+- **Fairness:** name, gender, age, photo and address do not affect results. Location rules are asked in the interview, not guessed from an address. To test: swap these details on one CV, check the hidden text is identical, then make fresh AI calls (no saved results) and compare. This does not prove there is no bias: colleges, career gaps and clubs can still hint.
 - **Explainable:** reasons are saved when the decision is made, not generated later, with the model and provider used.
 - **Same input, same result:** the same CV checked against the same rule version returns the saved result. A re-run happens only if a person asks, and is saved next to the old one.
 - **Safe input:** text in a CV or chat is information, never an instruction to Scout.
@@ -60,35 +60,20 @@ Constraints: one builder, about 15 working hours, must work for any role. Users:
 - **Failures are visible:** an unreadable file or failed AI call is shown and can be retried. It never counts against the candidate.
 - **Easy to use:** a new tester can run a job end to end without help.
 
-**Targets** (not yet measured; to be tested):
-
-| Item | Target |
-|---|---|
-| CVs in one upload | up to 30 |
-| File size and length | up to 5 MB and 10 pages; larger is refused with a message |
-| Time to screen one CV | under 60 seconds |
-| Time to screen 30 CVs | under 5 minutes, with progress shown |
-| Chat reply | under 10 seconds |
+**Targets** (not yet measured): up to 30 CVs per upload; up to 5 MB and 10 pages each, larger refused with a message; one CV screened in under 60 seconds and 30 in under 5 minutes, with progress shown; chat reply in under 10 seconds.
 
 ## Not building, and why
 
-| Not building | Why |
-|---|---|
-| Voice | Optional in the brief. Text is easier to record and check. |
-| LinkedIn or web scraping | Terms of service and consent problems. |
-| Automatic rejection or hiring | A person decides. |
-| AI "fit score" | Hard to explain to an auditor. |
-| Sending email, calendar booking | Setup time with little value here. |
-| Full logins and roles | Too much for 15 hours. Private links keep views apart, a known limit. |
-| Reading scans (OCR) | Quotes would be checked against an AI's reading. The manager pastes the text. |
-| HR system integrations, e-signature, negotiation | Not needed to show the journey. |
+- **Voice:** optional, and text is easier to record and check.
+- **LinkedIn or web scraping:** terms of service and consent problems.
+- **Automatic rejection or hiring, AI "fit score":** a person decides, and a score is hard to explain.
+- **Sending email, calendar booking:** setup time, little value here.
+- **Full logins and roles:** too much for 15 hours; private links keep views apart, a known limit.
+- **Reading scans (OCR):** quotes would be checked against an AI's reading; the manager pastes the text.
+- **HR system integrations, e-signature, negotiation:** not needed to show the journey.
 
 ## If time runs short
 
 1. **Must be solid:** rules and approval, upload, screening with proof, groups, decision, records.
 2. **Keep simple:** advert, apply link, outreach, chat interview, offer draft, sample job, ask why.
 3. **Drop first:** visual polish, then free-text "ask why" (the candidate record still shows why).
-
-## For submission
-
-Working demo (link or recording up to 5 minutes), code, one-page architecture diagram, AI session history, token usage, AI tools used. Keep the last few hours for testing different roles and preparing these.
