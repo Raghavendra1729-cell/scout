@@ -136,3 +136,11 @@ def test_only_a_sample_chat_is_marked_as_a_test(manager, model, database):
 def test_the_sample_needs_a_name(visitor):
     assert visitor.post("/api/sample").status_code == 401
     assert visitor.post("/api/sample/reset").status_code == 401
+
+
+def test_the_sample_scan_is_reported_as_a_scan_not_as_a_broken_file(manager):
+    job_id = manager.post("/api/sample").json()["id"]
+
+    [scan] = [c for c in listing(manager, job_id)["candidates"] if c["file_name"] == "scanned-cv.pdf"]
+
+    assert "may be a scan" in detail(manager, scan["id"])["error"]

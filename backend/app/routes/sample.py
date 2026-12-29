@@ -10,9 +10,9 @@ from app.routes.candidates import add_cv
 from app.routes.manager import Manager
 
 router = APIRouter(prefix="/api/sample")
-# A blank one-page PDF, standing in for a scan.
-BLANK_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj "
-             b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj trailer<</Root 1 0 R>>\n%%EOF")
+# A blank one-page PDF, standing in for a scan. Each object starts its own line, or the reader cannot find them.
+BLANK_PDF = (b"%PDF-1.4\n1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n2 0 obj\n<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n"
+             b"3 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>\nendobj\ntrailer\n<</Root 1 0 R>>\n%%EOF")
 
 
 def _make(state, actor, replace):
