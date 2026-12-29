@@ -55,7 +55,7 @@ def test_the_link_tells_the_candidate_what_happens_before_anything_is_asked(mana
 
     state = visitor.get(chat).json()
 
-    assert state == {"job_title": state["job_title"], "status": "invited", "messages": [], "questions": 3}
+    assert state == {"job_title": state["job_title"], "status": "invited", "messages": [], "questions": 3, "question_number": 0}
     assert visitor.get("/api/chat/wrong-token").status_code == 404
 
 
@@ -376,3 +376,12 @@ def test_an_answer_cannot_fake_more_lines_of_the_transcript():
     lines = text.splitlines()
     assert [line for line in lines if line.startswith(("R2:", "CV: met\n", "Question:"))] == ["Question: Which?"]
     assert text.count("</chat>") == 1 and sum(line.startswith("CV:") for line in lines) == 1
+
+
+def test_the_candidate_is_told_which_question_they_are_on(manager, visitor, model):
+    _, chat = interviewed(manager, model)
+
+    state = visitor.post(f"{chat}/start").json()
+    assert (state["question_number"], state["questions"]) == (1, 3)
+    state = say(visitor, chat, "I closed 120% of my target.").json()
+    assert state["question_number"] == 2

@@ -1,7 +1,9 @@
 """Ask why: answered only from the saved record, with the entries it used."""
 
+import re
+
 from test_decisions import decide
-from test_screening import TARGET, checked, rows
+from test_screening import TARGET, checked, detail, rows
 
 
 def ask(manager, candidate_id, question="Why was this person not moved forward?"):
@@ -71,3 +73,24 @@ def test_asking_needs_a_name_a_question_and_a_real_candidate(manager, visitor):
     assert ask(manager, 999, "  ").status_code == 422
     visitor.cookies.clear()
     assert ask(visitor, 1).status_code == 401
+
+
+def test_every_entry_says_when_it_happened_and_that_a_quoted_line_is_from_the_cv(manager, model):
+    candidate_id = rejected(manager, model)
+
+    ask(manager, candidate_id, "When was it decided, and which line in the CV?")
+
+    [shown] = model.shown("ask why")
+    entries = [line for line in shown.splitlines() if re.match(r"\d+\. ", line)]
+    assert entries and all(re.match(r"\d+\. \d\d \w{3} \d{4}, \d\d:\d\d UTC: ", line) for line in entries)
+    assert "Line quoted from the CV:" in shown
+
+
+def test_the_history_keeps_the_answer_that_was_given(manager, model):
+    candidate_id = rejected(manager, model)
+    model.why = {"recorded": True, "answer": "Asha decided no.", "used": ["Needs more experience"]}
+
+    ask(manager, candidate_id)
+
+    asked = detail(manager, candidate_id)["history"][-1]
+    assert (asked["question"], asked["answer"]) == ("Why was this person not moved forward?", "Asha decided no.")

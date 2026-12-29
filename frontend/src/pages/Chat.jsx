@@ -2,21 +2,30 @@ import { useEffect, useRef, useState } from 'react'
 import * as api from '../api.js'
 import { Button, Problem } from '../ui.jsx'
 
+const show = (element) => element?.scrollIntoView?.({ block: 'nearest' })
+
 /** The candidate's page. No name or login: the link itself is the key. */
 export default function Chat({ token }) {
-  const saved = `answer ${token}` // what is half typed survives a reload
+  const saved = `answer ${token}` // what is half typed, and for which question, survives a reload
   const [chat, setChat] = useState(null)
-  const [answer, setAnswer] = useState(() => sessionStorage.getItem(saved) ?? '')
+  const [answer, setAnswer] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('') // '', 'start', 'send' or 'person'
   const [leaving, setLeaving] = useState(false) // asked for a person, not yet confirmed
   const end = useRef(null)
 
   useEffect(() => {
-    api.getChat(token).then(setChat).catch((problem) => setError(problem.message))
+    api.getChat(token).then((found) => {
+      setChat(found)
+      // Words typed for an earlier question were sent just before a reload: do not offer them again.
+      const kept = JSON.parse(sessionStorage.getItem(saved) ?? 'null')
+      if (kept && kept.to === found.messages.at(-1)?.id) setAnswer(kept.text)
+    }).catch((problem) => setError(problem.message))
   }, [token])
 
-  useEffect(() => sessionStorage.setItem(saved, answer), [answer])
+  useEffect(() => {
+    if (chat) sessionStorage.setItem(saved, JSON.stringify({ to: chat.messages.at(-1)?.id, text: answer }))
+  }, [answer])
 
   // Keep the newest question in sight.
   useEffect(() => {
@@ -47,7 +56,7 @@ export default function Chat({ token }) {
 
   // It closes the chat for good, so it is asked twice.
   const person = leaving ? (
-    <div className="panel">
+    <div className="panel" ref={show}>
       <p>This closes the chat. A person from the hiring team will get in touch instead.</p>
       <div className="buttons">
         <Button type="button" busy={busy === 'person'} onClick={() => act('person', () => api.askForPerson(token))}>Yes, ask for a person</Button>
@@ -95,10 +104,12 @@ export default function Chat({ token }) {
 
       {chat.status === 'started' && (
         <form onSubmit={send}>
+          {chat.question_number > 0 && <p className="hint">{`Question ${chat.question_number} of ${chat.questions}`}</p>}
           <label>
             Your answer
             <textarea rows="3" maxLength={2000} value={answer} onChange={(e) => setAnswer(e.target.value)} />
           </label>
+          {answer.length >= 1800 && <p className="hint">{`${2000 - answer.length} characters left.`}</p>}
           <Problem>{error}</Problem>
           <div className="buttons">
             <Button busy={busy === 'send'} working="Sending…">Send</Button>

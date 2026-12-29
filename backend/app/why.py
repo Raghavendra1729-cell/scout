@@ -2,6 +2,8 @@
 
 The AI only words the answer. Code gathers the entries, and an answer that cites none of them is not used."""
 
+import datetime
+
 from app import chat, hide
 from app.ai import prompts
 
@@ -10,6 +12,7 @@ BETWEEN = "\n\u00a7\u00a7\u00a7\n"  # keeps one free text apart from the next wh
 LINE = 700  # characters of one entry given to the AI
 WARNING = "This record holds instructions aimed at an AI. Read the entries yourself."
 SOURCES = {"cv": "CV check", "chat": "chat", "manager": "manager"}
+QUOTED = {"cv": "CV", "chat": "chat", "manager": "record"}
 
 
 class Free(str):
@@ -26,7 +29,9 @@ def entries(connection, candidate_id, job_id):
     found = []
 
     def add(at, *pieces):
-        found.append((at, len(found), list(pieces)))
+        # Every entry says when, so "when was it decided?" can be answered.
+        when = at.astimezone(datetime.timezone.utc).strftime("%d %b %Y, %H:%M UTC:")
+        found.append((at, len(found), [when, *pieces]))
 
     for event in connection.execute(
             """select actor, action, why, details, created_at from events
@@ -50,7 +55,7 @@ def entries(connection, candidate_id, job_id):
             """select res.*, r.text as rule, r.kind, v.number as version from results res
                join rules r on r.id = res.rule_id join rule_versions v on v.id = r.rule_version_id
                where res.candidate_id = %s order by res.id""", [candidate_id]):
-        proof = ["Their words:", Free(f'"{result["quote"]}"')] if result["quote"] else []
+        proof = [f"Line quoted from the {QUOTED[result['source']]}:", Free(f'"{result["quote"]}"')] if result["quote"] else []
         add(result["created_at"],
             f"Result from the {SOURCES[result['source']]}, rules version {result['version']}: "
             f"\"{result['rule']}\" ({'must have' if result['kind'] == 'must' else 'good to have'}) is "

@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "full_test"))
 from run import call, candidate, check, checks, new_job, upload, wait  # noqa: E402
 
-NOTE = "The hiring team can answer that for you."
+NOTE = "I can only ask the questions here. Your question is saved for the hiring team to answer."
 
 
 def chat_link(candidate_id):

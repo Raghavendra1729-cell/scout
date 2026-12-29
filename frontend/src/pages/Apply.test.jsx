@@ -29,3 +29,29 @@ test('a closed job takes no applications', async () => {
   expect(await screen.findByText(/no longer taking applications/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Send application' })).toBeNull()
 })
+
+async function fill() {
+  fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Meera' } })
+  fireEvent.change(screen.getByLabelText('Email or phone'), { target: { value: 'm@example.com' } })
+  fireEvent.change(screen.getByLabelText('Your CV (PDF, Word or text, up to 5 MB)'), { target: { files: [new File(['x'], 'cv.pdf')] } })
+  fireEvent.submit(screen.getByRole('button', { name: 'Send application' }).closest('form'))
+}
+
+test('the applicant is told when their file could not be read', async () => {
+  fakeServer({ 'GET /api/apply/abc': [200, page], 'POST /api/apply/abc': [201, { unreadable: true }] })
+  render(<Apply token="abc" />)
+  await fill()
+
+  expect(await screen.findByText(/could not read the text in it/)).toBeTruthy()
+})
+
+test('an error about the last file goes when another file is chosen', async () => {
+  fakeServer({ 'GET /api/apply/abc': [200, page], 'POST /api/apply/abc': [422, { detail: 'The file is empty.' }] })
+  render(<Apply token="abc" />)
+  await fill()
+  await screen.findByText('The file is empty.')
+
+  fireEvent.change(screen.getByLabelText('Your CV (PDF, Word or text, up to 5 MB)'), { target: { files: [new File(['y'], 'other.pdf')] } })
+
+  expect(screen.queryByText('The file is empty.')).toBeNull()
+})

@@ -8,7 +8,7 @@ export default function Apply({ token }) {
   const [name, setName] = useState('')
   const [contact, setContact] = useState('')
   const [file, setFile] = useState(null)
-  const [sent, setSent] = useState(false)
+  const [sent, setSent] = useState(null) // the answer to the application, once it is in
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -23,8 +23,7 @@ export default function Apply({ token }) {
     setBusy(true)
     setError('')
     try {
-      await api.sendApplication(token, name, contact, file)
-      setSent(true)
+      setSent(await api.sendApplication(token, name, contact, file))
     } catch (problem) {
       setError(problem.message)
     }
@@ -38,7 +37,12 @@ export default function Apply({ token }) {
       <h1>{page.title}</h1>
       <p className="pasted">{page.advert}</p>
       {!page.open && <p className="warning">This job is no longer taking applications.</p>}
-      {page.open && sent && <p className="verdict met">Thank you. We have received your application. A person from the hiring team will be in touch. You can close this page.</p>}
+      {page.open && sent && (sent.unreadable ? (
+        <p className="verdict check">Thank you. We have received your file, but could not read the text in it. It may be a scan or a damaged file.
+          The hiring team can see it and may ask you for another copy. You can close this page.</p>
+      ) : (
+        <p className="verdict met">Thank you. We have received your application. A person from the hiring team will be in touch. You can close this page.</p>
+      ))}
       {page.open && !sent && (
         <section>
           <form onSubmit={send} noValidate>
@@ -51,7 +55,7 @@ export default function Apply({ token }) {
             <label>Email or phone<input value={contact} maxLength={200} onChange={(e) => setContact(e.target.value)} /></label>
             <label>
               Your CV (PDF, Word or text, up to 5 MB)
-              <input type="file" accept=".pdf,.docx,.txt" onChange={(e) => setFile(e.target.files[0])} />
+              <input type="file" accept=".pdf,.docx,.txt" onChange={(e) => { setFile(e.target.files[0]); setError('') }} />
             </label>
             <Problem>{error}</Problem>
             <div className="buttons">

@@ -107,3 +107,13 @@ def test_before_the_advert_is_approved_the_link_is_not_open(manager, visitor):
 def test_advert_actions_need_a_name(visitor):
     for path in ["/api/jobs/1/advert", "/api/jobs/1/advert/approve", "/api/jobs/1/close"]:
         assert visitor.post(path, json={}).status_code == 401
+
+
+def test_the_applicant_is_told_when_their_file_could_not_be_read(manager, visitor):
+    job_id, link = open_job(manager)
+
+    response = send_application(visitor, link, data=b"not really a pdf at all", file="cv.pdf")
+
+    assert response.status_code == 201 and response.json() == {"unreadable": True}
+    [candidate] = listing(manager, job_id)["candidates"]
+    assert candidate["status"] == "needs text"  # still saved, for the hiring team

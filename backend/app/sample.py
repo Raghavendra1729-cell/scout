@@ -9,7 +9,7 @@ RULES = [
     {"kind": "must", "text": "Has worked in a cafe or restaurant", "question": "Where have you worked in food service?"},
     {"kind": "must", "text": "Has led a shift or a team", "question": "Tell me about a time you were in charge of a shift or a team."},
     {"kind": "must", "text": "Holds a food hygiene certificate", "question": "Which food hygiene certificate do you hold?"},
-    {"kind": "good", "text": "Has handled cash and closed a till", "question": "Have you handled cash or closed a till?"},
+    {"kind": "good", "text": "Has handled cash and closed a till", "question": "Have you handled cash and closed a till?"},
     {"kind": "must", "text": "Can work weekends", "question": "Can you work weekends?", "ask": True},
 ]
 ADVERT = """Run the shift in a busy cafe.

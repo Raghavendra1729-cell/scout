@@ -170,7 +170,7 @@ test('a kept result says which version it was checked for', async () => {
     results: [{ ...done.results[0], kept_from: 1 }] }] })
   render(<Candidate id={9} />)
 
-  expect(await screen.findByText(/Kept from the check for rules version 1/)).toBeTruthy()
+  expect(await screen.findByText(/Kept from the check for rules version 1: the wording of the rule did not change/)).toBeTruthy()
 })
 
 test('on a real job the manager gets the private link to send, not to open', async () => {
@@ -278,6 +278,7 @@ test('asking why shows the answer and the record entries it rests on', async () 
 
   expect(await screen.findByText('Decided no for experience.')).toBeTruthy()
   expect(screen.getByText('Asha decided no')).toBeTruthy()
+  expect(screen.queryByText(/Entry 4/)).toBeNull() // the numbers match nothing else on the page
   expect(calls.at(-1).body).toEqual({ question: 'Why not?' })
 })
 
@@ -290,7 +291,23 @@ test('both met with different details stays met, with a small note and the chat 
 
   const row = (await screen.findAllByRole('row'))[1].textContent
   expect(row).toContain('Met')
-  expect(row).toContain('Details differ a little')
+  expect(row).toContain('The chat gives different details.')
   expect(row).toContain('Three and a half years there.')
   expect(screen.queryByRole('button', { name: 'Settle it' })).toBeNull()
+})
+
+test('a decision made on older rules says so at the top, next to the decision', async () => {
+  const decided = { choice: 'no', reason: 'No certificate.', version: 1, decided_by: 'Asha', decided_at: '2026-12-30T10:00:00Z' }
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, version: 2, latest_version: 2, group: 'met', good_total: 0, decisions: [decided] }] })
+  render(<Candidate id={9} />)
+
+  expect((await screen.findByText(/Decision: No/)).closest('.verdict').textContent).toContain('made on rules version 1')
+})
+
+test('the history shows the answer that was given to a question', async () => {
+  const history = [{ actor: 'Asha', action: 'asked why', why: null, at: '2026-12-30T10:00:00Z', question: 'Who decided?', answer: 'Asha did.' }]
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, history }] })
+  render(<Candidate id={9} />)
+
+  expect((await screen.findByRole('list', { name: 'History' })).textContent).toContain('Asha did.')
 })

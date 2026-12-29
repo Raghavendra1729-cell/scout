@@ -14,7 +14,7 @@ LABELS = {"telegram", "insta", "instagram", "skype", "whatsapp", "phone", "mobil
 CANDIDATE = "Candidate"
 # Used instead of a follow-up that would give the answer away.
 SAFE = ("Can you tell me a bit more about that?", "Is there an example you can give me?")
-NOTE = "The hiring team can answer that for you."
+NOTE = "I can only ask the questions here. Your question is saved for the hiring team to answer."
 MAX_REPEATS = 2  # how often one question is asked again because the reply was only a question
 
 _NUMBER = re.compile(

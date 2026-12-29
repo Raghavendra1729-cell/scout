@@ -64,7 +64,12 @@ function Verdict({ candidate }) {
         {candidate.good_total > 0 && `. ${candidate.good_met} of ${candidate.good_total} good-to-haves met`}
       </p>
       {toAsk.length > 0 && <p>{toAsk.length === 1 ? '1 rule is' : `${toAsk.length} rules are`} still to be asked in the interview.</p>}
-      {decisions?.length > 0 && <p><strong>Decision: {CHOICES[decisions[0].choice]}</strong></p>}
+      {decisions?.length > 0 && (
+        <p>
+          <strong>Decision: {CHOICES[decisions[0].choice]}</strong>
+          {candidate.latest_version > decisions[0].version && `, made on rules version ${decisions[0].version}. The rules have changed since.`}
+        </p>
+      )}
       {next && <p>Next: {candidate.next_is_yours ? <a href={place(next)}>{cap(next)}</a> : cap(next)}</p>}
     </div>
   )
@@ -129,7 +134,7 @@ function Results({ candidate, onSettle }) {
               <td>
                 {result.reason}
                 {result.flag && <div className="flag">⚠ {result.flag}</div>}
-                {result.kept_from && <div className="hint">Kept from the check for rules version {result.kept_from}: the rule did not change.</div>}
+                {result.kept_from && <div className="hint">Kept from the check for rules version {result.kept_from}: the wording of the rule did not change.</div>}
                 {result.conflict && <Settle onSave={(outcome, reason) => onSettle(result.rule_id, outcome, reason)} />}
               </td>
               <td>
@@ -146,7 +151,7 @@ function Results({ candidate, onSettle }) {
                     <Line quote={result.quote} outcome={result.outcome} />
                     {result.differs && (
                       <p className="hint plain-quote">
-                        Details differ a little in the chat. {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}
+                        The chat gives different details. {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}
                       </p>
                     )}
                   </>
@@ -406,7 +411,7 @@ function AskWhy({ candidateId }) {
           {found.warning && <p className="warning">{found.warning}</p>}
           <p>{found.answer}</p>
           {found.entries.length > 0 && (
-            <ul>{found.entries.map((entry) => <li key={entry.number}><span className="hint">Entry {entry.number}:</span> <span>{entry.text}</span></li>)}</ul>
+            <ul>{found.entries.map((entry) => <li key={entry.number}>{entry.text}</li>)}</ul>
           )}
         </div>
       )}
@@ -425,6 +430,7 @@ function History({ entries = [] }) {
             <li key={index}>
               <span className="hint">{when(entry.at)}</span> {entry.actor} {(WHAT[entry.action] ?? (() => entry.action))(entry)}
               {entry.question && <div><q>{entry.question}</q></div>}
+              {entry.answer && <div>Answer given: {entry.answer}</div>}
               {entry.why && <div>{entry.why}</div>}
               {entry.results && (
                 <details>

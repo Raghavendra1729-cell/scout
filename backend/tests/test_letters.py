@@ -121,3 +121,12 @@ def test_a_draft_that_no_longer_matches_the_decision_cannot_be_sent(manager):
 def test_letters_need_a_name(visitor):
     assert visitor.post("/api/candidates/1/letter", json={}).status_code == 401
     assert visitor.post("/api/letters/1/approve").status_code == 401
+
+
+def test_the_record_says_who_asked_for_a_letter(manager, database):
+    candidate_id = decided(manager)
+
+    write(manager, candidate_id, salary="30,000 a month")
+
+    [event] = rows(database, "select actor from events where action = 'letter drafted'")
+    assert event["actor"] == "Asha"  # the person who typed the terms

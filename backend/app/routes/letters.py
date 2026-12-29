@@ -61,7 +61,7 @@ def draft(candidate_id: int, body: Terms, name: Manager, request: Request):
         connection.execute(
             "insert into drafts (job_id, candidate_id, kind, text) values (%s, %s, %s, %s)",
             [candidate["job_id"], candidate_id, kind, text])
-        events.write(connection, "Scout", "letter drafted", job_id=candidate["job_id"], candidate_id=candidate_id,
+        events.write(connection, name, "letter drafted", job_id=candidate["job_id"], candidate_id=candidate_id,
                      details={"kind": kind, "text": text})
     return {}
 

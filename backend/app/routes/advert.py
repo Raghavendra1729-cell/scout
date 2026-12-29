@@ -139,7 +139,7 @@ def _already_sent(connection, files_dir, job_id, name, contact, data):
 
 @router.post("/apply/{token}", status_code=201)
 def apply(token: str, name: Name, contact: Short, file: UploadFile, request: Request):
-    """No login. The applicant learns nothing about the result."""
+    """No login. The applicant learns nothing about the result, only whether their file could be read."""
     name, contact = " ".join(name.replace("\x00", "").split()), contact.replace("\x00", "").strip()
     if not name or not contact:
         raise HTTPException(422, "Give your name and an email or phone number.")
@@ -156,8 +156,8 @@ def apply(token: str, name: Name, contact: Short, file: UploadFile, request: Req
         if _already_sent(connection, state.files_dir, job["id"], name, contact, data):
             return {}
         try:
-            add_cv(state, job["id"], "Applicant", file, applicant=(name, contact))
+            added = add_cv(state, job["id"], "Applicant", file, applicant=(name, contact))
         except extract.Refused as error:
             raise HTTPException(422, str(error))
     state.wake.set()
-    return {}
+    return {"unreadable": True} if added.get("unreadable") else {}

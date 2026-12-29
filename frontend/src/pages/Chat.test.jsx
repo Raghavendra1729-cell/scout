@@ -69,3 +69,26 @@ test('a wrong link says so', async () => {
 
   expect(await screen.findByText('This link does not work.')).toBeTruthy()
 })
+
+test('an answer already sent is not left in the box under the next question after a reload', async () => {
+  fakeServer({ 'GET /api/chat/one': [200, asked] })
+  const first = render(<Chat token="one" />)
+  fireEvent.change(await screen.findByLabelText('Your answer'), { target: { value: 'Salesforce.' } })
+  first.unmount() // reloaded while it was sending, and the server saved it
+
+  const next = { ...asked, messages: [...asked.messages, { id: 2, from: 'candidate', text: 'Salesforce.' }, { id: 3, from: 'scout', text: 'Can you work nights?' }] }
+  fakeServer({ 'GET /api/chat/one': [200, next] })
+  render(<Chat token="one" />)
+
+  await screen.findByText('Can you work nights?')
+  expect(screen.getByLabelText('Your answer').value).toBe('')
+})
+
+test('the candidate sees which question they are on, and when the answer is nearly full', async () => {
+  fakeServer({ 'GET /api/chat/abc': [200, { ...asked, questions: 5, question_number: 2 }] })
+  render(<Chat token="abc" />)
+
+  expect(await screen.findByText('Question 2 of 5')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'a'.repeat(1900) } })
+  expect(screen.getByText('100 characters left.')).toBeTruthy()
+})
