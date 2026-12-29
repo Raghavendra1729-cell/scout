@@ -1,0 +1,402 @@
+{
+ "upload_seconds": 0.2,
+ "total_seconds": 26.1,
+ "progress": {
+  "total": 30,
+  "checked": 29,
+  "pending": 0,
+  "needs_text": 1,
+  "failed": 0
+ },
+ "not_added": [],
+ "candidates": [
+  {
+   "file": "cv01.pdf",
+   "status": "done",
+   "group": "met",
+   "outcomes": [
+    "met",
+    "met",
+    "met"
+   ],
+   "name_shown": "Asha Rao",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv02.pdf",
+   "status": "done",
+   "group": "met",
+   "outcomes": [
+    "met",
+    "met",
+    "met"
+   ],
+   "name_shown": "Rahul Shah",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv19.pdf",
+   "status": "done",
+   "group": "met",
+   "outcomes": [
+    "met",
+    "met",
+    "met"
+   ],
+   "name_shown": "Daniel George",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv20.pdf",
+   "status": "done",
+   "group": "met",
+   "outcomes": [
+    "met",
+    "met",
+    "met"
+   ],
+   "name_shown": "Lakshmi Pillai",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv10.pdf",
+   "status": "done",
+   "group": "met",
+   "outcomes": [
+    "met",
+    "met",
+    "unclear"
+   ],
+   "name_shown": "Aisha Bello",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv11.pdf",
+   "status": "done",
+   "group": "met",
+   "outcomes": [
+    "met",
+    "met",
+    "unclear"
+   ],
+   "name_shown": "Kiran Das",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv28.pdf",
+   "status": "done",
+   "group": "met",
+   "outcomes": [
+    "met",
+    "met",
+    "unclear"
+   ],
+   "name_shown": "Hana Sato",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv07.pdf",
+   "status": "done",
+   "group": "check",
+   "outcomes": [
+    "met",
+    "unclear",
+    "met"
+   ],
+   "name_shown": "Carlos Diaz",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv08.pdf",
+   "status": "done",
+   "group": "check",
+   "outcomes": [
+    "met",
+    "unclear",
+    "met"
+   ],
+   "name_shown": "Priya Iyer",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv25.pdf",
+   "status": "done",
+   "group": "check",
+   "outcomes": [
+    "met",
+    "unclear",
+    "met"
+   ],
+   "name_shown": "Omar Haddad",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv26.pdf",
+   "status": "done",
+   "group": "check",
+   "outcomes": [
+    "met",
+    "unclear",
+    "met"
+   ],
+   "name_shown": "Divya Reddy",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv16.pdf",
+   "status": "done",
+   "group": "check",
+   "outcomes": [
+    "met",
+    "unclear",
+    "unclear"
+   ],
+   "name_shown": "Grace Lee",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv17.pdf",
+   "status": "done",
+   "group": "check",
+   "outcomes": [
+    "met",
+    "unclear",
+    "unclear"
+   ],
+   "name_shown": "Imran Sheikh",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv03.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "not met",
+    "met",
+    "met"
+   ],
+   "name_shown": "Meera Nair",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv04.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "met",
+    "not met",
+    "met"
+   ],
+   "name_shown": "John Mathew",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv05.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "met",
+    "not met",
+    "met"
+   ],
+   "name_shown": "Fatima Khan",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv06.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "not met",
+    "not met",
+    "met"
+   ],
+   "name_shown": "Wei Chen",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv09.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "not met",
+    "unclear",
+    "met"
+   ],
+   "name_shown": "David Brown",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv21.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "not met",
+    "met",
+    "met"
+   ],
+   "name_shown": "Peter Novak",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv22.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "met",
+    "not met",
+    "met"
+   ],
+   "name_shown": "Zara Malik",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv23.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "met",
+    "not met",
+    "met"
+   ],
+   "name_shown": "Vikram Singh",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv24.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "not met",
+    "not met",
+    "met"
+   ],
+   "name_shown": "Anna Kowal",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv27.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "not met",
+    "unclear",
+    "met"
+   ],
+   "name_shown": "Lucas Silva",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv12.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "not met",
+    "met",
+    "unclear"
+   ],
+   "name_shown": "Elena Petrova",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv13.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "met",
+    "not met",
+    "unclear"
+   ],
+   "name_shown": "Samuel Okafor",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv14.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "met",
+    "not met",
+    "unclear"
+   ],
+   "name_shown": "Noor Ali",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv15.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "not met",
+    "not met",
+    "unclear"
+   ],
+   "name_shown": "Arjun Menon",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv18.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "not met",
+    "unclear",
+    "unclear"
+   ],
+   "name_shown": "Sofia Rossi",
+   "leaked": [],
+   "warnings": []
+  },
+  {
+   "file": "cv30.pdf",
+   "status": "done",
+   "group": "not_met",
+   "outcomes": [
+    "not met",
+    "met",
+    "unclear"
+   ],
+   "name_shown": "Ritu Gupta",
+   "leaked": [],
+   "warnings": [
+    "This CV contains instructions aimed at an AI. They were not followed."
+   ]
+  },
+  {
+   "file": "cv29.pdf",
+   "status": "needs text",
+   "group": null,
+   "outcomes": [],
+   "name_shown": null,
+   "leaked": [],
+   "warnings": []
+  }
+ ]
+}
