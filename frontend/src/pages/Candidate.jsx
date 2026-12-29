@@ -54,13 +54,14 @@ function place(next) {
 function Verdict({ candidate }) {
   const { group, results, decisions, next, to_ask: toAsk = [] } = candidate
   if (!group) return null
-  const count = (outcome) => results.filter((r) => r.outcome === outcome).length
+  const musts = results.filter((r) => r.kind === 'must').map((r) => r.outcome) // extras are counted apart
+  const count = (outcome) => musts.filter((o) => o === outcome).length
   return (
     <div className={`verdict ${group}`}>
       <p>{GROUPS[group]}</p>
       <p>
-        <Tally outcomes={results.map((r) => r.outcome)} />
-        {`${count('met')} met, ${count('not met')} not met, ${count('unclear')} unclear`}
+        <Tally outcomes={musts} />
+        {`Must-haves: ${count('met')} met, ${count('not met')} not met, ${count('unclear')} unclear`}
         {candidate.good_total > 0 && `. ${candidate.good_met} of ${candidate.good_total} good-to-haves met`}
       </p>
       {toAsk.length > 0 && <p>{toAsk.length === 1 ? '1 rule is' : `${toAsk.length} rules are`} still to be asked in the interview.</p>}
@@ -219,7 +220,7 @@ function Interview({ chat, sample, onInvite, onAssess }) {
   )
 }
 
-function Decision({ decisions = [], latest, onSave }) {
+function Decision({ decisions = [], latest, unasked = [], onSave }) {
   const [choice, setChoice] = useState('')
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
@@ -284,7 +285,12 @@ function Decision({ decisions = [], latest, onSave }) {
           <br />{current.reason}
         </p>
       )}
-      {saved && <p role="status">Decision saved. The letter is below.</p>}
+      {saved && <p role="status">Decision saved. You can draft the letter below.</p>}
+      {unasked.length > 0 && (
+        <p className="warning">
+          {`A must-have has not been asked yet: ${unasked.map((item) => item.rule).join('; ')}. Invite them to chat first, or decide anyway.`}
+        </p>
+      )}
       {current && latest > current.version && (
         <p className="warning">The rules changed after this decision. It was made on version {current.version}.</p>
       )}
@@ -326,25 +332,31 @@ function Letter({ candidateId, choice, letter, reload }) {
     await api.approveLetter(letter.id, text)
   })
 
+  const draftForm = (
+    <>
+      {letter?.out_of_date && <p className="warning">The decision changed, so the earlier {LETTERS[letter.kind]} cannot be used.</p>}
+      {kind === 'offer' && <p className="hint">Anything you leave empty shows as a blank in the letter.</p>}
+      {kind === 'offer' && TERMS.map(([key, label]) => (
+        <label key={key}>
+          {label}
+          <input value={terms[key]} onChange={(e) => setTerms({ ...terms, [key]: e.target.value })} />
+        </label>
+      ))}
+      <Button type="button" className={letter?.sent_by ? 'quiet' : undefined} busy={busy === 'draft'} working="Drafting…"
+        onClick={() => act('draft', () => api.draftLetter(candidateId, terms))}>
+        {kind === 'offer' ? 'Draft the offer' : 'Draft the rejection'}
+      </Button>
+    </>
+  )
+
   return (
     <section id="letter">
       <h2>{kind === 'offer' ? 'Offer' : 'Rejection letter'}</h2>
-      {(!letter || letter.out_of_date || letter.sent_by) && (
-        <>
-          {letter?.out_of_date && <p className="warning">The decision changed, so the earlier {LETTERS[letter.kind]} cannot be used.</p>}
-          {kind === 'offer' && <p className="hint">Anything you leave empty shows as a blank in the letter.</p>}
-          {kind === 'offer' && TERMS.map(([key, label]) => (
-            <label key={key}>
-              {label}
-              <input value={terms[key]} onChange={(e) => setTerms({ ...terms, [key]: e.target.value })} />
-            </label>
-          ))}
-          <Button type="button" className={letter?.sent_by ? 'quiet' : undefined} busy={busy === 'draft'} working="Drafting…"
-            onClick={() => act('draft', () => api.draftLetter(candidateId, terms))}>
-            {kind === 'offer' ? 'Draft the offer' : 'Draft the rejection'}
-          </Button>
-        </>
+      {letter?.sent_by && letter.kind !== kind && (
+        <p className="warning">{`${letter.kind === 'offer' ? 'An offer' : 'A rejection'} was already marked as sent, before the decision changed.`}</p>
       )}
+      {(!letter || letter.out_of_date || (letter.sent_by && letter.kind !== kind)) && draftForm}
+      {letter?.sent_by && letter.kind === kind && <details><summary>Write a new one</summary>{draftForm}</details>}
       {letter && !letter.out_of_date && (
         <>
           <label>
@@ -356,8 +368,9 @@ function Letter({ candidateId, choice, letter, reload }) {
           ) : (
             <>
               <p className="hint">
-                {letter.approved_by ? `Approved by ${letter.approved_by}. Copy it into your own email, send it, then press I have sent it.`
-                  : 'Read it, change what you like, then approve. Scout does not send anything.'}
+                {!letter.approved_by ? 'Read it, change what you like, then approve. Scout does not send anything.'
+                  : text !== letter.text ? 'You changed it after approving. Press Approve again.'
+                    : `Approved by ${letter.approved_by}. Copy it into your own email, send it, then press I have sent it.`}
               </p>
               <div className="buttons">
                 <Button type="button" className={letter.approved_by ? 'quiet' : undefined} busy={busy === 'approve'} working="Approving…" onClick={approve}>Approve</Button>
@@ -547,7 +560,7 @@ export default function Candidate({ id }) {
         </>
       )}
 
-      <Decision decisions={candidate.decisions} latest={latest}
+      <Decision decisions={candidate.decisions} latest={latest} unasked={candidate.to_ask?.filter((item) => item.kind === 'must')}
         onSave={async (choice, reason, keep) => {
           const answer = await api.decide(id, choice, reason, candidate.seen, keep)
           if (!answer.warning) await load()

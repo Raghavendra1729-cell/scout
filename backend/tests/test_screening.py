@@ -201,7 +201,7 @@ def test_the_job_lists_its_candidates(manager, model):
     [candidate] = manager.get(f"/api/jobs/{job_id}/candidates").json()["candidates"]
 
     assert candidate == {"id": seen["id"], "name": "Meera Nair", "file_name": "meera.pdf", "status": "done",
-                         "version": 1, "met": 1, "not_met": 0, "unclear": 2,
+                         "version": 1, "met": 1, "not_met": 0, "unclear": 1,
                          "group": "check", "good_met": 0, "good_total": 1, "decision": None,
                          "chat": None, "said_in_chat": 0,
                          "next": "ready for your decision", "next_is_yours": True}
@@ -275,8 +275,19 @@ def test_an_interview_only_rule_is_not_checked_in_the_cv(manager, model):
     assert [r["rule"] for r in seen["results"]] == [r["text"] for r in RULES]
     assert seen["to_ask"] == [{"kind": "must", "rule": ASK["text"], "question": ASK["question"]}]
     [listed] = manager.get(f"/api/jobs/{seen['job_id']}/candidates").json()["candidates"]
-    assert listed["unclear"] == 3
+    assert listed["unclear"] == 2  # the two must-haves in the CV check; the extra is counted apart
 
 
 def job_of(manager, job_id):
     return manager.get(f"/api/jobs/{job_id}").json()
+
+
+def test_the_list_counts_must_haves_only_so_a_missing_extra_does_not_look_like_a_failure(manager, model):
+    rules = [{"kind": "must", "text": "Has met a sales target"}, {"kind": "good", "text": "Holds a diploma"}]
+    model.answers = {"R1": ("met", TARGET), "R2": ("not_met", "logged every deal in Salesforce.")}
+    seen = checked(manager, make_job(manager, rules))
+
+    [listed] = manager.get(f"/api/jobs/{seen['job_id']}/candidates").json()["candidates"]
+
+    assert (listed["met"], listed["not_met"], listed["unclear"]) == (1, 0, 0)
+    assert (listed["good_met"], listed["good_total"]) == (0, 1)

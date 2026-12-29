@@ -34,9 +34,12 @@ def next_step(connection, candidate_id):
     if decision:
         letter = latest_letter(connection, candidate_id)
         name = "offer" if decision["choice"] == "yes" else "rejection"
-        if letter is None or letter["out_of_date"]:
+        # A sent offer is not "out of date", but after a change to no it is still the wrong letter.
+        if letter is None or letter["out_of_date"] or letter["kind"] != name:
             return f"draft the {name}", True
-        return (f"{name} sent", False) if letter["sent_by"] else (f"approve and send the {name}", True)
+        if letter["sent_by"]:
+            return f"{name} sent", False
+        return (f"send the {name} and mark it as sent" if letter["approved_by"] else f"approve and send the {name}"), True
 
     screening = latest_screening(connection, candidate_id)
     if screening["status"] == "needs text":

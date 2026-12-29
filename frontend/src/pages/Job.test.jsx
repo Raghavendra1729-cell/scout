@@ -178,7 +178,7 @@ test('the job lists its candidates with what was found', async () => {
   render(<Job id={7} />)
 
   expect(await screen.findByRole('link', { name: 'Meera Nair' })).toBeTruthy()
-  expect(screen.getByText('3 met, 1 not met, 1 unclear')).toBeTruthy()
+  expect(screen.getByText('Must-haves: 3 met, 1 not met, 1 unclear')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'scan.pdf' })).toBeTruthy()
   expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
     'All CV must-haves met (0)', 'Needs checking (0)', 'A must-have not met (1)', 'Not checked (1)'])
@@ -223,6 +223,8 @@ test('Scout asks, the manager answers, and the draft is theirs to edit and appro
 
   expect((await screen.findByLabelText('Rule 1')).value).toBe('Two years on a ward')
   expect(screen.getByLabelText('Interview question for rule 1').value).toBe('Where have you worked?')
+  expect(screen.getByRole('heading', { name: 'Check the rules Scout drafted' })).toBeTruthy()
+  expect(screen.getByText('Interview question')).toBeTruthy() // the second box says what it is, even when filled
   expect(screen.getByText('young and energetic')).toBeTruthy()
   expect(screen.getByText(/It shuts out others by age/)).toBeTruthy()
   expect(calls.find((c) => c.key === 'POST /api/jobs/7/draft').body).toEqual({ answers: ['Two', ''] })

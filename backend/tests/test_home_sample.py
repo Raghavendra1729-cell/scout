@@ -77,6 +77,7 @@ def test_home_follows_the_steps_after_a_decision(manager):
     assert waiting(manager) == ["Meera Nair: approve and send the rejection"]
 
     manager.post(f"/api/letters/{letter}/approve")
+    assert waiting(manager) == ["Meera Nair: send the rejection and mark it as sent"]
     manager.post(f"/api/letters/{letter}/sent")
     assert waiting(manager) == []
     assert next_steps(manager, seen["job_id"]) == [("rejection sent", False)]
@@ -144,3 +145,17 @@ def test_the_sample_scan_is_reported_as_a_scan_not_as_a_broken_file(manager):
     [scan] = [c for c in listing(manager, job_id)["candidates"] if c["file_name"] == "scanned-cv.pdf"]
 
     assert "may be a scan" in detail(manager, scan["id"])["error"]
+
+
+def test_a_no_after_a_sent_offer_still_needs_a_rejection(manager):
+    seen = checked(manager)
+    decide(manager, seen["id"], "yes", "Strong sales record.")
+    manager.post(f"/api/candidates/{seen['id']}/letter", json={"company": "Lake View", "salary": "30,000", "start_date": "1 March",
+                                                              "terms": "None"})
+    letter = detail(manager, seen["id"])["letter"]["id"]
+    manager.post(f"/api/letters/{letter}/approve")
+    manager.post(f"/api/letters/{letter}/sent")
+
+    decide(manager, seen["id"], "no", "The reference did not check out.")
+
+    assert waiting(manager) == ["Meera Nair: draft the rejection"]

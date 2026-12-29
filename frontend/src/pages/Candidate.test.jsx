@@ -311,3 +311,49 @@ test('the history shows the answer that was given to a question', async () => {
 
   expect((await screen.findByRole('list', { name: 'History' })).textContent).toContain('Asha did.')
 })
+
+test('the short result counts must-haves only, and extras apart', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, group: 'not_met', good_met: 0, good_total: 1 }] })
+  render(<Candidate id={9} />)
+
+  expect(await screen.findByText(/Must-haves: 1 met, 1 not met, 0 unclear\. 0 of 1 good-to-haves met/)).toBeTruthy()
+})
+
+test('deciding while a must-have was never asked is pointed out', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, seen: '4-9', decisions: [], history: [],
+    to_ask: [{ kind: 'must', rule: 'Works until 2 am', question: 'Can you?' }, { kind: 'good', rule: 'Drives', question: 'Do you?' }] }] })
+  render(<Candidate id={9} />)
+
+  const warned = await screen.findByText(/has not been asked yet/)
+  expect(warned.textContent).toContain('Works until 2 am')
+  expect(warned.textContent).not.toContain('Drives')
+})
+
+const sent = { id: 3, kind: 'offer', text: 'Dear Meera', approved_by: 'Asha', sent_by: 'Asha', out_of_date: false }
+
+test('a sent letter is not replaced by one stray click', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, decisions: [{ ...decision, choice: 'yes' }], history: [], letter: sent }] })
+  render(<Candidate id={9} />)
+
+  await screen.findByText(/Marked as sent by Asha/)
+  expect(screen.getByText('Write a new one').closest('details').open).toBe(false)
+  expect(screen.getByRole('button', { name: 'Draft the offer', hidden: true }).closest('details')).toBeTruthy()
+})
+
+test('an offer sent before the decision became no is pointed out, with the rejection ready to draft', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, decisions: [decision], history: [], letter: sent }] })
+  render(<Candidate id={9} />)
+
+  expect(await screen.findByText(/An offer was already marked as sent/)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Draft the rejection' }).closest('details')).toBeNull()
+})
+
+test('changing an approved letter says to approve it again', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, decisions: [{ ...decision, choice: 'yes' }], history: [],
+    letter: { ...sent, sent_by: null } }] })
+  render(<Candidate id={9} />)
+
+  fireEvent.change(await screen.findByLabelText('Letter'), { target: { value: 'Dear Meera, more' } })
+
+  expect(screen.getByText(/Press Approve again/)).toBeTruthy()
+})

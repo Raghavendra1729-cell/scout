@@ -30,7 +30,7 @@ function Summary({ candidate, latest }) {
   return (
     <>
       <Tally outcomes={outcomes} />
-      <span>{`${candidate.met} met, ${candidate.not_met} not met, ${candidate.unclear} unclear`}</span>
+      <span>{`Must-haves: ${candidate.met} met, ${candidate.not_met} not met, ${candidate.unclear} unclear`}</span>
       {candidate.good_total > 0 && <span className="hint below">{candidate.good_met} of {candidate.good_total} good-to-haves</span>}
       {candidate.version < latest && <span className="hint">{` (for rules version ${candidate.version}; the rules are now version ${latest})`}</span>}
     </>
@@ -393,7 +393,7 @@ export default function Job({ id }) {
         <Intake id={id} known={job.intake?.questions} onDrafted={load} onManual={() => setManual(true)} />
       ) : rules ? (
         <form id="rules" onSubmit={approve}>
-          <h2>{latest ? `Change the rules (version ${latest.number} stays as it is)` : 'Write the rules'}</h2>
+          <h2>{latest ? `Change the rules (version ${latest.number} stays as it is)` : job.intake?.answers ? 'Check the rules Scout drafted' : 'Write the rules'}</h2>
           <p className="hint">Candidates will be checked against these. A must-have is required; a good-to-have is a bonus.</p>
           {!latest && <Refused items={job.intake?.refused} />}
           {rules.map((rule, index) => (
@@ -407,8 +407,11 @@ export default function Job({ id }) {
               <button type="button" className="plain" aria-label={`Remove rule ${index + 1}`} onClick={() => setRules(rules.filter((_, i) => i !== index))}>
                 Remove
               </button>
-              <input className="question" aria-label={`Interview question for rule ${index + 1}`} placeholder="Interview question (same for every candidate)"
-                value={rule.question ?? ''} maxLength={500} onChange={(e) => change(index, { question: e.target.value })} />
+              <label className="question">
+                Interview question
+                <input aria-label={`Interview question for rule ${index + 1}`} placeholder="Asked in the same words to every candidate"
+                  value={rule.question ?? ''} maxLength={500} onChange={(e) => change(index, { question: e.target.value })} />
+              </label>
               <label className="check">
                 <input type="checkbox" checked={!!rule.ask} aria-label={`Ask rule ${index + 1} in the interview, do not check the CV`}
                   onChange={(e) => change(index, { ask: e.target.checked })} />

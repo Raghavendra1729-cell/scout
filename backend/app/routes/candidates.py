@@ -445,7 +445,8 @@ def list_candidates(job_id: int, name: Manager, request: Request):
             interview = connection.execute(
                 "select status from interviews where candidate_id = %s order by id desc limit 1",
                 [candidate["id"]]).fetchone()
-            outcomes = [result["outcome"] for result in found]
+            # Must-haves only: a missing extra must not look like a failure. Extras are counted by group().
+            outcomes = [result["outcome"] for result in found if result["kind"] == "must"]
             grouped = grouping.group(found) if screening["status"] == "done" else {"group": None, "good_met": 0, "good_total": 0}
             decision = connection.execute(
                 "select choice from decisions where candidate_id = %s order by id desc limit 1",
