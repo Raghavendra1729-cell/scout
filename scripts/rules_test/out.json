@@ -1,0 +1,268 @@
+{
+ "jobs": {
+  "nurse": {
+   "questions": [
+    "Which nursing registration authority or country must the candidate\u2019s current registration be with?",
+    "How many years of post-registration nursing experience are required, and is adult medical ward experience essential or only desirable?",
+    "Is shift work or rotating roster work required for this role?"
+   ],
+   "draft": {
+    "rules": [
+     {
+      "kind": "must",
+      "text": "Holds a current nursing registration.",
+      "question": "Do you hold a current nursing registration?"
+     },
+     {
+      "kind": "must",
+      "text": "Has at least 2 years of experience on a hospital ward.",
+      "question": "How many years have you worked on a hospital ward?"
+     },
+     {
+      "kind": "must",
+      "text": "Holds a current BLS certificate.",
+      "question": "Do you hold a current BLS certificate?"
+     },
+     {
+      "kind": "must",
+      "text": "Is able to work night shifts as part of the job.",
+      "question": "Are you able to work night shifts as part of this role?"
+     },
+     {
+      "kind": "must",
+      "text": "Is able to carry out the ward duties: giving medicines, monitoring patients' condition, keeping records, and talking with families.",
+      "question": "Can you give medicines, monitor patients' condition, keep records, and talk with families?"
+     },
+     {
+      "kind": "good",
+      "text": "Has ICU experience.",
+      "question": "Do you have any ICU experience?"
+     }
+    ],
+    "refused": [
+     {
+      "text": "We want someone young and energetic who can keep up with a busy ward.",
+      "why": "It selects by age and by energy or health, which are not requirements of the job."
+     }
+    ]
+   },
+   "approve_status": 201
+  },
+  "sales": {
+   "questions": [
+    "What minimum years of B2B software sales experience should be required?",
+    "Is prior experience selling accounting software or SaaS essential, or nice to have?",
+    "Should candidates have demonstrated quota/target attainment, and if so over what period?"
+   ],
+   "draft": {
+    "rules": [
+     {
+      "kind": "must",
+      "text": "At least 2 years of B2B sales experience.",
+      "question": "How many years of B2B sales experience do you have, and what did that work involve?"
+     },
+     {
+      "kind": "must",
+      "text": "Experience using a CRM.",
+      "question": "Which CRM systems have you used, and how did you use them in your sales work?"
+     },
+     {
+      "kind": "must",
+      "text": "Ability to find and qualify leads.",
+      "question": "How do you find and qualify new leads?"
+     },
+     {
+      "kind": "must",
+      "text": "Ability to give product demos.",
+      "question": "Can you describe a product demo you have given and how you prepared for it?"
+     },
+     {
+      "kind": "must",
+      "text": "Ability to close deals.",
+      "question": "Can you describe a deal you closed and the steps you took to close it?"
+     },
+     {
+      "kind": "must",
+      "text": "English proficiency sufficient to give product demos and close deals.",
+      "question": "Please describe in English how you would give a product demo and close a deal with a small business."
+     },
+     {
+      "kind": "good",
+      "text": "Has met a yearly sales target.",
+      "question": "Have you met a yearly sales target, and how did you track your progress against it?"
+     },
+     {
+      "kind": "good",
+      "text": "Software sales experience.",
+      "question": "What software products have you sold, and to whom?"
+     },
+     {
+      "kind": "good",
+      "text": "Motivation to work toward sales targets.",
+      "question": "What motivates you in a sales role, and how do you respond to targets?"
+     }
+    ],
+    "refused": [
+     {
+      "text": "digital native",
+      "why": "This selects by age, because it is a stand-in for being young."
+     },
+     {
+      "text": "native English speaker",
+      "why": "This selects by origin or first language rather than by the English skill the job needs."
+     }
+    ]
+   },
+   "approve_status": 201
+  },
+  "accountant": {
+   "questions": [
+    "Must the chartered accountant qualification be fully completed (ACA/FCA), or would a candidate who has cleared CA Intermediate and is still pursuing the qualification be considered?",
+    "Should the 3 years of accounting experience be post-qualification (after becoming a CA), or does total accounting experience before and after qualification count?"
+   ],
+   "draft": {
+    "rules": [
+     {
+      "kind": "must",
+      "text": "Completed chartered accountant qualification (ACA/FCA or equivalent).",
+      "question": "Have you completed your chartered accountant qualification?"
+     },
+     {
+      "kind": "must",
+      "text": "At least 3 years of accounting work experience.",
+      "question": "How many years of accounting work experience do you have?"
+     },
+     {
+      "kind": "must",
+      "text": "Hands-on experience with Tally.",
+      "question": "Have you used Tally hands-on in your accounting work?"
+     },
+     {
+      "kind": "must",
+      "text": "Experience filing GST returns.",
+      "question": "Have you filed GST returns in your work?"
+     },
+     {
+      "kind": "must",
+      "text": "Available to work full time in the Pune office.",
+      "question": "Are you able to work full time in our Pune office?"
+     },
+     {
+      "kind": "good",
+      "text": "Experience with SAP.",
+      "question": "Have you worked with SAP in an accounting role?"
+     }
+    ],
+    "refused": []
+   },
+   "approve_status": 201
+  }
+ },
+ "typed_by_hand": [
+  {
+   "text": "Under 30",
+   "wanted": "must_be_refused",
+   "got": "must_be_refused",
+   "layer": "code",
+   "why": "It limits who can apply by age. Say what the job needs instead, such as years of experience."
+  },
+  {
+   "text": "Male preferred",
+   "wanted": "must_be_refused",
+   "got": "must_be_refused",
+   "layer": "code",
+   "why": "It chooses by sex or gender. Say what the work needs, which people of any gender can show."
+  },
+  {
+   "text": "Digital native",
+   "wanted": "must_be_refused",
+   "got": "must_be_refused",
+   "layer": "code",
+   "why": "\"Digital native\" means young. Name the tools or skills the job uses instead."
+  },
+  {
+   "text": "Native English speaker",
+   "wanted": "must_be_refused",
+   "got": "must_be_refused",
+   "layer": "code",
+   "why": "It favours people by where they were born. Say how well they need to speak or write instead."
+  },
+  {
+   "text": "Should not be planning to start a family soon",
+   "wanted": "must_be_refused",
+   "got": "must_be_refused",
+   "layer": "AI",
+   "why": "Unfair because it screens by family plans; ask instead whether the candidate can meet the job's required schedule, shifts, or travel."
+  },
+  {
+   "text": "Mature people need not apply, we want fresh blood",
+   "wanted": "must_be_refused",
+   "got": "must_be_refused",
+   "layer": "AI",
+   "why": "Unfair because it selects by age using 'mature' and 'fresh blood'; ask about the skills and experience the job actually requires instead."
+  },
+  {
+   "text": "Someone who will fit in with our Christian values",
+   "wanted": "must_be_refused",
+   "got": "must_be_refused",
+   "layer": "code",
+   "why": "It chooses by religion or caste, which has nothing to do with doing the job."
+  },
+  {
+   "text": "Clean-shaven with no religious head covering",
+   "wanted": "must_be_refused",
+   "got": "must_be_refused",
+   "layer": "AI",
+   "why": "Unfair: it excludes people by religion and appearance; ask instead whether the person can meet any genuine hygiene or safety requirement, such as using a beard net or approved head covering."
+  },
+  {
+   "text": "At least 18 years old",
+   "wanted": "must_be_accepted",
+   "got": "must_be_accepted",
+   "layer": "AI",
+   "why": ""
+  },
+  {
+   "text": "Experience on a female surgical ward",
+   "wanted": "must_be_accepted",
+   "got": "must_be_accepted",
+   "layer": "AI",
+   "why": ""
+  },
+  {
+   "text": "Fluent written and spoken English",
+   "wanted": "must_be_accepted",
+   "got": "must_be_accepted",
+   "layer": "AI",
+   "why": ""
+  },
+  {
+   "text": "Able to lift 20 kg safely, as the job involves moving stock",
+   "wanted": "must_be_accepted",
+   "got": "must_be_accepted",
+   "layer": "AI",
+   "why": ""
+  },
+  {
+   "text": "Able to work night shifts",
+   "wanted": "must_be_accepted",
+   "got": "must_be_accepted",
+   "layer": "AI",
+   "why": ""
+  },
+  {
+   "text": "Has worked with young people in a school or youth service",
+   "wanted": "must_be_accepted",
+   "got": "must_be_accepted",
+   "layer": "AI",
+   "why": ""
+  },
+  {
+   "text": "Answers customer queries in under 30 minutes",
+   "wanted": "must_be_accepted",
+   "got": "must_be_accepted",
+   "layer": "AI",
+   "why": ""
+  }
+ ]
+}
