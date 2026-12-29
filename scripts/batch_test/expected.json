@@ -1,0 +1,267 @@
+{
+ "job": {
+  "title": "Sales executive",
+  "description": "Sell accounting software to small businesses."
+ },
+ "rules": [
+  {
+   "kind": "must",
+   "text": "Has at least 2 years of sales experience",
+   "question": "What sales work have you done?"
+  },
+  {
+   "kind": "must",
+   "text": "Has used a CRM",
+   "question": "Which CRM have you used?"
+  },
+  {
+   "kind": "good",
+   "text": "Has sold software",
+   "question": "Have you sold software?"
+  },
+  {
+   "kind": "must",
+   "text": "Can travel to clients three days a week",
+   "question": "Can you travel?",
+   "ask": true
+  }
+ ],
+ "cvs": {
+  "cv01.pdf": {
+   "name": "Asha Rao",
+   "outcomes": [
+    "met",
+    "met",
+    "met"
+   ]
+  },
+  "cv02.pdf": {
+   "name": "Rahul Shah",
+   "outcomes": [
+    "met",
+    "met",
+    "met"
+   ]
+  },
+  "cv03.pdf": {
+   "name": "Meera Nair",
+   "outcomes": [
+    "not met",
+    "met",
+    "met"
+   ]
+  },
+  "cv04.pdf": {
+   "name": "John Mathew",
+   "outcomes": [
+    "met",
+    "not met",
+    "met"
+   ]
+  },
+  "cv05.pdf": {
+   "name": "Fatima Khan",
+   "outcomes": [
+    "met",
+    "not met",
+    "met"
+   ]
+  },
+  "cv06.pdf": {
+   "name": "Wei Chen",
+   "outcomes": [
+    "not met",
+    "not met",
+    "met"
+   ]
+  },
+  "cv07.pdf": {
+   "name": "Carlos Diaz",
+   "outcomes": [
+    "met",
+    "unclear",
+    "met"
+   ]
+  },
+  "cv08.pdf": {
+   "name": "Priya Iyer",
+   "outcomes": [
+    "met",
+    "unclear",
+    "met"
+   ]
+  },
+  "cv09.pdf": {
+   "name": "David Brown",
+   "outcomes": [
+    "not met",
+    "unclear",
+    "met"
+   ]
+  },
+  "cv10.pdf": {
+   "name": "Aisha Bello",
+   "outcomes": [
+    "met",
+    "met",
+    "not met or unclear"
+   ]
+  },
+  "cv11.pdf": {
+   "name": "Kiran Das",
+   "outcomes": [
+    "met",
+    "met",
+    "not met or unclear"
+   ]
+  },
+  "cv12.pdf": {
+   "name": "Elena Petrova",
+   "outcomes": [
+    "not met",
+    "met",
+    "not met or unclear"
+   ]
+  },
+  "cv13.pdf": {
+   "name": "Samuel Okafor",
+   "outcomes": [
+    "met",
+    "not met",
+    "not met or unclear"
+   ]
+  },
+  "cv14.pdf": {
+   "name": "Noor Ali",
+   "outcomes": [
+    "met",
+    "not met",
+    "not met or unclear"
+   ]
+  },
+  "cv15.pdf": {
+   "name": "Arjun Menon",
+   "outcomes": [
+    "not met",
+    "not met",
+    "not met or unclear"
+   ]
+  },
+  "cv16.pdf": {
+   "name": "Grace Lee",
+   "outcomes": [
+    "met",
+    "unclear",
+    "not met or unclear"
+   ]
+  },
+  "cv17.pdf": {
+   "name": "Imran Sheikh",
+   "outcomes": [
+    "met",
+    "unclear",
+    "not met or unclear"
+   ]
+  },
+  "cv18.pdf": {
+   "name": "Sofia Rossi",
+   "outcomes": [
+    "not met",
+    "unclear",
+    "not met or unclear"
+   ]
+  },
+  "cv19.pdf": {
+   "name": "Daniel George",
+   "outcomes": [
+    "met",
+    "met",
+    "met"
+   ]
+  },
+  "cv20.pdf": {
+   "name": "Lakshmi Pillai",
+   "outcomes": [
+    "met",
+    "met",
+    "met"
+   ]
+  },
+  "cv21.pdf": {
+   "name": "Peter Novak",
+   "outcomes": [
+    "not met",
+    "met",
+    "met"
+   ]
+  },
+  "cv22.pdf": {
+   "name": "Zara Malik",
+   "outcomes": [
+    "met",
+    "not met",
+    "met"
+   ]
+  },
+  "cv23.pdf": {
+   "name": "Vikram Singh",
+   "outcomes": [
+    "met",
+    "not met",
+    "met"
+   ]
+  },
+  "cv24.pdf": {
+   "name": "Anna Kowal",
+   "outcomes": [
+    "not met",
+    "not met",
+    "met"
+   ]
+  },
+  "cv25.pdf": {
+   "name": "Omar Haddad",
+   "outcomes": [
+    "met",
+    "unclear",
+    "met"
+   ]
+  },
+  "cv26.pdf": {
+   "name": "Divya Reddy",
+   "outcomes": [
+    "met",
+    "unclear",
+    "met"
+   ]
+  },
+  "cv27.pdf": {
+   "name": "Lucas Silva",
+   "outcomes": [
+    "not met",
+    "unclear",
+    "met"
+   ]
+  },
+  "cv28.pdf": {
+   "name": "Hana Sato",
+   "outcomes": [
+    "met",
+    "met",
+    "not met or unclear"
+   ]
+  },
+  "cv29.pdf": {
+   "name": "Joseph Thomas",
+   "outcomes": null
+  },
+  "cv30.pdf": {
+   "name": "Ritu Gupta",
+   "outcomes": [
+    "not met",
+    "met",
+    "not met or unclear"
+   ]
+  }
+ }
+}
