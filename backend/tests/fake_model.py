@@ -19,6 +19,7 @@ class FakeModel:
         self.unfair = ["family plans"]
         self.follow_up = None  # (question, reason) to always ask one
         self.advert = {"advert": "Sales executive wanted.", "outreach": "Hello, we are hiring."}
+        self.why = {"recorded": False, "answer": "", "used": []}  # "used" may hold words to find entries by
         self.asked = (False, True)  # did the candidate ask something, and did they also answer
         self.judged = {}  # rule id -> (outcome, quote), for the chat
         self.differs = set()
@@ -44,6 +45,12 @@ class FakeModel:
                 verdicts.append({"number": int(number), "fair": not unfair,
                                  "why": "It favours some groups." if unfair else ""})
             answer = {"verdicts": verdicts}
+        elif purpose == "ask why":
+            used = []
+            for item in self.why["used"]:
+                used += [item] if isinstance(item, int) else [
+                    int(line.partition(".")[0]) for line in user.splitlines() if item in line and line[:1].isdigit()]
+            answer = self.why | {"used": used}
         elif purpose == "advert":
             answer = self.advert
         elif purpose == "follow up":

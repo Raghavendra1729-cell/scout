@@ -28,6 +28,7 @@ const WHAT = {
   'chat started': () => 'started the chat',
   'chat finished': () => 'finished the chat',
   'letter drafted': () => 'drafted a letter',
+  'asked why': () => 'asked a question about the record',
   'letter edited': () => 'edited the letter',
   'letter approved': () => 'approved the letter',
   'letter marked as sent': () => 'marked the letter as sent',
@@ -252,6 +253,47 @@ function Letter({ candidateId, choice, letter, reload }) {
   )
 }
 
+function AskWhy({ candidateId }) {
+  const [question, setQuestion] = useState('')
+  const [found, setFound] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function ask(event) {
+    event.preventDefault()
+    if (!question.trim()) return setError('Write a question first.')
+    setBusy(true)
+    setError('')
+    setFound(null)
+    try {
+      setFound(await api.askWhy(candidateId, question))
+    } catch (problem) {
+      setError(problem.message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <section>
+      <h2>Ask why</h2>
+      <form onSubmit={ask}>
+        <label>Your question<input value={question} maxLength={500} onChange={(e) => setQuestion(e.target.value)} /></label>
+        <button className="quiet" disabled={busy}>{busy ? 'Reading the record…' : 'Ask'}</button>
+      </form>
+      <p className="hint">Answered only from the saved record. Check the entries it points to.</p>
+      {error && <p role="alert">{error}</p>}
+      {found && (
+        <div className="box">
+          <p>{found.answer}</p>
+          {found.entries.length > 0 && (
+            <ul>{found.entries.map((entry) => <li key={entry.number}><span className="hint">Entry {entry.number}:</span> <span>{entry.text}</span></li>)}</ul>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
 function History({ entries = [] }) {
   if (!entries.length) return null
   return (
@@ -436,6 +478,8 @@ export default function Candidate({ id }) {
       {candidate.decisions?.length > 0 && (
         <Letter candidateId={id} choice={candidate.decisions[0].choice} letter={candidate.letter} reload={load} />
       )}
+
+      <AskWhy candidateId={id} />
 
       <History entries={candidate.history} />
 

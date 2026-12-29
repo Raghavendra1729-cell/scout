@@ -264,3 +264,18 @@ test('on the sample job the manager can try the chat as the candidate', async ()
 
   expect((await screen.findByRole('link', { name: 'Try the chat as this candidate' })).getAttribute('href')).toBe('/chat/abc')
 })
+
+test('asking why shows the answer and the record entries it rests on', async () => {
+  const calls = fakeServer({
+    'GET /api/candidates/9': [200, done],
+    'POST /api/candidates/9/ask': [200, { recorded: true, answer: 'Decided no for experience.', entries: [{ number: 4, text: 'Asha decided no' }] }],
+  })
+  render(<Candidate id={9} />)
+
+  fireEvent.change(await screen.findByLabelText('Your question'), { target: { value: 'Why not?' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+
+  expect(await screen.findByText('Decided no for experience.')).toBeTruthy()
+  expect(screen.getByText('Asha decided no')).toBeTruthy()
+  expect(calls.at(-1).body).toEqual({ question: 'Why not?' })
+})

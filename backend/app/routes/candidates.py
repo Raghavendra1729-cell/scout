@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from pydantic import AfterValidator, BaseModel, Field
 from psycopg.types.json import Jsonb
 
-from app import chat, db, events, extract, fairness, results as grouping
+from app import chat, db, events, extract, fairness, results as grouping, why
 from app.ai.client import ModelError
 from app.routes.letters import latest as latest_letter
 from app.routes.manager import Manager
@@ -280,6 +280,28 @@ def resolve(candidate_id: int, body: Resolution, name: Manager, request: Request
         events.write(connection, name, "conflict settled", job_id=candidate["job_id"], candidate_id=candidate_id,
                      why=body.reason, details={"rule": entry["rule"], "outcome": body.outcome})
     return {}
+
+
+class Question(BaseModel):
+    question: Annotated[str, Field(max_length=500), AfterValidator(_reason)]
+
+
+@router.post("/candidates/{candidate_id}/ask")
+def ask_why(candidate_id: int, body: Question, name: Manager, request: Request):
+    state = request.app.state
+    with db.connect(state.database_url) as connection:
+        person = connection.execute(
+            "select job_id, name, markers from candidates where id = %s", [candidate_id]).fetchone()
+        if person is None:
+            raise HTTPException(404, "No such candidate")
+        record = why.entries(connection, candidate_id, person["job_id"])
+
+    found = why.answer(state.model, person, body.question, record)
+    with db.connect(state.database_url) as connection:
+        events.write(connection, name, "asked why", job_id=person["job_id"], candidate_id=candidate_id,
+                     details={"question": body.question, "answer": found["answer"],
+                              "used": [entry["text"] for entry in found["entries"]]})
+    return found
 
 
 @router.post("/jobs/{job_id}/cvs", status_code=201)

@@ -71,6 +71,7 @@ export const draftLetter = (id, terms) => call('POST', `/api/candidates/${id}/le
 export const editLetter = (id, text) => call('PUT', `/api/letters/${id}`, { text })
 export const approveLetter = (id) => call('POST', `/api/letters/${id}/approve`)
 export const letterSent = (id) => call('POST', `/api/letters/${id}/sent`)
+export const askWhy = (id, question) => call('POST', `/api/candidates/${id}/ask`, { question })
 export const retryCheck = (id) => call('POST', `/api/candidates/${id}/check`)
 export const pasteText = (id, text) => call('PUT', `/api/candidates/${id}/text`, { text })
 export function uploadCvs(jobId, files) {
