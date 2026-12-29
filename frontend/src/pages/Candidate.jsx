@@ -557,7 +557,7 @@ export default function Candidate({ id }) {
           {candidate.cv_text && (
             <details>
               <summary>The CV as read</summary>
-              <p className="hint">The text Scout took from the file. Check any quoted line against it.</p>
+              <p className="hint">The text Scout took from the file, to check any quoted line against. Contact details, address, age and gender are left out.</p>
               <p className="pasted panel">{candidate.cv_text}</p>
             </details>
           )}

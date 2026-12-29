@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from pydantic import AfterValidator, BaseModel, Field
 from psycopg.types.json import Jsonb
 
-from app import chat, db, events, extract, fairness, results as grouping, why
+from app import chat, db, events, extract, fairness, hide, results as grouping, why
 from app.ai.client import ModelError
 from app.routes.letters import latest as latest_letter
 from app.routes.manager import Manager
@@ -42,6 +42,13 @@ def _said(connection, interview_id):
            join rules r on r.id = res.rule_id
            where m.interview_id = %s and res.source = 'chat'
            group by res.id, r.id order by r.id""", [interview_id]).fetchall()
+
+
+def _readable(hidden_text, markers):
+    """The CV for checking a quoted line: names and pronouns put back. Contact details, address, age and
+    gender stay hidden, because there is no login and anyone with the site can open this page."""
+    back = ("[NAME_", "[TITLE_", "[PRONOUN_")
+    return hidden_text and hide.restore(hidden_text, {m: v for m, v in (markers or {}).items() if m.startswith(back)})
 
 
 def add_cv(state, job_id, actor, file, applicant=(None, None)):
@@ -392,7 +399,7 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
     with db.connect(request.app.state.database_url) as connection:
         candidate = connection.execute(
             """select c.id, c.job_id, j.title as job_title, j.is_sample, coalesce(c.applicant_name, c.name) as name,
-                      c.applicant_contact as applied_contact, c.file_name, c.pasted_by, c.text as cv_text
+                      c.applicant_contact as applied_contact, c.file_name, c.pasted_by, c.markers
                from candidates c join jobs j on j.id = c.job_id where c.id = %s""", [candidate_id]).fetchone()
         if candidate is None:
             raise HTTPException(404, "This candidate does not exist. Go back to the home page.")
@@ -413,6 +420,7 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
     grouped = grouping.group(results) if screening["status"] == "done" else {"group": None, "good_met": 0, "good_total": 0}
     return candidate | grouped | {
         "next": next_step, "next_is_yours": yours,
+        "cv_text": _readable(screening["hidden_text"], candidate.pop("markers")),
         "seen": seen, "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
         "hidden_text": screening["hidden_text"], "model": screening["model"], "results": results, "to_ask": to_ask,

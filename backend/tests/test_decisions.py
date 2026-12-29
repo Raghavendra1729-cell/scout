@@ -98,4 +98,7 @@ def test_the_record_gives_the_short_result_the_next_step_and_the_cv_as_read(mana
 
     assert (seen["group"], seen["good_met"], seen["good_total"]) == ("met", 0, 1)
     assert (seen["next"], seen["next_is_yours"]) == ("ready for your decision", True)
-    assert "meera.nair@example.com" in seen["cv_text"] and "[EMAIL_1]" in seen["hidden_text"]
+    # Enough to check a quoted line, without handing out how to reach the person on a site with no login.
+    assert "Meera Nair" in seen["cv_text"] and "She closed 118% of the annual sales target" in seen["cv_text"]
+    for private in ["meera.nair@example.com", "98450", "Female"]:
+        assert private not in seen["cv_text"]
