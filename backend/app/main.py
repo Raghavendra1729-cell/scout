@@ -1,6 +1,7 @@
 """Starts the app: the API under /api, and the React pages for every other address."""
 
 import logging
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -29,6 +30,7 @@ def create_app(database_url=None, static_dir=None, session_secret=None, model=No
     app.state.database_url = database_url or config.database_url()
     app.state.session_secret = session_secret or config.session_secret()
     app.state.files_dir = Path(files_dir or config.files_dir())
+    app.state.wake = threading.Event()  # set whenever there is a new CV to check
     app.state.model = model or Model(*config.model_settings(), app.state.database_url)
     site = Path(static_dir or config.static_dir()).resolve()
 

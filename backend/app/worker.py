@@ -5,11 +5,14 @@ Each thread takes the oldest waiting check, does it, and takes the next. This re
 
 import logging
 import threading
+import time
 
 from app import db, screen
 
 AT_A_TIME = 4
-IDLE_SECONDS = 0.5
+# A new CV wakes the threads at once. This is only how often they look anyway, in case a wake-up was missed.
+IDLE_SECONDS = 15
+RECOVER_SECONDS = 30
 AFTER_ERROR_SECONDS = 3
 
 log = logging.getLogger("scout")
@@ -66,21 +69,26 @@ def drain(state):
 
 
 def start(state):
-    """Starts the threads. Call the returned function to stop them."""
+    """Starts the threads. Call the returned function to stop them.
+
+    They sleep until `state.wake` is set, so an idle Scout barely touches the database."""
     stopping = threading.Event()
     mine = set()
+    recovered = [0.0]  # when a stranded check was last looked for
 
     def loop():
         while not stopping.is_set():
             try:
+                state.wake.clear()  # before looking, so that work added while we look wakes us again
                 if _do_one(state, mine):
                     continue
-                recover(state.database_url, mine)  # only when there is nothing else to do
-                pause = IDLE_SECONDS
+                if time.monotonic() - recovered[0] >= RECOVER_SECONDS:
+                    recovered[0] = time.monotonic()
+                    recover(state.database_url, mine)
+                state.wake.wait(IDLE_SECONDS)
             except Exception as error:  # the database may be restarting: keep going
                 log.error("worker: %s", type(error).__name__)
-                pause = AFTER_ERROR_SECONDS
-            stopping.wait(pause)
+                stopping.wait(AFTER_ERROR_SECONDS)
 
     # Daemon threads: a stopping server does not wait for an AI call. The check is picked up again at the next start.
     threads = [threading.Thread(target=loop, daemon=True) for _ in range(AT_A_TIME)]
@@ -89,6 +97,7 @@ def start(state):
 
     def stop():
         stopping.set()
+        state.wake.set()
         for thread in threads:
             thread.join(timeout=5)
 

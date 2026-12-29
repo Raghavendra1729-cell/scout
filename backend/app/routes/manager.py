@@ -260,4 +260,5 @@ def approve_rules(job_id: int, body: Approval, name: Manager, request: Request):
         version_id = connection.execute(
             "select id from rule_versions where job_id = %s and number = %s", [job_id, number]).fetchone()["id"]
         screen.queue_again(connection, job_id, version_id)  # in the same transaction as the new version
+    request.app.state.wake.set()  # after saving, so the new checks are visible to the worker
     return {"version": number}

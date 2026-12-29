@@ -297,6 +297,7 @@ def upload_cvs(job_id: int, files: list[UploadFile], name: Manager, request: Req
             added.append(_add(state, job_id, name, file))
         except extract.Refused as error:  # one bad file does not stop the others
             refused.append({"file_name": file.filename, "why": str(error)})
+    state.wake.set()
     return {"added": added, "refused": refused}
 
 
@@ -325,6 +326,7 @@ def paste_text(candidate_id: int, body: PastedText, name: Manager, request: Requ
                where id = %s returning job_id""", [text, name, candidate_id]).fetchone()["job_id"]
         events.write(connection, name, "text pasted", job_id=job_id, candidate_id=candidate_id,
                      details={"characters": len(text)})
+    state.wake.set()
     return {}
 
 
@@ -341,6 +343,7 @@ def retry(candidate_id: int, name: Manager, request: Request):
             raise HTTPException(409, "Only a failed check can be retried.")
         job_id = connection.execute("select job_id from candidates where id = %s", [candidate_id]).fetchone()["job_id"]
         events.write(connection, name, "retry requested", job_id=job_id, candidate_id=candidate_id)
+    request.app.state.wake.set()
     return {}
 
 
