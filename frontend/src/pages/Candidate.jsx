@@ -288,7 +288,7 @@ function Decision({ decisions = [], latest, unasked = [], onSave }) {
       {saved && <p role="status">Decision saved. You can draft the letter below.</p>}
       {unasked.length > 0 && (
         <p className="warning">
-          {`A must-have has not been asked yet: ${unasked.map((item) => item.rule).join('; ')}. Invite them to chat first, or decide anyway.`}
+          {`A must-have has not been asked yet: ${unasked.map((item) => item.rule.replace(/\.$/, '')).join('; ')}. Invite them to chat first, or decide anyway.`}
         </p>
       )}
       {current && latest > current.version && (

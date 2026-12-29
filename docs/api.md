@@ -46,8 +46,8 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | Endpoint | Does |
 |---|---|
 | `GET /apply/{token}` | The advert and a notice on how the CV is used |
-| `POST /apply/{token}` | Name, contact and CV |
-| `GET /chat/{token}` | Notice and how many questions, or the conversation so far |
+| `POST /apply/{token}` | Name, contact and CV. Says only whether the file could be read |
+| `GET /chat/{token}` | Notice and how many questions, or the conversation so far and which question it is on |
 | `POST /chat/{token}/start` | Accept and start |
 | `POST /chat/{token}/answer` | Send an answer, get the next question |
 | `POST /chat/{token}/person` | Ask for a person instead |

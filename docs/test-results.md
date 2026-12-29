@@ -24,6 +24,20 @@ All 13 came from 8 chat answers that Scout marked as differing from the CV. In e
 
 **Changed after this run.** The numbers above are as they were measured. Now only met against not met is a conflict: when both are met, the rule stays met with a small note that details differ. The chat prompts are also told today's date, after a CV saying "June 2023 to present" was wrongly read as differing from "three and a half years". The full run was not repeated.
 
+## Tried by three testers
+
+After the design, three AI subagents used a local copy through the pages only, with the real model: an HR manager, a candidate on a phone-size screen, and an auditor. These are not real people.
+
+Fixed from what they found, each checked first and given a test:
+- Ask why said dates and the rules version were "not recorded". The record given to the AI now has both.
+- A reload while an answer was sending left it in the box, so it could be sent again as the next answer.
+- A damaged or scanned file got a plain thank-you. The applicant is now told it could not be read.
+- A sent letter could be turned back into an unsent draft with one click, and a sent offer followed by a No read as "rejection sent".
+- The counts mixed good-to-haves into must-haves, and nothing warned about deciding before a must-have was asked.
+- Smaller: "Next" after approving a letter, the chat's question number, the answer to a candidate's question, unlabelled rule boxes, past answers to ask why.
+
+Now: 425 backend and 58 page tests pass. The full model run above was not repeated after these changes.
+
 ## Fixed
 
 Found by break tests, each with a test and its own commit:
@@ -44,6 +58,10 @@ Found by automated security review, each with a test:
 - **Follow-ups:** 15 of 36 in the full run would have given away the bar and were replaced by a plain "tell me more". Some that passed still lead, such as "Have you closed any software sale, even a small one?"
 - **Differences:** a different year or count is only noted, not flagged. The manager has to read the note. (Before this change any difference made the rule unclear.)
 - **Drafted rules** sometimes add what the description does not say (a driving licence for a sales job) or are vague ("has worked on a busy ward"). The manager has to read them.
+- **Ask why** gives times in UTC, and "was this person asked?" can get "not recorded" when the answer is simply no.
+- **Invite to chat** is suggested even for someone who has already failed a must-have, if anything is still unclear or unasked.
+- **A decision on old rules** is flagged on the candidate's page, not in the job's list.
+- **Not kept or shown:** the original CV file cannot be downloaded, only the text taken from it.
 - **Two people editing draft rules:** the last save wins, with no warning. Approved versions are safe.
 - **Hiding:** a one-word contact is hidden from free text even if it is an ordinary word; a plain handle typed among other words is not hidden.
 - **An applicant can type odd text as their own name or contact** to blank some words of their own CV or answers from what the AI sees. The manager always sees the originals.

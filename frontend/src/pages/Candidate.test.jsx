@@ -321,11 +321,11 @@ test('the short result counts must-haves only, and extras apart', async () => {
 
 test('deciding while a must-have was never asked is pointed out', async () => {
   fakeServer({ 'GET /api/candidates/9': [200, { ...done, seen: '4-9', decisions: [], history: [],
-    to_ask: [{ kind: 'must', rule: 'Works until 2 am', question: 'Can you?' }, { kind: 'good', rule: 'Drives', question: 'Do you?' }] }] })
+    to_ask: [{ kind: 'must', rule: 'Works until 2 am.', question: 'Can you?' }, { kind: 'good', rule: 'Drives', question: 'Do you?' }] }] })
   render(<Candidate id={9} />)
 
   const warned = await screen.findByText(/has not been asked yet/)
-  expect(warned.textContent).toContain('Works until 2 am')
+  expect(warned.textContent).toContain('Works until 2 am. Invite') // one full stop, not two
   expect(warned.textContent).not.toContain('Drives')
 })
 
