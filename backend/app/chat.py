@@ -10,7 +10,6 @@ from app.ai.client import ModelError
 MAX_FOLLOW_UPS = 2
 LABELS = {"telegram", "insta", "instagram", "skype", "whatsapp", "phone", "mobile", "email", "mail", "gmail",
           "linkedin", "twitter", "signal", "contact", "number", "handle"}
-KEPT_WORDS = {"not", "met", "unclear", "yes", "no", "never", "none", "and", "the", "have", "has", "can", "cannot"}
 CANDIDATE = "Candidate"
 # Used instead of a follow-up that would give the answer away.
 SAFE = ("Can you tell me a bit more about that?", "Is there an example you can give me?")
@@ -201,8 +200,8 @@ def mask(person, text):
     # What they typed: the whole of it, and any part that looks like an address, handle or number.
     pieces = _identifiers(contact)
     typed = person.get("applicant_name")
-    if typed and set(typed.lower().split()) <= KEPT_WORDS:
-        typed = None  # hiding these would change what the record says
+    if not hide.safe_to_hide(typed):
+        typed = None
     known = {"NAME": [value for value in (person["name"], typed) if value],
              "ADDRESS": pieces, "BIRTH": [], "GENDER": []}
     for marker, value in (person["markers"] or {}).items():
@@ -217,12 +216,15 @@ def _identifiers(contact):
     """Parts of a typed contact that are safe to hide. An ordinary word is left alone, or an applicant could
     type "not" and remove it from the evidence."""
     found = []
-    if re.search(r"[@_\d]", contact) and set(contact.lower().split()) - KEPT_WORDS:
+    if re.search(r"[@_\d]", contact) and hide.safe_to_hide(contact):
         found.append(contact)
+    words = contact.split()
+    if len(words) == 1 and len(contact) >= 3 and contact.lower() not in hide.KEPT_WORDS | LABELS:
+        found.append(contact)  # one word typed as a contact is a handle
     after_label = False
     for part in re.split(r"[\s,;/|:=()\[\]<>]+", contact):
         part = part.strip(".-'\"")
-        if len(part) >= 3 and part.lower() not in KEPT_WORDS | LABELS:
+        if len(part) >= 3 and part.lower() not in hide.KEPT_WORDS | LABELS:
             if after_label or re.search(r"[@_\d]|\w\.\w", part):
                 found += [part, part.lstrip("@")]
         after_label = part.lower() in LABELS

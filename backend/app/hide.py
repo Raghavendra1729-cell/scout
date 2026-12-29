@@ -73,6 +73,15 @@ def _spaced(value):
     return r"(?<!\w)" + r"\s+".join(map(re.escape, value.split())) + r"(?!\w)"
 
 
+# Hiding one of these would change what a line says. Someone typing "Never Met" as their name must not remove it.
+KEPT_WORDS = {"not", "met", "unclear", "yes", "no", "never", "none", "and", "the", "have", "has", "can", "cannot"}
+
+
+def safe_to_hide(typed):
+    """Whether something a person typed about themselves can be hidden without rewriting the evidence."""
+    return bool(typed) and not set(typed.lower().split()) <= KEPT_WORDS
+
+
 def hide(text, found):
     """Returns the hidden text and {marker: original}. `found` holds what the AI spotted."""
     markers, known, counts = {}, {}, {}

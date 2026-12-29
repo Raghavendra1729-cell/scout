@@ -157,7 +157,7 @@ def _hide(candidate, text, model):
     # The model saw look-alike angle brackets, so its finds are also tried as the CV really writes them.
     personal = {key: [form for value in values for form in {value.translate(prompts.WRITTEN), value}]
                 for key, values in personal.items()}
-    if candidate["applicant_name"]:  # what they typed when applying is hidden too
+    if hide.safe_to_hide(candidate["applicant_name"]):  # what they typed when applying is hidden too
         personal["names"] = personal["names"] + [candidate["applicant_name"]]
     hidden, markers = hide.hide(text, personal)
 
