@@ -67,6 +67,7 @@ At any time, **Ask why** answers a question using only the saved record (`why.py
 | `main.jsx` | Starts React |
 | `App.jsx` | Picks the page from the address |
 | `api.js` | Every call to the backend |
+| `ui.jsx` | The pieces all pages share: a button that shows it is working, errors, result colours |
 | `DemoNotice.jsx` | The "public demo" banner |
 | `style.css` | All the styling |
 | `pages/Login.jsx` | Type a name |

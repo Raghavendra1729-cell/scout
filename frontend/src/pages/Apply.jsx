@@ -19,7 +19,7 @@ export default function Apply({ token }) {
   async function send(event) {
     event.preventDefault()
     const missing = [!name.trim() && 'your name', !contact.trim() && 'an email or phone number', !file && 'your CV file'].filter(Boolean)
-    if (missing.length) return setError(`Please add ${missing.join(', ')}.`)
+    if (missing.length) return setError(`Please add ${new Intl.ListFormat('en-GB').format(missing)}.`)
     setBusy(true)
     setError('')
     try {
