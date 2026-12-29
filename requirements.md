@@ -23,7 +23,7 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 ### Screen
 - F11. Every CV is checked against the same rule version.
 - F12. Each rule gets **met**, **not met** or **unclear**. Missing information is unclear, never a rejection.
-- F13. "Met" and "not met" show the proof line and its source: **CV** or **chat**.
+- F13. "Met" and "not met" show the proof line and its source: **CV** or **chat**. Every result saves one short reason.
 - F14. Personal details are replaced with markers before screening. Scout confirms each quoted line is in that hidden text, and in the original once the markers are restored. If not, the result becomes unclear and is flagged. The record keeps both.
 - F15. Candidates are grouped: **all must-haves met**, **needs checking** (a must-have unclear, none not met), **a must-have not met**. All groups stay visible. Within a group, order is by good-to-haves met, shown as a count. There is no score.
 
@@ -46,7 +46,7 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 - F27. **Ask why:** a question about a candidate is answered only from the saved record, pointing to the entries used. If the record does not say, Scout says so.
 
 ### First visit
-- F28. A sample job with made-up CVs is ready, clearly labelled, and can be reset.
+- F28. A sample job with made-up CVs is ready, clearly labelled, and can be reset (the old copy is archived, not erased).
 - F29. On the sample job only, a "Try as candidate" button opens the chat. It is recorded as a test.
 
 ## Non-functional requirements
