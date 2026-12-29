@@ -10,7 +10,8 @@ backend/
     main.py            starts FastAPI, the worker, and serves the React build
     config.py          reads .env
     db.py              Postgres connection and small query helpers
-    schema.sql         tables, add-only triggers, restricted app user
+    schema.sql         tables and add-only triggers
+    setup.py           run at deploy as the owner: tables and the restricted app user
     auth.py            passcode and name cookie, candidate links, rate limits
     routes/
       manager.py       manager endpoints
@@ -34,6 +35,7 @@ frontend/src/
 sample/                made-up job and CVs
 deploy/scout.caddy     the one site file for the existing Caddy
 deploy/deploy.sh       copies the app to the VM and starts it
+deploy/make-env.sh     adds missing secrets to the VM's .env
 Dockerfile             builds React, then the Python app (ARM)
 compose.yml            app and Postgres
 ```

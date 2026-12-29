@@ -1,0 +1,39 @@
+import os
+import uuid
+
+import psycopg
+import pytest
+from psycopg.conninfo import make_conninfo
+
+from app import setup
+
+# A throwaway Postgres where this user may create databases and roles.
+SERVER = os.environ.get("TEST_DATABASE_URL", "postgresql://postgres@127.0.0.1:54329/postgres")
+APP_PASSWORD = "test-app-password"
+
+
+def _server(sql):
+    with psycopg.connect(SERVER, autocommit=True) as connection:
+        connection.execute(sql)
+
+
+@pytest.fixture(scope="session")
+def template_database():
+    """Tables are made once; each test gets its own copy, because add-only tables cannot be emptied."""
+    name = f"scout_template_{uuid.uuid4().hex[:8]}"
+    _server(f"create database {name}")
+    setup.run(make_conninfo(SERVER, dbname=name), APP_PASSWORD)
+    yield name
+    _server(f"drop database {name}")
+
+
+@pytest.fixture
+def database(template_database):
+    """Two ways in: as the owner of the tables, and as the restricted user the app runs as."""
+    name = f"scout_test_{uuid.uuid4().hex[:8]}"
+    _server(f"create database {name} template {template_database}")
+    yield {
+        "owner": make_conninfo(SERVER, dbname=name),
+        "app": make_conninfo(SERVER, dbname=name, user="scout_app", password=APP_PASSWORD),
+    }
+    _server(f"drop database {name} with (force)")

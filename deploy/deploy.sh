@@ -11,4 +11,4 @@ git ls-files -co --exclude-standard -- backend frontend deploy Dockerfile .docke
   COPYFILE_DISABLE=1 tar --no-xattrs -czf - -T - |
   $SCOUT_SSH 'set -e; cd /srv/scout; rm -rf backend frontend deploy; tar -xzf -'
 
-$SCOUT_SSH 'cd /srv/scout && docker compose up -d --build --wait'
+$SCOUT_SSH 'cd /srv/scout && sh deploy/make-env.sh && docker compose up -d --build --wait'

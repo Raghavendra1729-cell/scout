@@ -13,7 +13,7 @@ Postgres. Every table has `id` and `created_at`. **Add-only** tables are marked 
 | `interviews` | candidate, rule_version, status, consent_at, is_test |
 | `messages` ★ | interview, sender, text, rule, follow_up_reason |
 | `decisions` ★ | candidate, rule_version, choice (yes / no), reason, decided_by |
-| `drafts` | job, candidate, kind (advert / outreach / offer / message), text, terms, sent_by, sent_at |
+| `drafts` | job, candidate, kind (rules / advert / outreach / offer / message), text, rules, terms, sent_by, sent_at |
 | `events` ★ | job, candidate, actor, action, details, why |
 | `llm_calls` ★ | purpose, model, provider, input_tokens, output_tokens, ok |
 
