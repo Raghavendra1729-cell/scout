@@ -17,7 +17,61 @@ function RuleList({ rules }) {
   )
 }
 
-export default function Job({ id }) {
+function Summary({ candidate }) {
+  if (candidate.status === 'needs text') return 'Could not be read. Not judged.'
+  if (candidate.status === 'failed' || candidate.status === 'waiting') return 'Check not finished. Not judged.'
+  if (candidate.status === 'in progress') return 'Being checked…'
+  return `${candidate.met} met, ${candidate.not_met} not met, ${candidate.unclear} unclear`
+}
+
+function Candidates({ jobId, go }) {
+  const [candidates, setCandidates] = useState([])
+  const [file, setFile] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    api.getCandidates(jobId).then((answer) => setCandidates(answer.candidates)).catch((problem) => setError(problem.message))
+  }, [jobId])
+
+  async function upload(event) {
+    event.preventDefault()
+    if (!file) return setError('Choose a file first.')
+    setBusy(true)
+    setError('')
+    try {
+      const answer = await api.uploadCv(jobId, file)
+      go(`/candidates/${answer.candidate_id}`)
+    } catch (problem) {
+      setError(problem.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section>
+      <h2>Candidates</h2>
+      <form onSubmit={upload}>
+        <label>
+          CV file (PDF, Word or text, up to 5 MB)
+          <input type="file" accept=".pdf,.docx,.txt" onChange={(e) => setFile(e.target.files[0])} />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button disabled={busy}>{busy ? 'Checking… this can take half a minute' : 'Check this CV'}</button>
+      </form>
+      <ul>
+        {candidates.map((candidate) => (
+          <li key={candidate.id}>
+            <a href={`/candidates/${candidate.id}`}>{candidate.name || candidate.file_name}</a>{' '}
+            <span className="hint"><Summary candidate={candidate} /></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+export default function Job({ id, go }) {
   const [job, setJob] = useState(null)
   const [rules, setRules] = useState(null) // null when the rules are not being edited
   const [error, setError] = useState('')
@@ -111,10 +165,11 @@ export default function Job({ id }) {
           <h2>Approved rules</h2>
           <p>Version {latest.number} approved by {latest.approved_by} on {when(latest.approved_at)}.</p>
           <RuleList rules={latest.rules} />
-          <p className="next">Next step: add CVs. That arrives in the next update.</p>
           <button className="quiet" onClick={() => setRules(job.draft)}>Change rules</button>
         </section>
       )}
+
+      {!rules && <Candidates jobId={id} go={go} />}
 
       {earlier.length > 0 && (
         <section>

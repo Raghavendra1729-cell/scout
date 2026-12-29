@@ -14,6 +14,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
 COPY --from=web /web/dist ./static
 ENV STATIC_DIR=/srv/app/static
+# CV files. The volume takes this folder's owner when it is first made.
+RUN mkdir /srv/files && chown nobody /srv/files
+ENV FILES_DIR=/srv/files
 USER nobody
 # One process only: the background worker depends on it.
 # No access log: candidate links carry private tokens, and other tools on this server read container logs.

@@ -54,4 +54,4 @@ A background worker in the app checks a few CVs at a time. **No Redis: the waiti
 
 ## Access and limits
 
-Manager pages need a passcode; each candidate has a private link; Postgres is not on the shared network. CV text goes to an outside model provider, once before details are hidden. Hiding details reduces bias but does not remove it. One server, no backups in v0.
+Manager pages need a passcode; each candidate has a private link; Postgres is not on the shared network. CV text goes to an outside model provider: once to find names and addresses (contact details already removed by code), then hidden for screening. Hiding details reduces bias but does not remove it. One server, no backups in v0.

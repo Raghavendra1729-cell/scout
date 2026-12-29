@@ -11,6 +11,8 @@ from app import setup
 # A throwaway Postgres where this user may create databases and roles.
 SERVER = os.environ.get("TEST_DATABASE_URL", "postgresql://postgres@127.0.0.1:54329/postgres")
 APP_PASSWORD = "test-app-password"
+# Tests must never reach the real model.
+os.environ.pop("LLM_API_KEY", None)
 
 
 def _server(sql):
@@ -44,11 +46,19 @@ PASSCODE = "open-sesame"
 
 
 @pytest.fixture
-def app(database, tmp_path):
+def model():
+    from fake_model import FakeModel
+
+    return FakeModel()
+
+
+@pytest.fixture
+def app(database, tmp_path, model):
     from app.main import create_app
 
     return create_app(
-        database_url=database["app"], static_dir=tmp_path, passcode=PASSCODE, session_secret="test-secret"
+        database_url=database["app"], static_dir=tmp_path / "site", passcode=PASSCODE, session_secret="test-secret",
+        model=model, files_dir=tmp_path / "files",
     )
 
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { fakeServer } from '../test/server.js'
 import Job from './Job.jsx'
@@ -7,10 +7,12 @@ const fresh = { id: 7, title: 'Ward nurse', description: 'Adult ward', draft: []
 const rule = { key: 'k1', kind: 'must', text: 'Nursing registration' }
 const version1 = { number: 1, approved_by: 'Asha', approved_at: '2026-12-29T18:00:00Z', rules: [rule] }
 const approved = { ...fresh, draft: [rule], versions: [version1] }
+const nobody = { 'GET /api/jobs/7/candidates': [200, { candidates: [] }] }
 
 test('rules are typed, marked must or good, and approved', async () => {
   let job = fresh
   const calls = fakeServer({
+    ...nobody,
     'GET /api/jobs/7': () => [200, job],
     'POST /api/jobs/7/approve': () => {
       job = approved
@@ -34,6 +36,7 @@ test('rules are typed, marked must or good, and approved', async () => {
 
 test('a refusal from the server is shown and the typing is kept', async () => {
   fakeServer({
+    ...nobody,
     'GET /api/jobs/7': [200, fresh],
     'POST /api/jobs/7/approve': [422, { detail: 'Add at least one must-have rule before approving.' }],
   })
@@ -48,6 +51,7 @@ test('a refusal from the server is shown and the typing is kept', async () => {
 
 test('approved rules are read only until the manager chooses to change them', async () => {
   const calls = fakeServer({
+    ...nobody,
     'GET /api/jobs/7': [200, approved],
     'PUT /api/jobs/7/rules': [200, {}],
   })
@@ -68,7 +72,7 @@ test('approved rules are read only until the manager chooses to change them', as
 
 test('earlier versions stay visible', async () => {
   const version2 = { ...version1, number: 2, rules: [{ ...rule, text: 'Current registration' }] }
-  fakeServer({ 'GET /api/jobs/7': [200, { ...approved, draft: version2.rules, versions: [version2, version1] }] })
+  fakeServer({ ...nobody, 'GET /api/jobs/7': [200, { ...approved, draft: version2.rules, versions: [version2, version1] }] })
   render(<Job id={7} />)
 
   expect(await screen.findByText(/Version 2 approved by Asha/)).toBeTruthy()
@@ -79,6 +83,7 @@ test('earlier versions stay visible', async () => {
 test('a saved draft is still there after closing and reopening the editor', async () => {
   let job = approved
   fakeServer({
+    ...nobody,
     'GET /api/jobs/7': () => [200, job],
     'PUT /api/jobs/7/rules': (body) => {
       job = { ...approved, draft: body.rules, unapproved_changes: true }
@@ -95,4 +100,37 @@ test('a saved draft is still there after closing and reopening the editor', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Change rules' }))
 
   expect(screen.getByLabelText('Rule 1').value).toBe('Current registration')
+})
+
+test('a CV is uploaded and its candidate opened', async () => {
+  const calls = fakeServer({
+    ...nobody,
+    'GET /api/jobs/7': [200, approved],
+    'POST /api/jobs/7/cvs': [201, { candidate_id: 9 }],
+  })
+  const went = []
+  render(<Job id={7} go={(to) => went.push(to)} />)
+
+  const file = new File(['pdf'], 'meera.pdf', { type: 'application/pdf' })
+  fireEvent.change(await screen.findByLabelText('CV file (PDF, Word or text, up to 5 MB)'), { target: { files: [file] } })
+  fireEvent.submit(screen.getByRole('button', { name: 'Check this CV' }).closest('form'))
+
+  await waitFor(() => expect(went).toEqual(['/candidates/9']))
+  expect(calls.find((c) => c.key === 'POST /api/jobs/7/cvs').body.get('file').name).toBe('meera.pdf')
+})
+
+test('the job lists its candidates with what was found', async () => {
+  fakeServer({
+    'GET /api/jobs/7': [200, approved],
+    'GET /api/jobs/7/candidates': [200, { candidates: [
+      { id: 9, name: 'Meera Nair', file_name: 'meera.pdf', status: 'done', version: 1, met: 3, not_met: 1, unclear: 1 },
+      { id: 10, name: null, file_name: 'scan.pdf', status: 'needs text', version: 1, met: 0, not_met: 0, unclear: 0 },
+    ] }],
+  })
+  render(<Job id={7} />)
+
+  expect(await screen.findByRole('link', { name: 'Meera Nair' })).toBeTruthy()
+  expect(screen.getByText('3 met, 1 not met, 1 unclear')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'scan.pdf' })).toBeTruthy()
+  expect(screen.getByText('Could not be read. Not judged.')).toBeTruthy()
 })

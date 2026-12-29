@@ -143,6 +143,13 @@ create table if not exists llm_calls (
     created_at    timestamptz not null default now()
 );
 
+-- Columns added after the first deploy.
+alter table candidates add column if not exists file_name text;
+alter table candidates add column if not exists read_warning text;
+alter table screenings add column if not exists error text;
+alter table screenings add column if not exists warnings jsonb;
+alter table results add column if not exists hidden_quote text;
+
 -- Add-only tables: no edit, delete or truncate, whoever asks.
 create or replace function refuse_change() returns trigger language plpgsql as $$
 begin

@@ -14,7 +14,8 @@ backend/
     setup.py           run at deploy as the owner: tables and the restricted app user
     auth.py            passcode and name cookie, candidate links, rate limits
     routes/
-      manager.py       manager endpoints
+      manager.py       login, jobs and rules
+      candidates.py    upload, results, retry
       public.py        apply, chat and health
     ai/
       client.py        the ONLY file that calls the model
@@ -50,6 +51,7 @@ Files are added when their piece is built, not before.
 - reads URL, model and key from `.env`; uses temperature 0 and a time limit;
 - checks the reply matches the shape, and retries once if it does not;
 - writes `llm_calls` (tokens, success) for every attempt;
+- is given CV text only after code has removed emails, phone numbers, links and labelled lines;
 - raises a clear error, so nothing is half saved.
 
 Tasks in `prompts.py`: questions about the job, draft rules, find personal details, screen, next interview turn, judge chat answers, draft text, ask why. Tests use a fake client and spend no credits.

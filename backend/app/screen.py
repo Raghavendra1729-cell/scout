@@ -1,0 +1,154 @@
+"""Checks one CV: hide, ask the AI, check every quote, save. Nothing here can reject a person."""
+
+import datetime
+import hashlib
+import logging
+import re
+
+from psycopg.types.json import Jsonb
+
+from app import db, events, hide, quotes
+from app.ai import prompts
+from app.ai.client import ModelError
+
+log = logging.getLogger("scout")
+
+
+def run(database_url, screening_id, model):
+    """Takes a waiting or failed check to done or failed."""
+    with db.connect(database_url) as connection:
+        # Claiming it in one statement means two clicks cannot run the same check twice.
+        task = connection.execute(
+            """update screenings set status = 'in progress', tries = tries + 1, error = null
+               where id = %s and status in ('waiting', 'failed') returning candidate_id, rule_version_id""",
+            [screening_id],
+        ).fetchone()
+    if task is None:
+        return
+
+    try:
+        _check(database_url, screening_id, task["candidate_id"], task["rule_version_id"], model)
+    except ModelError as error:
+        _failed(database_url, screening_id, task["candidate_id"], str(error))
+    except Exception as error:
+        log.error("check %s failed: %s", screening_id, type(error).__name__)  # no CV text in the log
+        _failed(database_url, screening_id, task["candidate_id"], "Something went wrong during the check. Try again.")
+
+
+def _failed(database_url, screening_id, candidate_id, message):
+    with db.connect(database_url) as connection:
+        job_id = connection.execute("select job_id from candidates where id = %s", [candidate_id]).fetchone()["job_id"]
+        connection.execute("update screenings set status = 'failed', error = %s where id = %s", [message, screening_id])
+        events.write(connection, "Scout", "cv check failed", job_id=job_id, candidate_id=candidate_id, why=message)
+
+
+def reset_interrupted(database_url):
+    """At start-up: with one app process, anything still 'in progress' was cut off."""
+    with db.connect(database_url) as connection:
+        connection.execute(
+            "update screenings set status = 'failed', error = 'The server restarted during the check. Try again.'"
+            " where status = 'in progress'"
+        )
+
+
+def _check(database_url, screening_id, candidate_id, version_id, model):
+    with db.connect(database_url) as connection:
+        candidate = connection.execute(
+            "select c.job_id, c.text, c.read_warning, j.title from candidates c join jobs j on j.id = c.job_id"
+            " where c.id = %s", [candidate_id]).fetchone()
+        rules = connection.execute(
+            "select id, kind, text from rules where rule_version_id = %s order by id", [version_id]).fetchall()
+        earlier = connection.execute(
+            """select s.id, s.candidate_id from screenings s join candidates c on c.id = s.candidate_id
+               where c.job_id = %s and c.text = %s and s.rule_version_id = %s and s.status = 'done'
+                 and s.model = %s and s.prompt_version = %s order by s.id limit 1""",
+            [candidate["job_id"], candidate["text"], version_id, model.name, prompts.PROMPT_VERSION]).fetchone()
+
+    if earlier:
+        _reuse(database_url, screening_id, candidate_id, candidate["job_id"], earlier)
+        return
+
+    text = candidate["text"]
+    # Contact details and the like are removed by code before even the name-finding call sees the CV.
+    pre_hidden, _ = hide.hide(text, {})
+    personal = model.ask("find personal details", prompts.FIND_PERSONAL, f"<cv>\n{pre_hidden}\n</cv>",
+                         prompts.PERSONAL_SHAPE, prompts.personal_ok)
+    hidden, markers = hide.hide(text, personal)
+
+    answer = model.ask(
+        "screen", prompts.SCREEN,
+        prompts.screen_text(candidate["title"], datetime.date.today().isoformat(), rules, hidden),
+        prompts.SCREEN_SHAPE, prompts.screen_ok(len(rules)))
+    by_id = {result["rule_id"]: result for result in answer["results"]}
+    results = [_verify(by_id[f"R{number}"], text, hidden, markers) | {"rule_id": rule["id"]}
+               for number, rule in enumerate(rules, 1)]
+
+    names = [name.strip() for name in personal["names"] if name.strip() and name.strip().lower() in text.lower()]
+    contact = ", ".join(value for marker, value in markers.items() if marker.startswith(("[EMAIL", "[PHONE")))
+    warnings = []
+    if candidate["read_warning"]:
+        warnings.append(candidate["read_warning"])
+    if not names:
+        warnings.append("No name was found, so check the hidden text: a name may have been left in.")
+    if answer["contains_instructions"]:
+        warnings.append("This CV contains instructions aimed at an AI. They were not followed.")
+
+    with db.connect(database_url) as connection:
+        connection.execute("update candidates set name = %s, contact = %s, markers = %s where id = %s",
+                           [names[0] if names else None, contact, Jsonb(markers), candidate_id])
+        connection.execute(
+            """update screenings set status = 'done', hidden_text = %s, hidden_hash = %s, model = %s,
+                      provider = %s, prompt_version = %s, warnings = %s where id = %s""",
+            [hidden, hashlib.sha256(hidden.encode()).hexdigest(), model.name, model.provider,
+             prompts.PROMPT_VERSION, Jsonb(warnings), screening_id])
+        for result in results:
+            connection.execute(
+                """insert into results (candidate_id, rule_id, outcome, quote, hidden_quote, reason, flag,
+                                        source, screening_id, set_by)
+                   values (%s, %s, %s, %s, %s, %s, %s, 'cv', %s, 'Scout')""",
+                [candidate_id, result["rule_id"], result["outcome"], result["quote"], result["hidden_quote"],
+                 result["reason"], result["flag"], screening_id])
+        events.write(connection, "Scout", "cv checked", job_id=candidate["job_id"], candidate_id=candidate_id,
+                     details={"model": model.name, "results": [
+                         {"rule_id": r["rule_id"], "outcome": r["outcome"], "ai_said": r["ai_said"]} for r in results]})
+
+
+def _verify(answer, text, hidden, markers):
+    """The AI's answer, accepted only if its quote is really in the CV."""
+    said = answer["outcome"].replace("_", " ")
+    checked = {"outcome": said, "quote": None, "hidden_quote": None, "reason": answer["reason"].strip(),
+               "flag": None, "ai_said": said}
+    if said == "unclear":
+        return checked
+
+    in_hidden = quotes.find(answer["quote"], hidden)
+    # A quote made only of markers, such as "[EMAIL_1]", proves nothing.
+    if in_hidden and len("".join(re.sub(r"\[[A-Z]+_\d+\]", "", in_hidden).split())) >= quotes.MIN_LENGTH:
+        original = quotes.find(hide.restore(in_hidden, markers), text)
+        if original:
+            return checked | {"quote": original, "hidden_quote": in_hidden}
+
+    claim = f' The quote it gave was: "{answer["quote"][:300]}"' if answer["quote"].strip() else " It gave no quote."
+    return checked | {"outcome": "unclear",
+                      "flag": f'The AI answered "{said}" but its proof is not in the CV, so this is unclear.{claim}'}
+
+
+def _reuse(database_url, screening_id, candidate_id, job_id, earlier):
+    """The same CV text against the same rules, model and prompt: copy the saved result."""
+    with db.connect(database_url) as connection:
+        connection.execute(
+            """update candidates c set name = e.name, contact = e.contact, markers = e.markers
+               from candidates e where c.id = %s and e.id = %s""", [candidate_id, earlier["candidate_id"]])
+        connection.execute(
+            """update screenings s set status = 'done', hidden_text = e.hidden_text, hidden_hash = e.hidden_hash,
+                      model = e.model, provider = e.provider, prompt_version = e.prompt_version,
+                      warnings = e.warnings, reused_from = e.id
+               from screenings e where s.id = %s and e.id = %s""", [screening_id, earlier["id"]])
+        connection.execute(
+            """insert into results (candidate_id, rule_id, outcome, quote, hidden_quote, reason, flag,
+                                    source, screening_id, set_by)
+               select %s, rule_id, outcome, quote, hidden_quote, reason, flag, source, %s, set_by
+               from results where screening_id = %s order by id""",
+            [candidate_id, screening_id, earlier["id"]])
+        events.write(connection, "Scout", "cv checked", job_id=job_id, candidate_id=candidate_id,
+                     details={"reused_from_screening": earlier["id"]})

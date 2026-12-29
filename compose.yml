@@ -34,6 +34,7 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
     depends_on:
       scout-setup: { condition: service_completed_successfully }
+    volumes: [scout-files:/srv/files]
     networks: [edge, internal]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
@@ -68,3 +69,4 @@ networks:
 
 volumes:
   scout-data:
+  scout-files:

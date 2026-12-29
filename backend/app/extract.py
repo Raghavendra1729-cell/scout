@@ -1,0 +1,145 @@
+"""Text from a CV file (PDF, Word or plain text), within size limits."""
+
+import io
+import unicodedata
+import zipfile
+from collections import Counter
+from dataclasses import dataclass
+
+import pdfplumber
+from docx import Document
+from docx.oxml.ns import qn
+
+MAX_BYTES = 5 * 1024 * 1024
+MAX_PAGES = 10
+MAX_CHARS = 40_000
+MIN_CHARS = 50  # fewer than this and there is nothing to judge
+TYPES = (".pdf", ".docx", ".txt")
+
+
+class Refused(Exception):
+    """Outside the limits. Nothing is saved."""
+
+
+class Unreadable(Exception):
+    """A CV we cannot read. It is saved, but never judged."""
+
+
+@dataclass
+class Text:
+    text: str
+    warning: str | None = None
+
+
+def kind(file_name):
+    name = (file_name or "").lower()
+    found = next((ending for ending in TYPES if name.endswith(ending)), None)
+    if not found:
+        raise Refused("Only PDF, Word (.docx) and text files can be read.")
+    return found
+
+
+def check_size(data):
+    if not data:
+        raise Refused("The file is empty.")
+    if len(data) > MAX_BYTES:
+        raise Refused("The file is larger than 5 MB.")
+
+
+def read(data, file_name):
+    reader = {".pdf": _pdf, ".docx": _word, ".txt": _plain}[kind(file_name)]
+    check_size(data)
+    try:
+        text, warning = reader(data)
+    except (Refused, Unreadable):
+        raise
+    except Exception:
+        raise Unreadable("The file could not be opened. It may be damaged or locked with a password.")
+
+    # NFKC turns joined letters such as "ﬁ" back into "fi", so quotes can match.
+    text = unicodedata.normalize("NFKC", text.replace("\x00", "")).strip()
+    if len(text) > MAX_CHARS:
+        raise Refused("The CV is too long to check.")
+
+    visible = "".join(text.split())
+    letters = sum(char.isalpha() for char in visible)
+    if len(visible) < MIN_CHARS or letters < len(visible) / 2 or text.count("(cid:") > 10:
+        raise Unreadable("No readable text was found. It may be a scan or a picture.")
+    return Text(text, warning)
+
+
+def _plain(data):
+    return data.decode("utf-8-sig", errors="replace"), None
+
+
+def _pdf(data):
+    with pdfplumber.open(io.BytesIO(data)) as document:
+        if len(document.pages) > MAX_PAGES:
+            raise Refused("The CV has more than 10 pages.")
+        pages = [_page(page) for page in document.pages]
+
+    empty = [str(number) for number, text in enumerate(pages, 1) if not text.strip()]
+    warning = None
+    if empty and len(empty) < len(pages):
+        warning = f"No text could be read on page {', '.join(empty)}. Something may be missing."
+    return "\n".join(pages), warning
+
+
+def _page(page):
+    """One page of text. If it has two columns, the left one is read first, then the right one."""
+    split = _columns(page)
+    if not split:
+        return page.extract_text() or ""
+
+    x, top = split
+    areas = [(0, 0, page.width, top), (0, top, x, page.height), (x, top, page.width, page.height)]
+    parts = [page.within_bbox(area).extract_text() for area in areas if area[3] > area[1]]
+    return "\n".join(part for part in parts if part)
+
+
+def _columns(page):
+    """(x of the gap between two columns, where the columns start), or None for a normal page."""
+    words = page.extract_words()
+    best = None
+    for x in range(int(page.width * 0.25), int(page.width * 0.75), 4):
+        crossing = [w for w in words if w["x0"] < x + 6 and w["x1"] > x - 6]
+        # A title across the whole width is allowed, but only near the top of the page.
+        if any(w["bottom"] > page.height * 0.2 for w in crossing):
+            continue
+        top = max((w["bottom"] + 0.5 for w in crossing), default=0)
+
+        left = [w for w in words if w["top"] >= top and w["x1"] <= x]
+        right = [w for w in words if w["top"] >= top and w["x0"] >= x]
+        starts = {}
+        for word in right:
+            line = round(word["top"])
+            starts[line] = min(starts.get(line, word["x0"]), word["x0"])
+        if len({round(w["top"]) for w in left}) < 8 or len(starts) < 8:
+            continue
+
+        # A real column has a straight left edge and a good share of the text. Dates set at the right do not.
+        edge, _ = Counter(round(s / 5) for s in starts.values()).most_common(1)[0]
+        aligned = sum(abs(s / 5 - edge) <= 1 for s in starts.values())
+        right_chars = sum(len(w["text"]) for w in right)
+        all_chars = right_chars + sum(len(w["text"]) for w in left)
+        # Of all the gaps that work, take the one that leaves the least above it mixed.
+        if aligned >= len(starts) * 0.6 and right_chars >= all_chars * 0.25 and (best is None or top < best[1]):
+            best = x, top
+    return best
+
+
+def _word(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        if sum(item.file_size for item in archive.infolist()) > 50 * 1024 * 1024:
+            raise Refused("The Word file is too large when opened.")
+
+    document = Document(io.BytesIO(data))
+    parts = [section.header._element for section in document.sections if not section.header.is_linked_to_previous]
+    parts.append(document.element.body)
+    # Walking every paragraph element also finds text inside tables and text boxes.
+    lines = [
+        "".join((node.text or "") if node.tag == qn("w:t") else " " for node in p.iter(qn("w:t"), qn("w:tab")))
+        for part in parts
+        for p in part.iter(qn("w:p"))
+    ]
+    return "\n".join(line for line in lines if line.strip()), None

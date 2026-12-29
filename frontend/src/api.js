@@ -12,8 +12,9 @@ async function call(method, path, body) {
   try {
     response = await fetch(path, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      // For a file upload the browser sets the content type itself.
+      headers: body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
+      body: body instanceof FormData ? body : body && JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.')
@@ -39,3 +40,11 @@ export const getJob = (id) => call('GET', `/api/jobs/${id}`)
 export const saveRules = (id, rules) => call('PUT', `/api/jobs/${id}/rules`, { rules })
 export const approveRules = (id, rules, baseVersion) =>
   call('POST', `/api/jobs/${id}/approve`, { rules, base_version: baseVersion })
+export const getCandidates = (jobId) => call('GET', `/api/jobs/${jobId}/candidates`)
+export const getCandidate = (id) => call('GET', `/api/candidates/${id}`)
+export const retryCheck = (id) => call('POST', `/api/candidates/${id}/check`)
+export function uploadCv(jobId, file) {
+  const form = new FormData()
+  form.append('file', file)
+  return call('POST', `/api/jobs/${jobId}/cvs`, form)
+}
