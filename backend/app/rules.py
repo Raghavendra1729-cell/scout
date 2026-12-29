@@ -17,7 +17,7 @@ class NotAllowed(Exception):
 def _same(first, second):
     """Two lists of rules that say the same things in the same order."""
     def said(rules):
-        return [(r["kind"], r["text"], r.get("question")) for r in rules]
+        return [(r["kind"], r["text"], r.get("question"), bool(r.get("ask"))) for r in rules]
 
     return said(first) == said(second)
 
@@ -30,7 +30,7 @@ def versions(connection, job_id):
     ).fetchall()
     for version in found:
         version["rules"] = connection.execute(
-            "select key, kind, text, main_question as question from rules where rule_version_id = %s order by id", [version.pop("id")]
+            "select key, kind, text, main_question as question, ask_only as ask from rules where rule_version_id = %s order by id", [version.pop("id")]
         ).fetchall()
     return found
 
@@ -68,6 +68,10 @@ def check_can_approve(connection, job_id, rules, base_version):
         raise NotAllowed(409, "The rules were changed by someone else. Reload the page and check them again.")
     if not any(rule["kind"] == "must" for rule in rules):
         raise NotAllowed(422, "Add at least one must-have rule before approving.")
+    if any(rule.get("ask") and not rule.get("question") for rule in rules):
+        raise NotAllowed(422, "Add the interview question for each rule that is asked in the interview.")
+    if all(rule.get("ask") for rule in rules):
+        raise NotAllowed(422, "At least one rule must be checked in the CV.")
     if approved and _same(rules, approved[0]["rules"]):
         raise NotAllowed(409, "Nothing has changed since the last version.")
     return approved
@@ -82,7 +86,7 @@ def approve(connection, job_id, rules, base_version, actor):
     old_keys = {(r["kind"], r["text"]): r["key"] for r in (approved[0]["rules"] if approved else [])}
     keyed = [
         {"key": old_keys.pop((r["kind"], r["text"]), None) or uuid.uuid4().hex, "kind": r["kind"], "text": r["text"],
-         "question": r.get("question")}
+         "question": r.get("question"), "ask": bool(r.get("ask"))}
         for r in rules
     ]
 
@@ -93,8 +97,8 @@ def approve(connection, job_id, rules, base_version, actor):
     ).fetchone()["id"]
     for rule in keyed:
         connection.execute(
-            "insert into rules (rule_version_id, key, kind, text, main_question) values (%s, %s, %s, %s, %s)",
-            [version_id, rule["key"], rule["kind"], rule["text"], rule["question"]],
+            "insert into rules (rule_version_id, key, kind, text, main_question, ask_only) values (%s, %s, %s, %s, %s, %s)",
+            [version_id, rule["key"], rule["kind"], rule["text"], rule["question"], rule["ask"]],
         )
 
     _store_draft(connection, job_id, keyed)

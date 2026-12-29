@@ -263,3 +263,17 @@ def test_details_containing_angle_brackets_are_still_hidden(manager, model):
     for secret in ("Meera", "Mimi", "Nair", "Lake View"):
         assert secret not in screened and secret not in seen["hidden_text"]
     assert seen["name"] == "Meera <Mimi> Nair"
+
+
+ASK = {"kind": "must", "text": "Has worked past midnight", "question": "Can you work until 2 am?", "ask": True}
+
+
+def test_an_interview_only_rule_is_not_checked_in_the_cv(manager, model):
+    seen = checked(manager, make_job(manager, RULES + [ASK]))
+
+    [shown] = model.shown("screen")
+    assert "midnight" not in shown
+    assert [r["rule"] for r in seen["results"]] == [r["text"] for r in RULES]
+    assert seen["to_ask"] == [{"kind": "must", "rule": ASK["text"], "question": ASK["question"]}]
+    [listed] = manager.get(f"/api/jobs/{seen['job_id']}/candidates").json()["candidates"]
+    assert listed["unclear"] == 3

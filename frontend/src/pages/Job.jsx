@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import * as api from '../api.js'
 
 const KINDS = { must: 'Must have', good: 'Good to have' }
-const BLANK = { kind: 'must', text: '', question: '' }
+const BLANK = { kind: 'must', text: '', question: '', ask: false }
 const when = (time) => new Date(time).toLocaleString()
 
 function RuleList({ rules }) {
@@ -11,6 +11,7 @@ function RuleList({ rules }) {
       {rules.map((rule) => (
         <li key={rule.key}>
           <strong>{KINDS[rule.kind]}:</strong> <span>{rule.text}</span>
+          {rule.ask && <div className="hint">Asked in the interview, not checked in the CV.</div>}
           {rule.question && <div className="hint">Interview question: {rule.question}</div>}
         </li>
       ))}
@@ -155,7 +156,7 @@ export default function Job({ id, go }) {
   if (!job) return error ? <p role="alert">{error}</p> : <p>Loading…</p>
 
   const [latest, ...earlier] = job.versions
-  const filled = () => rules.filter((r) => r.text.trim()).map((r) => ({ kind: r.kind, text: r.text, question: r.question ?? '' }))
+  const filled = () => rules.filter((r) => r.text.trim()).map((r) => ({ kind: r.kind, text: r.text, question: r.question ?? '', ask: !!r.ask }))
   // A new job with nothing written yet starts with Scout's questions.
   const intake = !latest && !manual && job.draft.length === 0 && !job.intake?.answers
   const change = (index, part) => {
@@ -219,6 +220,11 @@ export default function Job({ id, go }) {
               </button>
               <input className="question" aria-label={`Interview question for rule ${index + 1}`} placeholder="Interview question (same for every candidate)"
                 value={rule.question ?? ''} maxLength={500} onChange={(e) => change(index, { question: e.target.value })} />
+              <label className="check">
+                <input type="checkbox" checked={!!rule.ask} aria-label={`Ask rule ${index + 1} in the interview, do not check the CV`}
+                  onChange={(e) => change(index, { ask: e.target.checked })} />{' '}
+                Ask in the interview, do not check the CV
+              </label>
             </div>
           ))}
           {rules.length < 30 && (

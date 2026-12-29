@@ -64,3 +64,11 @@ test('warnings and an older rule version are pointed out', async () => {
   expect(await screen.findByText(/instructions aimed at an AI/)).toBeTruthy()
   expect(screen.getByText(/rules are now version 2/)).toBeTruthy()
 })
+
+test('interview-only rules are listed as still to be asked', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, to_ask: [{ kind: 'must', rule: 'Works until 2 am', question: 'Can you?' }] }] })
+  render(<Candidate id={9} />)
+
+  expect(await screen.findByText('To be asked in the interview')).toBeTruthy()
+  expect(screen.getByText('Works until 2 am')).toBeTruthy()
+})

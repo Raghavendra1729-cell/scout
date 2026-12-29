@@ -101,11 +101,15 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
         latest = connection.execute(
             "select max(number) as number from rule_versions where job_id = %s", [candidate["job_id"]]).fetchone()
         results = _results(connection, screening)
+        to_ask = connection.execute(
+            """select r.kind, r.text as rule, r.main_question as question from rules r
+               join screenings s on s.rule_version_id = r.rule_version_id
+               where s.id = %s and r.ask_only order by r.id""", [screening["id"]]).fetchall()
 
     return candidate | {
         "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
-        "hidden_text": screening["hidden_text"], "model": screening["model"], "results": results,
+        "hidden_text": screening["hidden_text"], "model": screening["model"], "results": results, "to_ask": to_ask,
     }
 
 

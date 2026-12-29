@@ -29,3 +29,5 @@ td:last-child { width: 34%; }
 .box { border: 1px solid #ddd; padding: 0.75rem; }
 .demo { background: #fef3c7; color: #92400e; font-size: 0.85rem; padding: 0.25rem 0.75rem; border-radius: 4px; margin: 0 0 0.5rem; }
 .rule .question { flex-basis: 100%; font-size: 0.9rem; margin-bottom: 0.5rem; }
+.rule .check { flex-basis: 100%; margin: 0 0 0.75rem; font-size: 0.9rem; }
+.rule .check input { display: inline; width: auto; }

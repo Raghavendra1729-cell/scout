@@ -80,6 +80,16 @@ export default function Candidate({ id }) {
               ))}
             </tbody>
           </table>
+          {candidate.to_ask?.length > 0 && (
+            <>
+              <h2>To be asked in the interview</h2>
+              <ul>
+                {candidate.to_ask.map((item) => (
+                  <li key={item.rule}><span>{item.rule}</span> <span className="hint">{item.question}</span></li>
+                ))}
+              </ul>
+            </>
+          )}
           <p className="next">
             Every line shown was found in the CV. Whether it proves the rule is for you to judge.
           </p>

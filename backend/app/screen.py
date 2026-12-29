@@ -57,7 +57,7 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
             "select c.job_id, c.text, c.read_warning, j.title from candidates c join jobs j on j.id = c.job_id"
             " where c.id = %s", [candidate_id]).fetchone()
         rules = connection.execute(
-            "select id, kind, text from rules where rule_version_id = %s order by id", [version_id]).fetchall()
+            "select id, kind, text from rules where rule_version_id = %s and not ask_only order by id", [version_id]).fetchall()
         earlier = connection.execute(
             """select s.id, s.candidate_id from screenings s join candidates c on c.id = s.candidate_id
                where c.job_id = %s and c.text = %s and s.rule_version_id = %s and s.status = 'done'

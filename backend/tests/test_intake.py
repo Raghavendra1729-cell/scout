@@ -206,3 +206,38 @@ def test_the_fairness_check_must_give_a_verdict_on_every_line():
     assert not check({"verdicts": [{"number": 1, "fair": True, "why": ""}]})
     assert not check({"verdicts": [{"number": 1, "fair": True, "why": ""}] * 2})
     assert not check({"verdicts": [{"number": 1, "fair": False, "why": " "}, {"number": 2, "fair": True, "why": ""}]})
+
+
+def test_an_interview_only_rule_needs_its_question(manager):
+    listed = [rule("Registration"), rule("Can work nights") | {"ask": True}]
+
+    response = approve(manager, add_job(manager), listed)
+
+    assert response.status_code == 422 and "question" in response.json()["detail"]
+
+
+def test_something_must_be_checked_in_the_cv(manager):
+    listed = [rule("Can work nights", question="Can you?") | {"ask": True}]
+
+    response = approve(manager, add_job(manager), listed)
+
+    assert response.status_code == 422 and "CV" in response.json()["detail"]
+
+
+def test_marking_a_rule_for_the_interview_makes_a_new_version(manager):
+    job_id = add_job(manager)
+    first = [rule("Registration"), rule("Can work nights", question="Can you?")]
+    approve(manager, job_id, first)
+
+    assert approve(manager, job_id, [first[0], first[1] | {"ask": True}], base_version=1).status_code == 201
+
+    assert [r["ask"] for r in job(manager, job_id)["versions"][0]["rules"]] == [False, True]
+
+
+def test_scout_suggests_which_rules_to_ask_in_the_interview(manager, model):
+    model.draft = {"rules": [rule("Registration", question="?") | {"ask": False},
+                             rule("Can work nights", question="Can you?") | {"ask": True}], "refused": []}
+
+    drafted = manager.post(f"/api/jobs/{add_job(manager)}/draft", json={"answers": []}).json()["rules"]
+
+    assert [r["ask"] for r in drafted] == [False, True]

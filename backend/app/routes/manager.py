@@ -56,6 +56,7 @@ class Rule(BaseModel):
     kind: Literal["must", "good"]
     text: Annotated[str, AfterValidator(_rule_text)]
     question: Annotated[str | None, AfterValidator(_question)] = None
+    ask: bool = False  # asked in the interview, not looked for in the CV
 
 
 class Rules(BaseModel):

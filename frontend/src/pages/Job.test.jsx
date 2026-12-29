@@ -31,7 +31,7 @@ test('rules are typed, marked must or good, and approved', async () => {
   expect(await screen.findByText(/Version 1 approved by Asha/)).toBeTruthy()
   expect(calls.find((c) => c.key === 'POST /api/jobs/7/approve').body).toEqual({
     base_version: 0,
-    rules: [{ kind: 'must', text: 'Nursing registration', question: '' }, { kind: 'good', text: 'ICU experience', question: '' }],
+    rules: [{ kind: 'must', text: 'Nursing registration', question: '', ask: false }, { kind: 'good', text: 'ICU experience', question: '', ask: false }],
   })
 })
 
@@ -67,7 +67,7 @@ test('approved rules are read only until the manager chooses to change them', as
 
   expect(await screen.findByText('Draft saved. It is not approved yet.')).toBeTruthy()
   expect(calls.find((c) => c.key === 'PUT /api/jobs/7/rules').body).toEqual({
-    rules: [{ kind: 'must', text: 'Current registration', question: '' }],
+    rules: [{ kind: 'must', text: 'Current registration', question: '', ask: false }],
   })
 })
 
@@ -205,4 +205,16 @@ test('a refused rule is shown with the reason', async () => {
 
   expect(await screen.findByText(/It limits who can apply by age/)).toBeTruthy()
   expect(screen.getByLabelText('Rule 1').value).toBe('Under 30')
+})
+
+test('a rule can be marked to ask in the interview', async () => {
+  const calls = fakeServer({ 'GET /api/jobs/7': [200, blank], 'PUT /api/jobs/7/rules': [200, {}] })
+  render(<Job id={7} />)
+
+  fireEvent.change(await screen.findByLabelText('Rule 1'), { target: { value: 'Can work nights' } })
+  fireEvent.click(screen.getByLabelText('Ask rule 1 in the interview, do not check the CV'))
+  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+
+  await screen.findByText('Draft saved. It is not approved yet.')
+  expect(calls.find((c) => c.key === 'PUT /api/jobs/7/rules').body.rules[0].ask).toBe(true)
 })

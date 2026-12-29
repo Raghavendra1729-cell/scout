@@ -31,7 +31,8 @@ def draft(model, job, asked, answers):
         if unfair:
             refused += unfair
         else:
-            rules.append({"kind": rule["kind"], "text": text, "question": question or None})
+            ask = bool(rule.get("ask_in_interview", rule.get("ask"))) and bool(question)
+            rules.append({"kind": rule["kind"], "text": text, "question": question or None, "ask": ask})
 
     # The plain wording is also looked for in what the manager wrote, so it is caught even if the AI says nothing.
     written = re.split(r"(?<=[.!?])\s+|\n+", "\n".join([job["description"], *answers]))

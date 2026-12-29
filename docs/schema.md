@@ -6,7 +6,7 @@ Postgres. Every table has `id` and `created_at`. **Add-only** tables are marked 
 |---|---|
 | `jobs` | title, description, intake (questions, answers, refused), apply_token, is_sample, archived |
 | `rule_versions` ★ | job, number, approved_by, approved_at |
-| `rules` ★ | rule_version, key, kind (must / good), text, main_question |
+| `rules` ★ | rule_version, key, kind (must / good), text, main_question, ask_only |
 | `candidates` | job, name, contact, file_path, text, text_source (file / pasted), pasted_by, markers, invite_token |
 | `screenings` | candidate, rule_version, status (waiting / in progress / done / failed / needs text), tries, hidden_text, hidden_hash, model, provider, prompt_version, reused_from |
 | `results` ★ | candidate, rule, outcome (met / not met / unclear), quote, **reason**, source (cv / chat / manager), screening or **message**, flag, set_by |

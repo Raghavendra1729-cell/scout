@@ -2,7 +2,7 @@
 
 import re
 
-PROMPT_VERSION = "8"
+PROMPT_VERSION = "9"
 # Someone posing as us: the wrapper's own tag written inside a CV. Used to warn the manager.
 WRAPPER = re.compile(r"(?i)<\s*/?\s*cv\b")
 # The model is shown look-alikes, so nothing inside a CV can open or close a tag.
@@ -93,7 +93,9 @@ def questions_ok(data):
 
 
 DRAFT = f"""You write screening rules for a job, from its description and the manager's answers.
-- Each rule is one thing that can be checked in a CV or a short interview. About 3 to 6 "must" rules and 0 to 4 "good" rules.
+- Each rule is one thing. About 3 to 6 "must" rules and 0 to 4 "good" rules.
+- Write each rule as something a person has done or holds, that a CV could show: "Has worked in a busy bar", not "Can handle a crowd". "Holds a forklift licence", not "Is safety minded".
+- Set ask_in_interview to true for what a CV would almost never say, such as willingness or availability (shifts, hours, location, start date). At least one rule must be false.
 - Use only what the description and answers say. Do not invent requirements.
 - For each rule write one main interview question that will be asked of every candidate in the same words.
 - Never write an unfair rule or question. List each unfair demand you found in "refused", quoting it, with one plain sentence saying why.
@@ -107,6 +109,7 @@ DRAFT_SHAPE = _object({
         "kind": {"type": "string", "enum": ["must", "good"]},
         "text": {"type": "string"},
         "question": {"type": "string"},
+        "ask_in_interview": {"type": "boolean"},
     })},
     "refused": {"type": "array", "items": _object({"text": {"type": "string"}, "why": {"type": "string"}})},
 })

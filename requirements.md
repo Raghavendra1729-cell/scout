@@ -22,6 +22,7 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 
 ### Screen
 - F11. Every CV is checked against the same rule version.
+- F11a. A rule a CV would hardly ever show (shifts, availability) can be marked **ask in interview**. It is not checked in the CV or counted in the groups. Scout suggests it; the manager decides.
 - F12. Each rule gets **met**, **not met** or **unclear**. Missing information is unclear, never a rejection.
 - F13. "Met" and "not met" show the proof line and its source: **CV** or **chat**. Every result saves one short reason.
 - F14. Personal details are replaced with markers before screening. Scout confirms each quoted line is in that hidden text, and in the original once the markers are restored. If not, the result becomes unclear and is flagged. The record keeps both.
