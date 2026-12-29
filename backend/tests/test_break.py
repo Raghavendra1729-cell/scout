@@ -133,6 +133,16 @@ def test_clicking_approve_advert_and_close_twice_does_each_once(manager, databas
     assert count(database, "events", "action = 'job closed'") == 1
 
 
+def test_clicking_apply_twice_adds_one_candidate(manager, visitor, database):
+    from test_advert import CV, open_job, send_application
+
+    _, link = open_job(manager)
+
+    together(lambda: send_application(visitor, link, data=CV), lambda: send_application(visitor, link, data=CV))
+
+    assert count(database, "candidates") == 1
+
+
 def test_clicking_approve_rules_invite_and_answer_twice_does_each_once(manager, visitor, model, database):
     job_id = make_job(manager, RULES)
     changed = {"rules": [{"kind": "must", "text": "Has sold software"}], "base_version": 1}

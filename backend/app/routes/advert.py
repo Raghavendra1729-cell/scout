@@ -129,6 +129,14 @@ Short = Annotated[str, Form(max_length=200)]
 Name = Annotated[str, Form(max_length=80)]  # as long as the hiding handles
 
 
+def _already_sent(connection, files_dir, job_id, name, contact, data):
+    """The same person sending the same file again within a minute."""
+    recent = connection.execute(
+        """select file_path from candidates where job_id = %s and applicant_name = %s and applicant_contact = %s
+             and created_at > now() - interval '1 minute'""", [job_id, name, contact]).fetchall()
+    return any((files_dir / row["file_path"]).read_bytes() == data for row in recent)
+
+
 @router.post("/apply/{token}", status_code=201)
 def apply(token: str, name: Name, contact: Short, file: UploadFile, request: Request):
     """No login. The applicant learns nothing about the result."""
@@ -140,9 +148,16 @@ def apply(token: str, name: Name, contact: Short, file: UploadFile, request: Req
         job, _ = _open_page(connection, token)
     if not job["open"]:
         raise HTTPException(409, "This job is no longer taking applications.")
-    try:
-        add_cv(state, job["id"], "Applicant", file, applicant=(name, contact))
-    except extract.Refused as error:
-        raise HTTPException(422, str(error))
+    data = file.file.read(extract.MAX_BYTES + 1)
+    file.file.seek(0)
+    with db.connect(state.database_url) as connection:
+        # A double click: the second request waits for the first, then finds the application.
+        connection.execute("select pg_advisory_xact_lock(3, hashtext(%s))", [f"{job['id']}/{name}/{contact}"])
+        if _already_sent(connection, state.files_dir, job["id"], name, contact, data):
+            return {}
+        try:
+            add_cv(state, job["id"], "Applicant", file, applicant=(name, contact))
+        except extract.Refused as error:
+            raise HTTPException(422, str(error))
     state.wake.set()
     return {}
