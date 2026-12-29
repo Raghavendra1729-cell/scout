@@ -4,49 +4,8 @@ Plain Python and plain SQL. No ORM, no agent framework, so every file can be exp
 
 ## Folders
 
-```
-backend/
-  app/
-    main.py            starts FastAPI, the worker, and serves the React build
-    config.py          reads .env
-    db.py              Postgres connection and small query helpers
-    schema.sql         tables and add-only triggers
-    setup.py           run at deploy as the owner: tables and the restricted app user
-    auth.py            typed name in a signed cookie (no password)
-    routes/
-      manager.py       login, jobs and rules
-      candidates.py    upload, results, retry
-      public.py        apply, chat and health
-    ai/
-      client.py        the ONLY file that calls the model
-      prompts.py       every prompt and its JSON shape
-    extract.py         text from PDF, Word or plain text; size limits
-    hide.py            replace personal details with markers, and restore
-    quotes.py          is this quote really in the text?
-    results.py         each rule's current result (CV, chat, manager) and the candidate's group
-    chat.py            the interview: main questions, follow-ups, assessing the answers
-    screen.py          one CV: hide, ask, check, save
-    worker.py          picks waiting screenings; recovers after a restart
-    results.py         current result, conflicts, groups
-    stages.py          a candidate's stage and the allowed moves
-    rules.py           the draft rules and their approved versions
-    intake.py          Scout's questions and first draft of the rules
-    fairness.py        refuses unfair rules: patterns in code, then the AI for indirect wording
-    interview.py       next question, follow-up limit, update results
-    events.py          writes who, what, when and why
-  tests/               one test file per module above
-frontend/src/
-  api.js               all calls to the backend
-  pages/               Login, Home, NewJob, Job, Candidate, Apply, Chat
-sample/                made-up job and CVs
-deploy/scout.caddy     the one site file for the existing Caddy
-deploy/deploy.sh       copies the app to the VM and starts it
-deploy/make-env.sh     adds missing secrets to the VM's .env
-Dockerfile             builds React, then the Python app (ARM)
-compose.yml            app and Postgres
-```
-
-Files are added when their piece is built, not before.
+`backend/app/` the Python app, `backend/tests/` its tests, `frontend/src/` the web pages, `deploy/` the server files.
+[explain.md](explain.md) says what each file does, in one line.
 
 ## One place for AI calls
 
@@ -66,7 +25,7 @@ Tasks in `prompts.py`: questions about the job, draft rules, find personal detai
 
 ## Candidate stages
 
-The stage is worked out by `stages.py` from the saved rows. It is not a column anyone can edit.
+The stage is worked out from the saved rows (`waiting.py` gives the next step). It is not a column anyone can edit.
 
 | Stage | Next | Moved by |
 |---|---|---|

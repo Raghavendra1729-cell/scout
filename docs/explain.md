@@ -1,0 +1,120 @@
+# Scout, explained
+
+Scout helps a hiring manager go from a job description to an offer. One rule shapes all of it:
+**AI reads and writes, code checks and saves, a person decides.**
+
+## One CV, from upload to offer
+
+| Step | What happens | Who | Where |
+|---|---|---|---|
+| 0 | The manager adds a job. Scout asks up to 3 questions and drafts rules. The manager edits and approves them as version 1 | AI drafts, person approves | `intake.py`, `rules.py`, `fairness.py` |
+| 1 | A CV is uploaded, or sent through the apply link | person | `routes/candidates.py`, `routes/advert.py` |
+| 2 | Text is read from the PDF, Word or text file, in a separate process. A scan is kept and waits for pasted text | code | `extract.py` |
+| 3 | A row is saved with status **waiting** | code | `routes/candidates.py` |
+| 4 | The background worker takes it | code | `worker.py` |
+| 5 | Emails, phones and links are removed by code. The AI finds names and addresses. Code swaps them all for markers like `[NAME_1]` | AI finds, code removes | `hide.py`, `screen.py` |
+| 6 | The AI judges each rule: met, not met or unclear, with a reason and a quote | AI | `screen.py`, `ai/prompts.py` |
+| 7 | Code looks for the quote in the CV. Not there means **unclear**, with a flag | code | `quotes.py`, `screen.py` |
+| 8 | Results are saved with the rules version and model. The candidate is put in one of three groups | code | `results.py` |
+| 9 | The manager invites them. Same main questions for everyone, at most 2 follow-ups each | person, then AI | `chat.py` |
+| 10 | Chat answers become results, with the candidate's own words. Met against not met is a conflict for the manager | AI, checked by code | `chat.py`, `results.py` |
+| 11 | The manager says yes or no, with a reason. An unfair-looking reason is pointed out | **person** | `routes/candidates.py` |
+| 12 | Scout fills an offer template with what the manager typed. The manager edits, approves and sends it | code, then person | `letters.py`, `routes/letters.py` |
+
+At any time, **Ask why** answers a question using only the saved record (`why.py`).
+
+## Each file in one line
+
+### Backend, `backend/app/`
+
+| File | What it does |
+|---|---|
+| `main.py` | Starts the app, the worker, and serves the web pages |
+| `config.py` | Reads settings from the environment |
+| `db.py` | Opens a Postgres connection |
+| `schema.sql` | The tables, and the triggers that stop the record being changed |
+| `setup.py` | Run at each deploy: makes the tables and the limited database user |
+| `auth.py` | Keeps the typed name in a signed cookie |
+| `events.py` | Writes who did what, when and why |
+| `rules.py` | Draft rules and approved versions |
+| `intake.py` | Scout's questions and first draft of the rules |
+| `fairness.py` | Refuses unfair rules and warns about unfair reasons |
+| `extract.py` | Gets text out of a CV file, within size limits |
+| `hide.py` | Swaps personal details for markers, and back |
+| `screen.py` | Checks one CV: hide, ask the AI, check, save |
+| `quotes.py` | Is this quote really in the text? |
+| `worker.py` | Takes waiting CVs one by one, and recovers after a restart |
+| `results.py` | What each rule currently says, and which group that makes |
+| `chat.py` | The interview, and turning answers into results |
+| `waiting.py` | The next step for each person |
+| `letters.py` | The offer and rejection templates |
+| `why.py` | Ask why, answered from the record only |
+| `sample.py` | The made-up sample job and CVs |
+| `ai/client.py` | The only file that calls the model |
+| `ai/prompts.py` | Every prompt and the JSON shape expected back |
+| `routes/manager.py` | Login, home, jobs and rules |
+| `routes/candidates.py` | Upload, results, invite, decide, ask why |
+| `routes/chat.py` | The candidate's chat, opened by a private link |
+| `routes/advert.py` | Advert, apply link, closing a job |
+| `routes/letters.py` | Draft, edit, approve and mark a letter as sent |
+| `routes/sample.py` | Open or reset the sample job |
+| `routes/public.py` | Health check |
+
+### Web pages, `frontend/src/`
+
+| File | What it does |
+|---|---|
+| `main.jsx` | Starts React |
+| `App.jsx` | Picks the page from the address |
+| `api.js` | Every call to the backend |
+| `DemoNotice.jsx` | The "public demo" banner |
+| `style.css` | All the styling |
+| `pages/Login.jsx` | Type a name |
+| `pages/Home.jsx` | Sample job, what is waiting, jobs |
+| `pages/NewJob.jsx` | Add a job |
+| `pages/Job.jsx` | Rules, advert and candidate list |
+| `pages/Candidate.jsx` | One person: results, chat, decision, letter, ask why, history |
+| `pages/Apply.jsx` | The public apply form |
+| `pages/Chat.jsx` | The candidate's interview |
+
+### The rest
+
+| File | What it does |
+|---|---|
+| `Dockerfile` | Builds the web pages, then the Python app |
+| `compose.yml` | Runs the app and Postgres |
+| `deploy/deploy.sh` | Copies the app to the server and starts it |
+| `deploy/make-env.sh` | Adds missing secrets on the server, never prints them |
+| `deploy/scout.caddy` | HTTPS for the site, on the server's existing Caddy |
+| `backend/tests/` | One test file per topic, with a stand-in AI |
+| `scripts/` | Runs with the real model, with expected answers written first |
+
+## Why each thing
+
+| Picked | Instead of | Why |
+|---|---|---|
+| Fixed steps | An agent that decides what to do next | Every step can be named, tested and audited |
+| AI gives a quote, code checks it | Trusting the AI's answer | An invented line cannot become proof |
+| Met / not met / unclear | A fit score | A score cannot be explained. Missing information must not reject anyone |
+| A person decides | Auto reject or hire | It is their call, and they are accountable for it |
+| Hiding personal details | Sending the CV as it is | Less chance for name, age or gender to sway a result |
+| FastAPI (Python) | A larger framework | Small, clear, and good at checking what comes in |
+| Plain SQL with psycopg | An ORM | Every query can be read and explained |
+| Postgres | SQLite or a document store | Real locks, and it can refuse edits to the record itself |
+| A "waiting" status as the queue | Redis or Celery | One less service. A restart loses nothing |
+| Add-only tables with triggers | Trusting the app code | History cannot be rewritten, even by a bug |
+| React and Vite, plain CSS | A component library | Few parts, all of them ours to explain |
+| Checking for news every 2 seconds | WebSockets | Much simpler, and fine for a few users |
+| pdfplumber, python-docx | An OCR service | Reads the real text. Guessed text cannot be quoted as proof |
+| Reading files in a separate process | Reading them inside the app | A harmful file cannot take the app down |
+| DeepSeek V4.1 Flash on Together, via Hugging Face | A larger model | Cheap: a full run of 320 calls cost $0.038. Changing model is one setting |
+| Templates for letters | AI written letters | A salary or date can only be what the manager typed |
+| Docker on the existing VM | A new server or a cloud service | Free, always on, and other apps there are untouched |
+| A typed name, no password | Real accounts | A reviewer can try it at once. **A real version needs accounts** |
+
+## Limits to say out loud
+
+- There is no login and no rate limit.
+- Code can check a quote exists, not that it proves the rule. The manager judges that.
+- Hiding details lowers bias but does not remove it.
+- One server, one app process, no backups.

@@ -42,7 +42,7 @@ Saved and marked *waiting* → worker picks it up → code extracts the text (or
 
 ## Restarts and 30 CVs
 
-A background worker in the app checks a few CVs at a time. **No Redis: the waiting list is a status in Postgres.** After a restart, unfinished checks go back to *waiting*, so a few AI calls may repeat. After 3 failures a CV is shown to the manager. This assumes one app process.
+A background worker in the app checks a few CVs at a time. **No Redis: the waiting list is a status in Postgres.** After a restart, unfinished checks go back to *waiting*, so a few AI calls may repeat. A failed check is shown to the manager to retry; one cut off 3 times is too. This assumes one app process.
 
 ## Why
 
