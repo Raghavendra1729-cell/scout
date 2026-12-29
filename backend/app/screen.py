@@ -109,9 +109,7 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
         "screen", prompts.SCREEN,
         prompts.screen_text(candidate["title"], datetime.date.today().isoformat(), new, hidden),
         prompts.SCREEN_SHAPE, prompts.screen_ok(len(new)))
-    # A warning about instructions belongs to the CV text, so it comes along with any result that is kept.
-    if kept and _flagged(database_url, [found["from_screening"] for found in kept.values()]) and INSTRUCTIONS not in warnings:
-        warnings.append(INSTRUCTIONS)
+    warnings = _with_instruction_warning(database_url, warnings, kept)
     by_id = {result["rule_id"]: result for result in answer["results"]}
     results = [_verify(by_id[f"R{number}"], text, hidden, markers) | {"rule_id": rule["id"]}
                for number, rule in enumerate(new, 1)]
@@ -141,10 +139,14 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
                          {"rule_id": r["rule_id"], "outcome": r["outcome"], "ai_said": r["ai_said"]} for r in results]})
 
 
-def _flagged(database_url, screening_ids):
+def _with_instruction_warning(database_url, warnings, kept):
+    """A warning about instructions belongs to the CV text, so it comes along with any result that is kept."""
+    if not kept or INSTRUCTIONS in warnings:
+        return warnings
     with db.connect(database_url) as connection:
-        return connection.execute("select 1 from screenings where id = any(%s) and warnings ? %s limit 1",
-                                  [screening_ids, INSTRUCTIONS]).fetchone() is not None
+        flagged = connection.execute("select 1 from screenings where id = any(%s) and warnings ? %s limit 1",
+                                     [[found["from_screening"] for found in kept.values()], INSTRUCTIONS]).fetchone()
+    return warnings + [INSTRUCTIONS] if flagged else warnings
 
 
 def _hide(candidate, text, model):
@@ -204,6 +206,9 @@ def _save_kept_only(database_url, screening_id, candidate_id, job_id, kept):
                from screenings e where s.id = %s and e.id = %s""", [screening_id, newest["from_screening"]])
         for rule_id, found in sorted(kept.items()):
             _copy(connection, candidate_id, screening_id, rule_id, found)
+        warnings = connection.execute("select warnings from screenings where id = %s", [screening_id]).fetchone()["warnings"]
+        connection.execute("update screenings set warnings = %s where id = %s",
+                           [Jsonb(_with_instruction_warning(database_url, list(warnings or []), kept)), screening_id])
         events.write(connection, "Scout", "cv checked", job_id=job_id, candidate_id=candidate_id,
                      details={"reused_from_screening": newest["from_screening"], "screening_id": screening_id,
                               "rules_kept": len(kept)})

@@ -5,6 +5,7 @@ import json
 import resource
 import subprocess
 import sys
+import threading
 import unicodedata
 import zipfile
 from collections import Counter
@@ -24,6 +25,7 @@ TYPES = (".pdf", ".docx", ".txt")
 MEMORY = 700 * 1024 * 1024
 SECONDS = 30
 READER = "from app import extract; extract.child()"
+AT_ONCE = threading.Semaphore(2)  # two readers and the app fit inside the container's 2 GB
 
 
 class Refused(Exception):
@@ -57,22 +59,25 @@ def check_size(data):
 
 def child():
     """Runs in the separate process: PDF bytes in, the result out as JSON."""
+    for limit, value in ((resource.RLIMIT_AS, MEMORY), (resource.RLIMIT_CPU, SECONDS + 5)):
+        try:
+            resource.setrlimit(limit, (value, value))
+        except (ValueError, OSError):
+            pass  # macOS does not allow a memory limit; the time limit still applies
     try:
-        resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
-    except (ValueError, OSError):
-        pass  # macOS does not allow it; the time limit still applies
-    try:
-        text, warning = _pdf(sys.stdin.buffer.read())
+        reader = {".pdf": _pdf, ".docx": _word}[sys.argv[1]]
+        text, warning = reader(sys.stdin.buffer.read())
         answer = {"text": text, "warning": warning}
     except Refused as error:
         answer = {"refused": str(error)}
     json.dump(answer, sys.stdout)
 
 
-def _pdf_apart(data):
+def _apart(data, ending):
     try:
-        done = subprocess.run([sys.executable, "-c", READER], input=data, capture_output=True,
-                              timeout=SECONDS, cwd=Path(__file__).parent.parent)
+        with AT_ONCE:
+            done = subprocess.run([sys.executable, "-c", READER, ending], input=data, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL, timeout=SECONDS, cwd=Path(__file__).parent.parent)
     except subprocess.TimeoutExpired:
         raise Unreadable("This file took too long or too much memory to read.")
     if done.returncode != 0:
@@ -84,10 +89,10 @@ def _pdf_apart(data):
 
 
 def read(data, file_name):
-    reader = {".pdf": _pdf_apart, ".docx": _word, ".txt": _plain}[kind(file_name)]
+    ending = kind(file_name)
     check_size(data)
     try:
-        text, warning = reader(data)
+        text, warning = _plain(data) if ending == ".txt" else _apart(data, ending)
     except (Refused, Unreadable):
         raise
     except Exception:
@@ -179,9 +184,13 @@ def _word(data):
     parts = [section.header._element for section in document.sections if not section.header.is_linked_to_previous]
     parts.append(document.element.body)
     # Walking every paragraph element also finds text inside tables and text boxes.
-    lines = [
-        "".join((node.text or "") if node.tag == qn("w:t") else " " for node in p.iter(qn("w:t"), qn("w:tab")))
-        for part in parts
-        for p in part.iter(qn("w:p"))
-    ]
-    return "\n".join(line for line in lines if line.strip()), None
+    lines, length = [], 0
+    for part in parts:
+        for p in part.iter(qn("w:p")):
+            line = "".join((node.text or "") if node.tag == qn("w:t") else " " for node in p.iter(qn("w:t"), qn("w:tab")))
+            if line.strip():
+                lines.append(line)
+                length += len(line)
+                if length > MAX_CHARS:  # stop now rather than after reading everything
+                    raise Refused("The CV is too long to check.")
+    return "\n".join(lines), None

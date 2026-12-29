@@ -8,6 +8,8 @@ from app.ai import prompts
 from app.ai.client import ModelError
 
 MAX_FOLLOW_UPS = 2
+LABELS = {"telegram", "insta", "instagram", "skype", "whatsapp", "phone", "mobile", "email", "mail", "gmail",
+          "linkedin", "twitter", "signal", "call", "text", "contact", "number", "handle", "and", "the", "or", "at", "on", "me"}
 CANDIDATE = "Candidate"
 # Used instead of a follow-up that would give the answer away.
 SAFE = ("Can you tell me a bit more about that?", "Is there an example you can give me?")
@@ -195,8 +197,10 @@ def mask(person, text):
     # Everything that was hidden in the CV is hidden here too.
     # including what they typed when applying, which the CV may not say
     contact = person.get("applicant_contact") or ""
-    # The whole of what they typed, and each handle or number in it on its own.
-    pieces = [piece for piece in re.split(r"[\s,;/|]+", contact) if re.search(r"[@_\d]", piece)]
+    # The whole of what they typed, and each part of it on its own, except the names of services.
+    pieces = [piece for part in re.split(r"[\s,;/|:=()\[\]<>]+", contact)
+              for piece in {part.strip(".-'\""), part.strip(".-'\"").lstrip("@")}
+              if len(piece) >= 3 and piece.lower() not in LABELS]
     known = {"NAME": [value for value in (person["name"], person.get("applicant_name")) if value],
              "ADDRESS": [value for value in [contact, *pieces] if value], "BIRTH": [], "GENDER": []}
     for marker, value in (person["markers"] or {}).items():
