@@ -26,6 +26,7 @@ const WHAT = {
   'invited to chat': () => 'made a chat invitation',
   'chat started': () => 'started the chat',
   'chat finished': () => 'finished the chat',
+  'follow-up not asked': () => 'wrote a follow-up question and did not ask it',
   'asked for a person': () => 'asked for a person instead of the chat',
   'chat assessed': () => 'assessed the chat answers',
   'conflict settled': () => 'settled a difference between the CV and the chat',
@@ -180,6 +181,7 @@ function History({ entries = [] }) {
         {entries.map((entry, index) => (
           <li key={index}>
             <span className="hint">{when(entry.at)}</span> {entry.actor} {(WHAT[entry.action] ?? (() => entry.action))(entry)}
+            {entry.question && <div><q>{entry.question}</q></div>}
             {entry.why && <div>{entry.why}</div>}
             {entry.results && (
               <details>

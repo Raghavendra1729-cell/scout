@@ -320,3 +320,14 @@ def test_a_follow_up_the_ai_check_finds_unfair_is_not_asked_either(manager, visi
     say(visitor, chat, "I closed 120% of my target.")
 
     assert scout_said(visitor.get(chat).json()) == [RULES[0]["question"], RULES[1]["question"]]
+
+
+def test_a_follow_up_that_was_dropped_as_unfair_is_in_the_record(manager, visitor, model, database):
+    model.follow_up = ("Do you have family plans?", "Curious.")
+    seen, chat = interviewed(manager, model)
+    visitor.post(f"{chat}/start")
+
+    say(visitor, chat, "I closed 120% of my target.")
+
+    [event] = rows(database, "select why, details from events where action = 'follow-up not asked'")
+    assert event["details"]["question"] == "Do you have family plans?" and event["why"]

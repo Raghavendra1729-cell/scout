@@ -87,14 +87,17 @@ def advance(database_url, interview_id, model):
         rule = next(q for q in questions if q["id"] == rule_id)
         cv = _cv_result(connection, interview["candidate_id"], rule["text"])
 
-    follow_up = None
+    follow_up, dropped = None, None
     if sum(1 for m in item if m["follow_up_reason"]) < MAX_FOLLOW_UPS:
-        follow_up = _follow_up(model, interview, rule["text"], cv, pairs(item))
+        follow_up, dropped = _follow_up(model, interview, rule["text"], cv, pairs(item))
 
     with db.connect(database_url) as connection:
         interview = _lock(connection, interview_id)
         if interview["status"] != "started" or messages(connection, interview_id)[-1]["id"] != said[-1]["id"]:
             return  # another request got there first
+        if dropped:
+            _event(connection, interview, "follow-up not asked", actor="Scout", why=dropped[1],
+                   details={"question": dropped[0]})
         later = [q for q in questions if q["id"] > rule_id]
         if follow_up:
             _ask(connection, interview_id, rule_id, *follow_up)
@@ -106,23 +109,30 @@ def advance(database_url, interview_id, model):
 
 
 def _follow_up(model, interview, rule, cv, asked):
-    """(question, reason), or None. A candidate is never held up because the AI did not answer."""
+    """((question, reason) to ask or None, (question, why) if one was written but dropped, or None).
+    A candidate is never held up because the AI did not answer."""
     hidden = [(question, mask(interview, reply)[0]) for question, reply in asked]
     try:
         found = model.ask("follow up", prompts.FOLLOW_UP, prompts.follow_up_text(rule, cv, hidden),
                           prompts.FOLLOW_UP_SHAPE, prompts.follow_up_ok)
     except ModelError:
-        return None
+        return None, None
     question = " ".join(found["question"].translate(prompts.WRITTEN).split())[:500]
-    if not found["follow_up"] or hide.MARKER.search(question) or fairness.code_check(question):
-        return None
-    # No person reads a follow-up before the candidate does, so the AI fairness check reads it too.
-    try:
-        if fairness.refused_by_ai(model, [question]):
-            return None
-    except ModelError:
-        return None
-    return question, found["reason"].strip()[:500]
+    if not found["follow_up"]:
+        return None, None
+    if hide.MARKER.search(question):
+        return None, (question, "It contained a marker in place of a personal detail.")
+    # No person reads a follow-up before the candidate does, so it is checked like a rule.
+    why = fairness.code_check(question)
+    if not why:
+        try:
+            refused = fairness.refused_by_ai(model, [question])
+        except ModelError:
+            return None, (question, "The fairness check could not run.")
+        why = refused[0]["why"] if refused else None
+    if why:
+        return None, (question, why)
+    return (question, found["reason"].strip()[:500]), None
 
 
 def mask(person, text):

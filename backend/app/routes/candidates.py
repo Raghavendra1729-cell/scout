@@ -168,7 +168,7 @@ def _history(connection, job_id, candidate_id):
     for entry in entries:
         details = entry.pop("details") or {}
         entry.update(version=details.get("version") or details.get("rules_version"), choice=details.get("choice"),
-                     file_name=details.get("file_name"), results=None)
+                     file_name=details.get("file_name"), question=details.get("question"), results=None)
         if entry["action"] == "cv checked":
             # Records made before the id was saved: a candidate had only one check then.
             screening_id = details.get("screening_id") or (checks[0]["id"] if len(checks) == 1 else None)
