@@ -33,6 +33,7 @@ frontend/src/
   pages/               Login, Home, Job, Candidate, Apply, Chat
 sample/                made-up job and CVs
 deploy/scout.caddy     the one site file for the existing Caddy
+deploy/deploy.sh       copies the app to the VM and starts it
 Dockerfile             builds React, then the Python app (ARM)
 compose.yml            app and Postgres
 ```
