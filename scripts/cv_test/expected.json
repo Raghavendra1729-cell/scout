@@ -1,0 +1,27 @@
+{
+  "job": {
+    "title": "B2B sales executive",
+    "description": "Sell our business software to small and mid-sized companies."
+  },
+  "rules": [
+    {"kind": "must", "text": "At least 2 years of experience selling to businesses (B2B)"},
+    {"kind": "must", "text": "Has met or beaten a sales target, shown with a figure"},
+    {"kind": "must", "text": "Has used a CRM tool"},
+    {"kind": "good", "text": "Has sold software"},
+    {"kind": "good", "text": "Has coached or managed other salespeople"}
+  ],
+  "cvs": {
+    "meera_normal.pdf": {
+      "outcomes": ["met", "met", "met", "met", "unclear"],
+      "why": "B2B since 2020; 118% of target; Salesforce; payroll software; no coaching mentioned.",
+      "must_hide": ["MEERA", "NAIR", "meera", "nair", "example.com", "98450", "Lake View", "560038", "April 1996", "Female"],
+      "must_keep": ["Brightpath Software", "June 2022", "118%", "Salesforce", "July 2020 to May 2022"]
+    },
+    "rahul_two_columns.pdf": {
+      "outcomes": ["met", "not met", "met", "met", "met"],
+      "why": "B2B since 2020; 96% of quota is below target; HubSpot; accounting software; coached four joiners.",
+      "must_hide": ["RAHUL", "VERMA", "Rahul", "verma", "example.com", "22233", "Green Park", "411045", "31 years", "Male"],
+      "must_keep": ["Cloudnine", "96%", "HubSpot", "March 2023", "June 2020"]
+    }
+  }
+}
