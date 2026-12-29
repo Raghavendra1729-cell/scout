@@ -28,6 +28,8 @@ backend/
     results.py         current result, conflicts, groups
     stages.py          a candidate's stage and the allowed moves
     rules.py           the draft rules and their approved versions
+    intake.py          Scout's questions and first draft of the rules
+    fairness.py        refuses unfair rules: patterns in code, then the AI for indirect wording
     interview.py       next question, follow-up limit, update results
     events.py          writes who, what, when and why
   tests/               one test file per module above

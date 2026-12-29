@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 
 from app import config, rules, screen
-from app.ai.client import Model
+from app.ai.client import Model, ModelError
 from app.routes import candidates, manager, public
 
 
@@ -33,6 +33,10 @@ def create_app(database_url=None, static_dir=None, session_secret=None, model=No
     app.include_router(public.router)
     app.include_router(manager.router)
     app.include_router(candidates.router)
+
+    @app.exception_handler(ModelError)
+    def model_failed(request, error):
+        return JSONResponse({"detail": str(error)}, status_code=503)
 
     @app.exception_handler(rules.NotAllowed)
     def not_allowed(request, error):

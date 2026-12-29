@@ -4,7 +4,7 @@ Postgres. Every table has `id` and `created_at`. **Add-only** tables are marked 
 
 | Table | Main columns |
 |---|---|
-| `jobs` | title, description, apply_token, is_sample, archived |
+| `jobs` | title, description, intake (questions, answers, refused), apply_token, is_sample, archived |
 | `rule_versions` ★ | job, number, approved_by, approved_at |
 | `rules` ★ | rule_version, key, kind (must / good), text, main_question |
 | `candidates` | job, name, contact, file_path, text, text_source (file / pasted), pasted_by, markers, invite_token |

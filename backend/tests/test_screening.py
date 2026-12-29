@@ -113,7 +113,7 @@ def test_an_unreadable_cv_gets_no_result_and_no_ai_call(manager, model, database
     assert seen["status"] == "needs text"
     assert "scan" in seen["error"]
     assert seen["results"] == []
-    assert model.calls == []
+    assert model.shown("find personal details") == model.shown("screen") == []
     assert rows(database, "select * from results") == []
 
 
@@ -181,7 +181,7 @@ def test_the_same_cv_again_gives_the_saved_result_without_new_ai_calls(manager, 
 
     second = checked(manager, job_id)
 
-    assert len(model.calls) == 2
+    assert len(model.shown("find personal details")) == len(model.shown("screen")) == 1
     assert second["results"] == first["results"]
     assert (second["name"], second["hidden_text"]) == (first["name"], first["hidden_text"])
     assert rows(database, "select reused_from from screenings order by id")[1]["reused_from"]

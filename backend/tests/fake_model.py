@@ -13,15 +13,28 @@ class FakeModel:
         self.answers = {}  # rule id -> (outcome, quote)
         self.instructions_in_cv = False
         self.fail = None  # a purpose that should fail, or "crash"
+        self.questions = ["How many years of experience are needed?", "Are night shifts required?"]
+        self.draft = {"rules": [{"kind": "must", "text": "Current nursing registration",
+                                 "question": "Is your registration current?"}], "refused": []}
+        self.unfair = ["family plans"]
 
     def ask(self, purpose, system, user, schema, check):
         self.calls.append((purpose, user))
-        if self.fail == "crash":
+        if self.fail == "crash" and purpose != "check fairness":
             raise RuntimeError("something unexpected")
         if self.fail == purpose:
             raise ModelError("The AI service did not answer. Try again.")
 
-        if purpose == "find personal details":
+        if purpose == "job questions":
+            answer = {"questions": self.questions}
+        elif purpose == "draft rules":
+            answer = self.draft
+        elif purpose == "check fairness":
+            # Refuses any numbered line that contains one of `unfair`.
+            answer = {"refused": [{"number": int(line.partition(".")[0]), "why": "It favours some groups."}
+                                  for line in user.splitlines()
+                                  if line.partition(".")[0].isdigit() and any(word in line for word in self.unfair)]}
+        elif purpose == "find personal details":
             answer = self.personal
         else:
             results = []

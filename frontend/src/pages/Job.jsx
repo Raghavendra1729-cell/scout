@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import * as api from '../api.js'
 
 const KINDS = { must: 'Must have', good: 'Good to have' }
-const BLANK = { kind: 'must', text: '' }
+const BLANK = { kind: 'must', text: '', question: '' }
 const when = (time) => new Date(time).toLocaleString()
 
 function RuleList({ rules }) {
@@ -11,6 +11,7 @@ function RuleList({ rules }) {
       {rules.map((rule) => (
         <li key={rule.key}>
           <strong>{KINDS[rule.kind]}:</strong> <span>{rule.text}</span>
+          {rule.question && <div className="hint">Interview question: {rule.question}</div>}
         </li>
       ))}
     </ul>
@@ -73,12 +74,72 @@ function Candidates({ jobId, latest, go }) {
   )
 }
 
+function Refused({ items }) {
+  if (!items?.length) return null
+  return (
+    <div className="warning">
+      <strong>Scout will not use this:</strong>
+      <ul>
+        {items.map((item, index) => (
+          <li key={index}><q>{item.text}</q>. {item.why}</li>
+        ))}
+      </ul>
+      <p className="hint">It is saved in the record.</p>
+    </div>
+  )
+}
+
+function Intake({ id, known, onDrafted, onManual }) {
+  const [questions, setQuestions] = useState(known ?? null)
+  const [answers, setAnswers] = useState([])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (questions) return
+    api.askQuestions(id).then((answer) => setQuestions(answer.questions)).catch((problem) => setError(problem.message))
+  }, [id])
+
+  async function draft(event) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await api.draftRules(id, questions.map((_, i) => answers[i] ?? ''))
+      await onDrafted()
+    } catch (problem) {
+      setError(problem.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={draft}>
+      <h2>A few questions before drafting the rules</h2>
+      {!questions && !error && <p>Scout is reading the job description…</p>}
+      {questions?.length === 0 && <p>Scout has no questions: the description says enough.</p>}
+      {questions?.map((question, index) => (
+        <label key={question}>
+          {question}
+          <input value={answers[index] ?? ''} maxLength={2000}
+            onChange={(e) => setAnswers(Object.assign([...answers], { [index]: e.target.value }))} />
+        </label>
+      ))}
+      {error && <p role="alert">{error}</p>}
+      {questions && <button disabled={busy}>{busy ? 'Drafting…' : 'Draft the rules'}</button>}{' '}
+      <button type="button" className="quiet" onClick={onManual}>Write the rules myself</button>
+    </form>
+  )
+}
+
 export default function Job({ id, go }) {
   const [job, setJob] = useState(null)
   const [rules, setRules] = useState(null) // null when the rules are not being edited
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [manual, setManual] = useState(false)
+  const [refused, setRefused] = useState(null)
 
   async function load() {
     const loaded = await api.getJob(id)
@@ -94,7 +155,9 @@ export default function Job({ id, go }) {
   if (!job) return error ? <p role="alert">{error}</p> : <p>Loading…</p>
 
   const [latest, ...earlier] = job.versions
-  const filled = () => rules.filter((r) => r.text.trim()).map((r) => ({ kind: r.kind, text: r.text }))
+  const filled = () => rules.filter((r) => r.text.trim()).map((r) => ({ kind: r.kind, text: r.text, question: r.question ?? '' }))
+  // A new job with nothing written yet starts with Scout's questions.
+  const intake = !latest && !manual && job.draft.length === 0 && !job.intake?.answers
   const change = (index, part) => {
     setRules(rules.map((rule, i) => (i === index ? { ...rule, ...part } : rule)))
     setNotice('')
@@ -104,10 +167,12 @@ export default function Job({ id, go }) {
     setBusy(true)
     setError('')
     setNotice('')
+    setRefused(null)
     try {
       await action()
     } catch (problem) {
       setError(problem.message) // what was typed stays on screen
+      setRefused(problem.refused)
     }
     setBusy(false)
   }
@@ -135,10 +200,13 @@ export default function Job({ id, go }) {
         <p className="pasted">{job.description}</p>
       </details>
 
-      {rules ? (
+      {intake ? (
+        <Intake id={id} known={job.intake?.questions} onDrafted={load} onManual={() => setManual(true)} />
+      ) : rules ? (
         <form onSubmit={approve}>
           <h2>{latest ? `Change the rules (version ${latest.number} stays as it is)` : 'Write the rules'}</h2>
           <p className="hint">Candidates will be checked against these. A must-have is required; a good-to-have is a bonus.</p>
+          {!latest && <Refused items={job.intake?.refused} />}
           {rules.map((rule, index) => (
             <div className="rule" key={index}>
               <select aria-label={`Type of rule ${index + 1}`} value={rule.kind} onChange={(e) => change(index, { kind: e.target.value })}>
@@ -149,15 +217,18 @@ export default function Job({ id, go }) {
               <button type="button" className="quiet" aria-label={`Remove rule ${index + 1}`} onClick={() => setRules(rules.filter((_, i) => i !== index))}>
                 Remove
               </button>
+              <input className="question" aria-label={`Interview question for rule ${index + 1}`} placeholder="Interview question (same for every candidate)"
+                value={rule.question ?? ''} maxLength={500} onChange={(e) => change(index, { question: e.target.value })} />
             </div>
           ))}
           {rules.length < 30 && (
             <button type="button" className="quiet" onClick={() => setRules([...rules, BLANK])}>Add a rule</button>
           )}
           {error && <p role="alert">{error}</p>}
+          <Refused items={refused} />
           {notice && <p role="status">{notice}</p>}
           <p>
-            <button disabled={busy}>Approve rules</button>{' '}
+            <button disabled={busy}>{busy ? 'Checking…' : 'Approve rules'}</button>{' '}
             <button type="button" className="quiet" disabled={busy} onClick={save}>Save draft</button>{' '}
             {latest && <button type="button" className="quiet" onClick={() => setRules(null)}>Close</button>}
           </p>

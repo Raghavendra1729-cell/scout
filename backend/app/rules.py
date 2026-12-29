@@ -16,7 +16,10 @@ class NotAllowed(Exception):
 
 def _same(first, second):
     """Two lists of rules that say the same things in the same order."""
-    return [(r["kind"], r["text"]) for r in first] == [(r["kind"], r["text"]) for r in second]
+    def said(rules):
+        return [(r["kind"], r["text"], r.get("question")) for r in rules]
+
+    return said(first) == said(second)
 
 
 def versions(connection, job_id):
@@ -27,7 +30,7 @@ def versions(connection, job_id):
     ).fetchall()
     for version in found:
         version["rules"] = connection.execute(
-            "select key, kind, text from rules where rule_version_id = %s order by id", [version.pop("id")]
+            "select key, kind, text, main_question as question from rules where rule_version_id = %s order by id", [version.pop("id")]
         ).fetchall()
     return found
 
@@ -56,8 +59,8 @@ def has_unapproved_changes(draft_rules, approved):
     return not _same(draft_rules, approved[0]["rules"])
 
 
-def approve(connection, job_id, rules, base_version, actor):
-    """Saves `rules` as the next version. `base_version` is the latest version the manager was looking at."""
+def check_can_approve(connection, job_id, rules, base_version):
+    """The plain checks. Returns the approved versions so far."""
     approved = versions(connection, job_id)
     latest = approved[0]["number"] if approved else 0
 
@@ -67,11 +70,19 @@ def approve(connection, job_id, rules, base_version, actor):
         raise NotAllowed(422, "Add at least one must-have rule before approving.")
     if approved and _same(rules, approved[0]["rules"]):
         raise NotAllowed(409, "Nothing has changed since the last version.")
+    return approved
+
+
+def approve(connection, job_id, rules, base_version, actor):
+    """Saves `rules` as the next version. `base_version` is the latest version the manager was looking at."""
+    approved = check_can_approve(connection, job_id, rules, base_version)
+    latest = base_version
 
     # A rule that is unchanged keeps its key. A new or edited rule gets a new one.
     old_keys = {(r["kind"], r["text"]): r["key"] for r in (approved[0]["rules"] if approved else [])}
     keyed = [
-        {"key": old_keys.pop((r["kind"], r["text"]), None) or uuid.uuid4().hex, "kind": r["kind"], "text": r["text"]}
+        {"key": old_keys.pop((r["kind"], r["text"]), None) or uuid.uuid4().hex, "kind": r["kind"], "text": r["text"],
+         "question": r.get("question")}
         for r in rules
     ]
 
@@ -82,8 +93,8 @@ def approve(connection, job_id, rules, base_version, actor):
     ).fetchone()["id"]
     for rule in keyed:
         connection.execute(
-            "insert into rules (rule_version_id, key, kind, text) values (%s, %s, %s, %s)",
-            [version_id, rule["key"], rule["kind"], rule["text"]],
+            "insert into rules (rule_version_id, key, kind, text, main_question) values (%s, %s, %s, %s, %s)",
+            [version_id, rule["key"], rule["kind"], rule["text"], rule["question"]],
         )
 
     _store_draft(connection, job_id, keyed)

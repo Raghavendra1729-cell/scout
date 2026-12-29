@@ -7,6 +7,18 @@ export default function NewJob({ go }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  async function upload(file) {
+    if (!file) return
+    setBusy(true)
+    setError('')
+    try {
+      setDescription((await api.readJobFile(file)).text)
+    } catch (problem) {
+      setError(problem.message)
+    }
+    setBusy(false)
+  }
+
   async function submit(event) {
     event.preventDefault()
     setBusy(true)
@@ -31,9 +43,13 @@ export default function NewJob({ go }) {
         Job description
         <textarea rows={14} value={description} onChange={(e) => setDescription(e.target.value)} required maxLength={50000} />
       </label>
-      <p className="hint">Paste the text of the job description.</p>
+      <label>
+        Or upload it (PDF or Word)
+        <input type="file" accept=".pdf,.docx,.txt" onChange={(e) => upload(e.target.files[0])} />
+      </label>
+      <p className="hint">Paste the job description, or upload it and check the text above.</p>
       {error && <p role="alert">{error}</p>}
-      <button disabled={busy}>Save and write rules</button>
+      <button disabled={busy}>Save and continue</button>
     </form>
   )
 }

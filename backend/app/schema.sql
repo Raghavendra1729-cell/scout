@@ -149,6 +149,7 @@ alter table candidates add column if not exists read_warning text;
 alter table screenings add column if not exists error text;
 alter table screenings add column if not exists warnings jsonb;
 alter table results add column if not exists hidden_quote text;
+alter table jobs add column if not exists intake jsonb;
 
 -- Add-only tables: no edit, delete or truncate, whoever asks.
 create or replace function refuse_change() returns trigger language plpgsql as $$

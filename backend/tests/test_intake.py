@@ -1,0 +1,171 @@
+"""Adding a job from a file, Scout's questions, its draft, and refusing unfair rules. Fake AI."""
+
+from app import db
+
+from files import lines, word
+
+NURSE = {"title": "Staff nurse", "description": "A medical ward. Registration needed."}
+
+
+def add_job(manager, **changes):
+    return manager.post("/api/jobs", json=NURSE | changes).json()["id"]
+
+
+def rule(text, kind="must", question=None):
+    return {"kind": kind, "text": text, "question": question}
+
+
+def approve(manager, job_id, rules, base_version=0):
+    return manager.post(f"/api/jobs/{job_id}/approve", json={"rules": rules, "base_version": base_version})
+
+
+def refusals(database):
+    with db.connect(database["app"]) as connection:
+        return connection.execute(
+            "select actor, details, why from events where action = 'rule refused' order by id").fetchall()
+
+
+def job(manager, job_id):
+    return manager.get(f"/api/jobs/{job_id}").json()
+
+
+def test_a_job_description_can_be_read_from_a_file(manager):
+    data = word(paragraphs=["Staff nurse for a busy adult medical ward, with night shifts."])
+
+    response = manager.post("/api/job-file", files={"file": ("jd.docx", data)})
+
+    assert response.status_code == 200
+    assert "busy adult medical ward" in response.json()["text"]
+
+
+def test_an_unreadable_job_file_says_why(manager):
+    response = manager.post("/api/job-file", files={"file": ("jd.pdf", b"%PDF broken")})
+
+    assert response.status_code == 422 and response.json()["detail"]
+
+
+def test_scout_asks_its_questions_once_and_keeps_them(manager, model):
+    job_id = add_job(manager)
+
+    first = manager.post(f"/api/jobs/{job_id}/questions").json()
+    again = manager.post(f"/api/jobs/{job_id}/questions").json()
+
+    assert first == again == {"questions": model.questions}
+    assert len(model.shown("job questions")) == 1
+    assert job(manager, job_id)["intake"]["questions"] == model.questions
+
+
+def test_no_more_than_three_questions_are_asked(manager, model):
+    model.questions = ["a?", "b?", "c?", "d?", "e?"]
+
+    assert len(manager.post(f"/api/jobs/{add_job(manager)}/questions").json()["questions"]) == 3
+
+
+def test_the_draft_uses_the_answers_and_is_not_approved(manager, model, database):
+    job_id = add_job(manager)
+    manager.post(f"/api/jobs/{job_id}/questions")
+
+    response = manager.post(f"/api/jobs/{job_id}/draft", json={"answers": ["Two years", ""]})
+
+    assert response.status_code == 200
+    [shown] = model.shown("draft rules")
+    assert "Two years" in shown and "How many years" in shown
+    saved = job(manager, job_id)
+    assert saved["versions"] == []
+    assert (saved["draft"][0]["text"], saved["draft"][0]["question"]) == (
+        "Current nursing registration", "Is your registration current?")
+
+
+def test_scout_will_not_draft_over_approved_rules(manager):
+    job_id = add_job(manager)
+    approve(manager, job_id, [rule("Registration")])
+
+    assert manager.post(f"/api/jobs/{job_id}/draft", json={"answers": []}).status_code == 409
+
+
+def test_unfair_demands_in_the_description_are_left_out_and_recorded(manager, model, database):
+    model.draft = {"rules": [rule("Registration", question="?"), rule("Young and energetic", question="?")],
+                   "refused": [{"text": "Men preferred", "why": "It favours one sex."}]}
+    job_id = add_job(manager, description="Ward nurse. A digital native would be ideal.")
+
+    answer = manager.post(f"/api/jobs/{job_id}/draft", json={"answers": []}).json()
+
+    assert [r["text"] for r in answer["rules"]] == ["Registration"]
+    texts = " | ".join(item["text"] for item in answer["refused"])
+    for part in ("Men preferred", "Young and energetic", "digital native"):
+        assert part in texts
+    assert len(refusals(database)) == len(answer["refused"])
+    assert {row["actor"] for row in refusals(database)} == {"Scout"}
+    assert job(manager, job_id)["intake"]["refused"] == answer["refused"]
+
+
+def test_a_typed_unfair_rule_is_refused_on_save_and_on_approve(manager, database, model):
+    job_id = add_job(manager)
+    bad = [rule("Registration"), rule("Under 30")]
+
+    for response in (manager.put(f"/api/jobs/{job_id}/rules", json={"rules": bad}), approve(manager, job_id, bad)):
+        assert response.status_code == 422
+        [refused] = response.json()["refused"]
+        assert refused["text"] == "Under 30" and "age" in refused["why"]
+
+    saved = job(manager, job_id)
+    assert (saved["versions"], saved["draft"]) == ([], [])
+    first = refusals(database)[0]
+    assert (first["actor"], first["details"]["text"]) == ("Asha", "Under 30")
+    assert "age" in first["why"]
+    assert model.shown("check fairness") == []  # code was enough
+
+
+def test_an_unfair_interview_question_is_refused_too(manager):
+    response = approve(manager, add_job(manager), [rule("Registration", question="Are you a native English speaker?")])
+
+    assert response.status_code == 422
+    assert "native" in response.json()["refused"][0]["text"]
+
+
+def test_indirect_wording_is_caught_by_the_ai_check(manager, database):
+    job_id = add_job(manager)
+
+    response = approve(manager, job_id, [rule("Registration"), rule("Has no family plans soon", kind="good")])
+
+    assert response.status_code == 422
+    assert response.json()["refused"] == [{"text": "Has no family plans soon", "why": "It favours some groups."}]
+    assert refusals(database)[0]["actor"] == "Asha"
+
+
+def test_the_ai_is_only_asked_about_new_wording(manager, model):
+    job_id = add_job(manager)
+    approve(manager, job_id, [rule("Registration")])
+
+    approve(manager, job_id, [rule("Registration"), rule("BLS certificate")], base_version=1)
+
+    second = model.shown("check fairness")[1]
+    assert "BLS certificate" in second and "Registration" not in second
+
+
+def test_if_the_fairness_check_cannot_run_nothing_is_approved(manager, model):
+    model.fail = "check fairness"
+    job_id = add_job(manager)
+
+    response = approve(manager, job_id, [rule("Registration")])
+
+    assert response.status_code == 503 and "not approved" in response.json()["detail"]
+    assert job(manager, job_id)["versions"] == []
+
+
+def test_main_questions_are_approved_and_versioned_with_the_rules(manager):
+    job_id = add_job(manager)
+    approve(manager, job_id, [rule("Registration", question="Is it current?")])
+
+    changed = approve(manager, job_id, [rule("Registration", question="When does it expire?")], base_version=1)
+
+    assert changed.status_code == 201
+    second, first = job(manager, job_id)["versions"]
+    assert (first["rules"][0]["question"], second["rules"][0]["question"]) == ("Is it current?", "When does it expire?")
+    # The rule itself did not change, so it keeps its key.
+    assert first["rules"][0]["key"] == second["rules"][0]["key"]
+
+
+def test_new_endpoints_need_a_name(visitor):
+    for address in ("/api/job-file", "/api/jobs/1/questions", "/api/jobs/1/draft"):
+        assert visitor.post(address).status_code == 401

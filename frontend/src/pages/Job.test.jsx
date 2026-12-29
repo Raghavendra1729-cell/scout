@@ -4,13 +4,14 @@ import { fakeServer } from '../test/server.js'
 import Job from './Job.jsx'
 
 const fresh = { id: 7, title: 'Ward nurse', description: 'Adult ward', draft: [], versions: [], unapproved_changes: false }
-const rule = { key: 'k1', kind: 'must', text: 'Nursing registration' }
+const rule = { key: 'k1', kind: 'must', text: 'Nursing registration', question: null }
+const blank = { ...fresh, intake: { questions: [], answers: [] } }
 const version1 = { number: 1, approved_by: 'Asha', approved_at: '2026-12-29T18:00:00Z', rules: [rule] }
 const approved = { ...fresh, draft: [rule], versions: [version1] }
 const nobody = { 'GET /api/jobs/7/candidates': [200, { candidates: [] }] }
 
 test('rules are typed, marked must or good, and approved', async () => {
-  let job = fresh
+  let job = blank
   const calls = fakeServer({
     ...nobody,
     'GET /api/jobs/7': () => [200, job],
@@ -30,14 +31,14 @@ test('rules are typed, marked must or good, and approved', async () => {
   expect(await screen.findByText(/Version 1 approved by Asha/)).toBeTruthy()
   expect(calls.find((c) => c.key === 'POST /api/jobs/7/approve').body).toEqual({
     base_version: 0,
-    rules: [{ kind: 'must', text: 'Nursing registration' }, { kind: 'good', text: 'ICU experience' }],
+    rules: [{ kind: 'must', text: 'Nursing registration', question: '' }, { kind: 'good', text: 'ICU experience', question: '' }],
   })
 })
 
 test('a refusal from the server is shown and the typing is kept', async () => {
   fakeServer({
     ...nobody,
-    'GET /api/jobs/7': [200, fresh],
+    'GET /api/jobs/7': [200, blank],
     'POST /api/jobs/7/approve': [422, { detail: 'Add at least one must-have rule before approving.' }],
   })
   render(<Job id={7} />)
@@ -66,7 +67,7 @@ test('approved rules are read only until the manager chooses to change them', as
 
   expect(await screen.findByText('Draft saved. It is not approved yet.')).toBeTruthy()
   expect(calls.find((c) => c.key === 'PUT /api/jobs/7/rules').body).toEqual({
-    rules: [{ kind: 'must', text: 'Current registration' }],
+    rules: [{ kind: 'must', text: 'Current registration', question: '' }],
   })
 })
 
@@ -148,4 +149,60 @@ test('counts from older rules say which version they are for', async () => {
 
   expect(await screen.findByText('3 met, 1 not met, 1 unclear (for rules version 1; the rules are now version 2)')).toBeTruthy()
   expect(screen.getByText('2 met, 0 not met, 0 unclear')).toBeTruthy()
+})
+
+test('Scout asks, the manager answers, and the draft is theirs to edit and approve', async () => {
+  let job = { ...fresh, intake: null }
+  const calls = fakeServer({
+    'GET /api/jobs/7': () => [200, job],
+    'POST /api/jobs/7/questions': [200, { questions: ['How many years are needed?', 'Are there night shifts?'] }],
+    'POST /api/jobs/7/draft': () => {
+      job = {
+        ...fresh, unapproved_changes: true,
+        intake: { questions: [], answers: [], refused: [{ text: 'young and energetic', why: 'It shuts out others by age.' }] },
+        draft: [{ kind: 'must', text: 'Two years on a ward', question: 'Where have you worked?' }],
+      }
+      return [200, {}]
+    },
+  })
+  render(<Job id={7} />)
+
+  fireEvent.change(await screen.findByLabelText('How many years are needed?'), { target: { value: 'Two' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Draft the rules' }))
+
+  expect((await screen.findByLabelText('Rule 1')).value).toBe('Two years on a ward')
+  expect(screen.getByLabelText('Interview question for rule 1').value).toBe('Where have you worked?')
+  expect(screen.getByText('young and energetic')).toBeTruthy()
+  expect(screen.getByText(/It shuts out others by age/)).toBeTruthy()
+  expect(calls.find((c) => c.key === 'POST /api/jobs/7/draft').body).toEqual({ answers: ['Two', ''] })
+})
+
+test('the manager can skip Scout and write the rules', async () => {
+  fakeServer({
+    'GET /api/jobs/7': [200, { ...fresh, intake: null }],
+    'POST /api/jobs/7/questions': [503, { detail: 'The AI service did not answer.' }],
+  })
+  render(<Job id={7} />)
+
+  expect(await screen.findByText('The AI service did not answer.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Write the rules myself' }))
+
+  expect(screen.getByLabelText('Rule 1')).toBeTruthy()
+})
+
+test('a refused rule is shown with the reason', async () => {
+  fakeServer({
+    'GET /api/jobs/7': [200, blank],
+    'POST /api/jobs/7/approve': [422, {
+      detail: 'Scout will not use some of this wording. Change it and try again.',
+      refused: [{ text: 'Under 30', why: 'It limits who can apply by age.' }],
+    }],
+  })
+  render(<Job id={7} />)
+
+  fireEvent.change(await screen.findByLabelText('Rule 1'), { target: { value: 'Under 30' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Approve rules' }))
+
+  expect(await screen.findByText(/It limits who can apply by age/)).toBeTruthy()
+  expect(screen.getByLabelText('Rule 1').value).toBe('Under 30')
 })

@@ -26,7 +26,9 @@ async function call(method, path, body) {
       window.dispatchEvent(new Event('logged-out'))
     }
     const message = typeof answer.detail === 'string' ? answer.detail : 'Please check what you typed.'
-    throw new ApiError(response.status, message)
+    const error = new ApiError(response.status, message)
+    error.refused = answer.refused
+    throw error
   }
   return answer
 }
@@ -47,4 +49,11 @@ export function uploadCv(jobId, file) {
   const form = new FormData()
   form.append('file', file)
   return call('POST', `/api/jobs/${jobId}/cvs`, form)
+}
+export const askQuestions = (id) => call('POST', `/api/jobs/${id}/questions`)
+export const draftRules = (id, answers) => call('POST', `/api/jobs/${id}/draft`, { answers })
+export function readJobFile(file) {
+  const form = new FormData()
+  form.append('file', file)
+  return call('POST', '/api/job-file', form)
 }

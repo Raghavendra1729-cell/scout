@@ -3,10 +3,13 @@
 import secrets
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
+from fastapi.responses import JSONResponse
+from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, BaseModel, Field
 
-from app import auth, db, events, rules
+from app import auth, db, events, extract, fairness, intake, rules
+from app.ai.client import ModelError
 
 
 def clean(max_length):
@@ -32,9 +35,27 @@ class NewJob(BaseModel):
     description: clean(50_000)
 
 
+def one_line(value):
+    return " ".join((value or "").replace("\x00", "").split())
+
+
+def _rule_text(value):
+    value = one_line(value)
+    if not value or len(value) > 500:
+        raise ValueError("must be 1 to 500 characters")
+    return value
+
+
+def _question(value):
+    if len(one_line(value)) > 500:
+        raise ValueError("must be at most 500 characters")
+    return one_line(value) or None
+
+
 class Rule(BaseModel):
     kind: Literal["must", "good"]
-    text: clean(500)
+    text: Annotated[str, AfterValidator(_rule_text)]
+    question: Annotated[str | None, AfterValidator(_question)] = None
 
 
 class Rules(BaseModel):
@@ -43,6 +64,21 @@ class Rules(BaseModel):
 
 class Approval(Rules):
     base_version: int
+
+
+class Answers(BaseModel):
+    answers: list[Annotated[str, Field(max_length=2000)]] = Field(max_length=3)
+
+
+def _texts(listed):
+    """Every rule and question, as the fairness checks see them."""
+    return [text for rule in listed for text in (rule["text"], rule.get("question")) if text]
+
+
+def _refusal(state, actor, job_id, refused):
+    fairness.record(state.database_url, actor, job_id, refused)
+    message = "Scout will not use some of this wording. Change it and try again."
+    return JSONResponse({"detail": message, "refused": refused}, status_code=422)
 
 
 Manager = Annotated[str, Depends(auth.require_manager)]
@@ -56,7 +92,7 @@ def _connect(request):
 
 def _job(connection, job_id, lock=False):
     row = connection.execute(
-        "select id, title, description from jobs where id = %s" + (" for update" if lock else ""), [job_id]
+        "select id, title, description, intake from jobs where id = %s" + (" for update" if lock else ""), [job_id]
     ).fetchone()
     if row is None:
         raise HTTPException(404, "No such job")
@@ -135,17 +171,84 @@ def get_job(job_id: int, name: Manager, request: Request):
     }
 
 
-@router.put("/jobs/{job_id}/rules")
-def save_rules(job_id: int, body: Rules, name: Manager, request: Request):
+@router.post("/job-file")
+def read_job_file(file: UploadFile, name: Manager):
+    """The text of an uploaded job description, for the manager to look over before saving. The file is not kept."""
+    try:
+        return {"text": extract.read(file.file.read(extract.MAX_BYTES + 1), file.filename or "").text}
+    except (extract.Refused, extract.Unreadable) as error:
+        raise HTTPException(422, str(error))
+
+
+@router.post("/jobs/{job_id}/questions")
+def ask_questions(job_id: int, name: Manager, request: Request):
+    state = request.app.state
+    with _connect(request) as connection:
+        job = _job(connection, job_id)
+    if job["intake"]:  # asked already: the same questions, and no new AI call
+        return {"questions": job["intake"]["questions"]}
+
+    asked = intake.questions(state.model, job)
+    with _connect(request) as connection:
+        connection.execute("update jobs set intake = %s where id = %s", [Jsonb({"questions": asked}), job_id])
+        events.write(connection, "Scout", "questions asked", job_id=job_id, details={"questions": asked})
+    return {"questions": asked}
+
+
+@router.post("/jobs/{job_id}/draft")
+def draft_rules(job_id: int, body: Answers, name: Manager, request: Request):
+    state = request.app.state
+    with _connect(request) as connection:
+        job = _job(connection, job_id)
+        if rules.versions(connection, job_id):
+            raise HTTPException(409, "The rules are already approved. Change them by hand.")
+    asked = (job["intake"] or {}).get("questions", [])
+
+    drafted, refused = intake.draft(state.model, job, asked, body.answers)
+
+    fairness.record(state.database_url, "Scout", job_id, refused)
     with _connect(request) as connection:
         _job(connection, job_id, lock=True)
-        rules.save_draft(connection, job_id, [rule.model_dump() for rule in body.rules], name)
+        saved = {"questions": asked, "answers": body.answers, "refused": refused}
+        connection.execute("update jobs set intake = %s where id = %s", [Jsonb(saved), job_id])
+        events.write(connection, name, "questions answered", job_id=job_id, details={"answers": body.answers})
+        rules.save_draft(connection, job_id, drafted, "Scout")
+    return {"rules": drafted, "refused": refused}
+
+
+@router.put("/jobs/{job_id}/rules")
+def save_rules(job_id: int, body: Rules, name: Manager, request: Request):
+    listed = [rule.model_dump() for rule in body.rules]
+    with _connect(request) as connection:
+        _job(connection, job_id)
+    if refused := fairness.refused_by_code(_texts(listed)):
+        return _refusal(request.app.state, name, job_id, refused)
+
+    with _connect(request) as connection:
+        _job(connection, job_id, lock=True)
+        rules.save_draft(connection, job_id, listed, name)
     return {}
 
 
 @router.post("/jobs/{job_id}/approve", status_code=201)
 def approve_rules(job_id: int, body: Approval, name: Manager, request: Request):
+    state = request.app.state
+    listed = [rule.model_dump() for rule in body.rules]
+    with _connect(request) as connection:
+        _job(connection, job_id)
+        approved = rules.check_can_approve(connection, job_id, listed, body.base_version)
+
+    refused = fairness.refused_by_code(_texts(listed))
+    if not refused:
+        already = set(_texts(approved[0]["rules"])) if approved else set()
+        try:
+            refused = fairness.refused_by_ai(state.model, [text for text in _texts(listed) if text not in already])
+        except ModelError as error:
+            raise HTTPException(503, f"The rules were not approved, because the fairness check could not run. {error}")
+    if refused:
+        return _refusal(state, name, job_id, refused)
+
     with _connect(request) as connection:
         _job(connection, job_id, lock=True)  # one approval at a time for a job
-        number = rules.approve(connection, job_id, [r.model_dump() for r in body.rules], body.base_version, name)
+        number = rules.approve(connection, job_id, listed, body.base_version, name)
     return {"version": number}
