@@ -1,0 +1,13 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# candidate data (CVs and local databases hold personal information)
+uploads/
+*.db
+*.sqlite
+*.sqlite3
+
+# local noise
+.DS_Store
