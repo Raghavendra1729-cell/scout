@@ -26,12 +26,13 @@ backend/
     worker.py          picks waiting screenings; recovers after a restart
     results.py         current result, conflicts, groups
     stages.py          a candidate's stage and the allowed moves
+    rules.py           the draft rules and their approved versions
     interview.py       next question, follow-up limit, update results
     events.py          writes who, what, when and why
   tests/               one test file per module above
 frontend/src/
   api.js               all calls to the backend
-  pages/               Login, Home, Job, Candidate, Apply, Chat
+  pages/               Login, Home, NewJob, Job, Candidate, Apply, Chat
 sample/                made-up job and CVs
 deploy/scout.caddy     the one site file for the existing Caddy
 deploy/deploy.sh       copies the app to the VM and starts it

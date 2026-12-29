@@ -3,6 +3,7 @@ import uuid
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 from psycopg.conninfo import make_conninfo
 
 from app import setup
@@ -37,3 +38,28 @@ def database(template_database):
         "app": make_conninfo(SERVER, dbname=name, user="scout_app", password=APP_PASSWORD),
     }
     _server(f"drop database {name} with (force)")
+
+
+PASSCODE = "open-sesame"
+
+
+@pytest.fixture
+def app(database, tmp_path):
+    from app.main import create_app
+
+    return create_app(
+        database_url=database["app"], static_dir=tmp_path, passcode=PASSCODE, session_secret="test-secret"
+    )
+
+
+@pytest.fixture
+def visitor(app):
+    """Not logged in. https, because the session cookie is only sent over https."""
+    return TestClient(app, base_url="https://testserver")
+
+
+@pytest.fixture
+def manager(app):
+    client = TestClient(app, base_url="https://testserver")
+    assert client.post("/api/login", json={"passcode": PASSCODE, "name": "Asha"}).status_code == 200
+    return client

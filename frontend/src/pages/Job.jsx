@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react'
+import * as api from '../api.js'
+
+const KINDS = { must: 'Must have', good: 'Good to have' }
+const BLANK = { kind: 'must', text: '' }
+const when = (time) => new Date(time).toLocaleString()
+
+function RuleList({ rules }) {
+  return (
+    <ul>
+      {rules.map((rule) => (
+        <li key={rule.key}>
+          <strong>{KINDS[rule.kind]}:</strong> <span>{rule.text}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export default function Job({ id }) {
+  const [job, setJob] = useState(null)
+  const [rules, setRules] = useState(null) // null when the rules are not being edited
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function load() {
+    const loaded = await api.getJob(id)
+    setJob(loaded)
+    const editing = loaded.versions.length === 0 || loaded.unapproved_changes
+    setRules(editing ? (loaded.draft.length ? loaded.draft : [BLANK]) : null)
+  }
+
+  useEffect(() => {
+    load().catch((problem) => setError(problem.message))
+  }, [id])
+
+  if (!job) return error ? <p role="alert">{error}</p> : <p>Loading…</p>
+
+  const [latest, ...earlier] = job.versions
+  const filled = () => rules.filter((r) => r.text.trim()).map((r) => ({ kind: r.kind, text: r.text }))
+  const change = (index, part) => {
+    setRules(rules.map((rule, i) => (i === index ? { ...rule, ...part } : rule)))
+    setNotice('')
+  }
+
+  async function act(action) {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await action()
+    } catch (problem) {
+      setError(problem.message) // what was typed stays on screen
+    }
+    setBusy(false)
+  }
+
+  const approve = (event) => {
+    event.preventDefault()
+    act(async () => {
+      await api.approveRules(id, filled(), latest?.number ?? 0)
+      await load()
+    })
+  }
+
+  const save = () =>
+    act(async () => {
+      await api.saveRules(id, filled())
+      setJob(await api.getJob(id)) // so that reopening the editor shows this draft
+      setNotice('Draft saved. It is not approved yet.')
+    })
+
+  return (
+    <>
+      <h1>{job.title}</h1>
+      <details>
+        <summary>Job description</summary>
+        <p className="pasted">{job.description}</p>
+      </details>
+
+      {rules ? (
+        <form onSubmit={approve}>
+          <h2>{latest ? `Change the rules (version ${latest.number} stays as it is)` : 'Write the rules'}</h2>
+          <p className="hint">Candidates will be checked against these. A must-have is required; a good-to-have is a bonus.</p>
+          {rules.map((rule, index) => (
+            <div className="rule" key={index}>
+              <select aria-label={`Type of rule ${index + 1}`} value={rule.kind} onChange={(e) => change(index, { kind: e.target.value })}>
+                <option value="must">{KINDS.must}</option>
+                <option value="good">{KINDS.good}</option>
+              </select>
+              <input aria-label={`Rule ${index + 1}`} value={rule.text} maxLength={500} onChange={(e) => change(index, { text: e.target.value })} />
+              <button type="button" className="quiet" aria-label={`Remove rule ${index + 1}`} onClick={() => setRules(rules.filter((_, i) => i !== index))}>
+                Remove
+              </button>
+            </div>
+          ))}
+          {rules.length < 30 && (
+            <button type="button" className="quiet" onClick={() => setRules([...rules, BLANK])}>Add a rule</button>
+          )}
+          {error && <p role="alert">{error}</p>}
+          {notice && <p role="status">{notice}</p>}
+          <p>
+            <button disabled={busy}>Approve rules</button>{' '}
+            <button type="button" className="quiet" disabled={busy} onClick={save}>Save draft</button>{' '}
+            {latest && <button type="button" className="quiet" onClick={() => setRules(null)}>Close</button>}
+          </p>
+        </form>
+      ) : (
+        <section>
+          <h2>Approved rules</h2>
+          <p>Version {latest.number} approved by {latest.approved_by} on {when(latest.approved_at)}.</p>
+          <RuleList rules={latest.rules} />
+          <p className="next">Next step: add CVs. That arrives in the next update.</p>
+          <button className="quiet" onClick={() => setRules(job.draft)}>Change rules</button>
+        </section>
+      )}
+
+      {earlier.length > 0 && (
+        <section>
+          <h2>Earlier versions</h2>
+          {earlier.map((version) => (
+            <details key={version.number}>
+              <summary>Version {version.number}, approved by {version.approved_by} on {when(version.approved_at)}</summary>
+              <RuleList rules={version.rules} />
+            </details>
+          ))}
+        </section>
+      )}
+    </>
+  )
+}

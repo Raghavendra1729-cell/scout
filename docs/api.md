@@ -15,12 +15,13 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | Endpoint | Does |
 |---|---|
 | `POST /login`, `POST /logout` | Start or end a session |
+| `GET /me` | Who is logged in |
 | `GET /home` | What is waiting, then jobs |
-| `POST /jobs` | New job from a file or text; returns Scout's 2 or 3 questions |
+| `POST /jobs` | New job from pasted text. Later: a file too, and Scout's 2 or 3 questions |
 | `GET /jobs/{id}` | Job, rules, links, progress |
 | `POST /jobs/{id}/answers` | Draft rules and main questions, with any refused rules and why |
 | `PUT /jobs/{id}/rules` | Save edits to the draft rules |
-| `POST /jobs/{id}/approve` | New rule version; queues every candidate |
+| `POST /jobs/{id}/approve` | New rule version from the rules sent, if nobody approved one meanwhile. Later: queues every candidate |
 | `POST /jobs/{id}/drafts` | Draft an advert or outreach message |
 | `POST /jobs/{id}/cvs` | Upload up to 30 files; returns at once |
 | `GET /jobs/{id}/candidates` | Three groups, stage and progress (the page polls this) |

@@ -1,33 +1,26 @@
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import { fakeServer } from '../test/server.js'
 import Home from './Home.jsx'
 
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
-
-// Only the network is faked.
-function serverAnswers(status, body) {
-  vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body), { status }))
-}
-
-test('shows that app and database are up', async () => {
-  serverAnswers(200, { app: 'ok', database: 'ok' })
-  render(<Home />)
-  expect(await screen.findByText('App: ok. Database: ok.')).toBeTruthy()
-})
-
-test('shows that the database is down', async () => {
-  serverAnswers(503, { app: 'ok', database: 'down' })
-  render(<Home />)
-  expect(await screen.findByText('App: ok. Database: down.')).toBeTruthy()
-})
-
-test('says so when the server cannot be reached', async () => {
-  vi.stubGlobal('fetch', async () => {
-    throw new TypeError('network')
+test('shows what is waiting before the list of jobs', async () => {
+  fakeServer({
+    'GET /api/home': [200, {
+      waiting: [{ job_id: 7, title: 'Ward nurse', what: 'Write and approve the rules' }],
+      jobs: [{ id: 7, title: 'Ward nurse', version: null }, { id: 3, title: 'Cook', version: 2 }],
+    }],
   })
-  render(<Home />)
-  expect(await screen.findByText('Cannot reach the server.')).toBeTruthy()
+  render(<Home go={() => {}} />)
+
+  expect(await screen.findByRole('link', { name: 'Write and approve the rules: Ward nurse' })).toBeTruthy()
+  expect(screen.getByText('Rules version 2')).toBeTruthy()
+  expect(screen.getByText('No approved rules')).toBeTruthy()
+})
+
+test('with no jobs, the one thing to do is add one', async () => {
+  fakeServer({ 'GET /api/home': [200, { waiting: [], jobs: [] }] })
+  render(<Home go={() => {}} />)
+
+  expect(await screen.findByText('No jobs yet.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Add a job' })).toBeTruthy()
 })

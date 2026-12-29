@@ -11,5 +11,13 @@ def database_url():
     return os.environ.get("DATABASE_URL", "")
 
 
+def manager_passcode():
+    return os.environ.get("MANAGER_PASSCODE", "")
+
+
+def session_secret():
+    return os.environ.get("SESSION_SECRET", "")
+
+
 def static_dir():
     return Path(os.environ.get("STATIC_DIR", DEFAULT_STATIC_DIR))

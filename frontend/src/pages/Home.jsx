@@ -1,20 +1,44 @@
 import { useEffect, useState } from 'react'
-import { getHealth } from '../api.js'
+import * as api from '../api.js'
 
-export default function Home() {
-  const [status, setStatus] = useState('Checking…')
+export default function Home({ go }) {
+  const [home, setHome] = useState(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    getHealth()
-      .then((health) => setStatus(`App: ${health.app}. Database: ${health.database}.`))
-      .catch(() => setStatus('Cannot reach the server.'))
+    api.getHome().then(setHome).catch((problem) => setError(problem.message))
   }, [])
 
+  if (error) return <p role="alert">{error}</p>
+  if (!home) return <p>Loading…</p>
+
   return (
-    <main>
-      <h1>Scout</h1>
-      <p>An AI recruiter that recommends and records. A person decides.</p>
-      <p>{status}</p>
-    </main>
+    <>
+      {home.waiting.length > 0 && (
+        <section>
+          <h2>Waiting for you</h2>
+          <ul>
+            {home.waiting.map((item) => (
+              <li key={item.job_id}>
+                <a href={`/jobs/${item.job_id}`}>{item.what}: {item.title}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section>
+        <h2>Jobs</h2>
+        {home.jobs.length === 0 && <p>No jobs yet.</p>}
+        <ul>
+          {home.jobs.map((job) => (
+            <li key={job.id}>
+              <a href={`/jobs/${job.id}`}>{job.title}</a>{' '}
+              <span className="hint">{job.version ? `Rules version ${job.version}` : 'No approved rules'}</span>
+            </li>
+          ))}
+        </ul>
+        <button className={home.waiting.length ? 'quiet' : ''} onClick={() => go('/jobs/new')}>Add a job</button>
+      </section>
+    </>
   )
 }
