@@ -119,10 +119,11 @@ def page(token: str, request: Request):
 
 
 Short = Annotated[str, Form(max_length=200)]
+Name = Annotated[str, Form(max_length=80)]  # as long as the hiding handles
 
 
 @router.post("/apply/{token}", status_code=201)
-def apply(token: str, name: Short, contact: Short, file: UploadFile, request: Request):
+def apply(token: str, name: Name, contact: Short, file: UploadFile, request: Request):
     """No login. The applicant learns nothing about the result."""
     name, contact = " ".join(name.replace("\x00", "").split()), contact.replace("\x00", "").strip()
     if not name or not contact:

@@ -52,7 +52,7 @@ def messages(connection, interview_id):
 
 def _lock(connection, interview_id):
     return connection.execute(
-        """select i.*, c.job_id, c.name, c.markers from interviews i join candidates c on c.id = i.candidate_id
+        """select i.*, c.job_id, c.name, c.markers, c.applicant_name, c.applicant_contact from interviews i join candidates c on c.id = i.candidate_id
            where i.id = %s for update of i""", [interview_id]).fetchone()
 
 
@@ -192,7 +192,9 @@ def _follow_up(model, found, rule, asked, used):
 def mask(person, text):
     """Hides what was hidden in the CV, and contact details, before an answer is sent to the AI."""
     # Everything that was hidden in the CV is hidden here too.
-    known = {"NAME": [person["name"]] if person["name"] else [], "ADDRESS": [], "BIRTH": [], "GENDER": []}
+    # including what they typed when applying, which the CV may not say
+    known = {"NAME": [value for value in (person["name"], person.get("applicant_name")) if value],
+             "ADDRESS": [person["applicant_contact"]] if person.get("applicant_contact") else [], "BIRTH": [], "GENDER": []}
     for marker, value in (person["markers"] or {}).items():
         kind = marker[1:].rsplit("_", 1)[0]
         if kind in known:

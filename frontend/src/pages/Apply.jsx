@@ -44,7 +44,7 @@ export default function Apply({ token }) {
             An AI reads your CV and compares it with the requirements, with your name and contact details hidden from it.
             A person decides, not the AI. Your CV and details are saved for the hiring team.
           </p>
-          <label>Your name<input value={name} maxLength={200} onChange={(e) => setName(e.target.value)} /></label>
+          <label>Your name<input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></label>
           <label>Email or phone<input value={contact} maxLength={200} onChange={(e) => setContact(e.target.value)} /></label>
           <label>
             Your CV (PDF, Word or text, up to 5 MB)

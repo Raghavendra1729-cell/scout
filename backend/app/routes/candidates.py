@@ -111,7 +111,8 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
     state = request.app.state
     with db.connect(state.database_url) as connection:
         found = connection.execute(
-            "select job_id, name, markers from candidates where id = %s", [candidate_id]).fetchone()
+            "select job_id, name, markers, applicant_name, applicant_contact from candidates where id = %s",
+            [candidate_id]).fetchone()
         if found is None:
             raise HTTPException(404, "No such candidate")
         warned = connection.execute(
@@ -291,7 +292,8 @@ def ask_why(candidate_id: int, body: Question, name: Manager, request: Request):
     state = request.app.state
     with db.connect(state.database_url) as connection:
         person = connection.execute(
-            "select job_id, name, markers from candidates where id = %s", [candidate_id]).fetchone()
+            "select job_id, name, markers, applicant_name, applicant_contact from candidates where id = %s",
+            [candidate_id]).fetchone()
         if person is None:
             raise HTTPException(404, "No such candidate")
         record = why.entries(connection, candidate_id, person["job_id"])

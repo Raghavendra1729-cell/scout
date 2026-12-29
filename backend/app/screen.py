@@ -83,11 +83,17 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
         seen = connection.execute(
             """select s.*, c.name, c.contact, c.markers from screenings s join candidates c on c.id = s.candidate_id
                where c.job_id = %s and c.text = %s and s.status = 'done' and s.model = %s and s.prompt_version = %s
+                 -- someone who typed their own name must not be given another's hidden text
+                 and (s.candidate_id = %s or %s::text is null)
                order by (s.candidate_id = %s) desc, s.id desc limit 1""",
-            [candidate["job_id"], candidate["text"], model.name, prompts.PROMPT_VERSION, candidate_id]).fetchone()
+            [candidate["job_id"], candidate["text"], model.name, prompts.PROMPT_VERSION, candidate_id,
+             candidate["applicant_name"], candidate_id]).fetchone()
 
     new = [rule for rule in rules if rule["id"] not in kept]
-    if not new:
+    # An identical CV from someone else may be copied whole, unless this person typed their own name:
+    # then the text is hidden again for them.
+    copyable = not candidate["applicant_name"] or all(k["from_candidate"] == candidate_id for k in kept.values())
+    if not new and copyable:
         # Every rule was checked before: nothing is sent to the AI.
         _save_kept_only(database_url, screening_id, candidate_id, candidate["job_id"], kept)
         return
@@ -99,7 +105,7 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
     else:
         hidden, markers, name, contact, warnings = _hide(candidate, text, model)
 
-    answer = model.ask(
+    answer = {"results": [], "contains_instructions": False} if not new else model.ask(
         "screen", prompts.SCREEN,
         prompts.screen_text(candidate["title"], datetime.date.today().isoformat(), new, hidden),
         prompts.SCREEN_SHAPE, prompts.screen_ok(len(new)))
