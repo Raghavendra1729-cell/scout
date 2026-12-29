@@ -37,6 +37,24 @@ def test_an_offer_holds_only_what_the_manager_typed(manager, model):
     assert len(model.calls) == calls  # no AI, so nothing can be made up
 
 
+def test_the_offer_names_the_company_the_manager_typed(manager):
+    candidate_id = decided(manager)
+
+    write(manager, candidate_id, company="  Lake View Foods ")
+
+    assert "the position of Sales at Lake View Foods." in detail(manager, candidate_id)["letter"]["text"]
+
+
+def test_with_no_company_typed_the_offer_shows_a_blank_like_the_other_terms(manager):
+    candidate_id = decided(manager)
+
+    write(manager, candidate_id, salary="30000", start_date="1 March", terms="None")
+
+    letter = detail(manager, candidate_id)["letter"]
+    assert f"the position of Sales at {BLANK}." in letter["text"]
+    assert manager.post(f"/api/letters/{letter['id']}/approve").status_code == 409
+
+
 def test_a_rejection_is_short_and_says_nothing_private(manager):
     candidate_id = decided(manager, "no", "Seemed lazy in the phone call.")
 

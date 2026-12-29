@@ -11,6 +11,7 @@ KINDS = {"yes": "offer", "no": "rejection"}
 
 
 class Terms(BaseModel):
+    company: str = Field("", max_length=200)
     salary: str = Field("", max_length=200)
     start_date: str = Field("", max_length=200)
     terms: str = Field("", max_length=2000)

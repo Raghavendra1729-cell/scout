@@ -6,10 +6,10 @@ never goes into a letter. Scout drafts; a person approves and sends."""
 BLANK = "__________"
 
 
-def offer(job_title, name, sender, salary, start_date, terms):
+def offer(job_title, name, sender, company, salary, start_date, terms):
     return f"""Dear {name},
 
-We are pleased to offer you the position of {job_title}.
+We are pleased to offer you the position of {job_title} at {company or BLANK}.
 
 Salary: {salary or BLANK}
 Start date: {start_date or BLANK}

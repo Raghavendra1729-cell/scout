@@ -247,13 +247,14 @@ test('after a yes the manager types the terms, then approves and marks the offer
   render(<Candidate id={9} />)
 
   fireEvent.change(await screen.findByLabelText('Salary'), { target: { value: '30000' } })
+  fireEvent.change(screen.getByLabelText('Company name'), { target: { value: 'Lake View Foods' } })
   fireEvent.click(screen.getByRole('button', { name: 'Draft the offer' }))
   fireEvent.change(await screen.findByLabelText('Letter'), { target: { value: 'Dear Meera, new words' } })
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
   fireEvent.click(await screen.findByRole('button', { name: 'I have sent it' }))
 
   expect(await screen.findByText(/Marked as sent by Asha/)).toBeTruthy()
-  expect(calls.find((c) => c.key === 'POST /api/candidates/9/letter').body).toEqual({ salary: '30000', start_date: '', terms: '' })
+  expect(calls.find((c) => c.key === 'POST /api/candidates/9/letter').body).toEqual({ company: 'Lake View Foods', salary: '30000', start_date: '', terms: '' })
   expect(calls.find((c) => c.key === 'PUT /api/letters/3').body).toEqual({ text: 'Dear Meera, new words' })
 })
 

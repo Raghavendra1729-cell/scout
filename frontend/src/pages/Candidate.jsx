@@ -185,7 +185,7 @@ function Interview({ chat, sample, busy, onInvite, onAssess }) {
 const LETTERS = { offer: 'offer', rejection: 'rejection letter' }
 
 function Letter({ candidateId, choice, letter, reload }) {
-  const [terms, setTerms] = useState({ salary: '', start_date: '', terms: '' })
+  const [terms, setTerms] = useState({ company: '', salary: '', start_date: '', terms: '' })
   const [text, setText] = useState(letter?.text ?? '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -217,7 +217,7 @@ function Letter({ candidateId, choice, letter, reload }) {
       {(!letter || letter.out_of_date || letter.sent_by) && (
         <>
           {letter?.out_of_date && <p className="warning">The decision changed, so the earlier {LETTERS[letter.kind]} cannot be used.</p>}
-          {kind === 'offer' && [['salary', 'Salary'], ['start_date', 'Start date'], ['terms', 'Other terms']].map(([key, label]) => (
+          {kind === 'offer' && [['company', 'Company name'], ['salary', 'Salary'], ['start_date', 'Start date'], ['terms', 'Other terms']].map(([key, label]) => (
             <label key={key}>
               {label}
               <input value={terms[key]} onChange={(e) => setTerms({ ...terms, [key]: e.target.value })} />
