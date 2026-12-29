@@ -85,3 +85,16 @@ def test_swapping_name_and_gender_gives_identical_hidden_text():
     two = "Rahul Verma\nGender: Male\nHe sold software."
 
     assert hidden(one, names=["Meera Nair"]) == hidden(two, names=["Rahul Verma"])
+
+
+def test_the_rest_of_a_line_is_hidden_when_only_part_of_it_was_found():
+    text = "Address: Flat 7, 14 Lake View Road, Indiranagar"
+
+    result, markers = hide.hide(text, NOTHING | {"addresses": ["Flat 7"]})
+
+    assert "Lake View" not in result and "Indiranagar" not in result
+    assert hide.restore(result, markers) == text
+
+
+def test_a_bracket_typed_in_the_cv_does_not_stop_hiding():
+    assert "Lake View" not in hidden("Address: [home] 14 Lake View Road")

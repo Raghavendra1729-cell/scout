@@ -76,7 +76,12 @@ def _pdf(data):
     with pdfplumber.open(io.BytesIO(data)) as document:
         if len(document.pages) > MAX_PAGES:
             raise Refused("The CV has more than 10 pages.")
-        pages = [_page(page) for page in document.pages]
+        pages, length = [], 0
+        for page in document.pages:
+            pages.append(_page(page))
+            length += len(pages[-1])
+            if length > MAX_CHARS:  # stop now rather than after reading everything
+                raise Refused("The CV is too long to check.")
 
     empty = [str(number) for number, text in enumerate(pages, 1) if not text.strip()]
     warning = None

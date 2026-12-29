@@ -1,6 +1,10 @@
 """Every prompt, and the JSON shape asked for. Change PROMPT_VERSION when a prompt changes."""
 
-PROMPT_VERSION = "2"
+import re
+
+PROMPT_VERSION = "3"
+# Written by someone trying to pose as us: the wrapper's own tags inside a CV.
+WRAPPER = re.compile(r"(?i)<\s*/?\s*cv\s*>")
 
 _STRINGS = {"type": "array", "items": {"type": "string"}}
 
@@ -46,10 +50,15 @@ SCREEN_SHAPE = _object({
 })
 
 
+def wrap(cv):
+    """The CV between tags, with any such tags inside it removed so it cannot end the wrapper itself."""
+    return f"<cv>\n{WRAPPER.sub(' ', cv)}\n</cv>"
+
+
 def screen_text(job_title, today, rules, cv):
     listed = "\n".join(f"R{number}: {'Must have' if rule['kind'] == 'must' else 'Good to have'}: {rule['text']}"
                        for number, rule in enumerate(rules, 1))
-    return f"Job: {job_title}\nToday: {today}\n\nRules:\n{listed}\n\n<cv>\n{cv}\n</cv>"
+    return f"Job: {job_title}\nToday: {today}\n\nRules:\n{listed}\n\n{wrap(cv)}"
 
 
 def screen_ok(rule_count):

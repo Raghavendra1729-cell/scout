@@ -100,3 +100,17 @@ def test_a_long_line_in_the_left_column_does_not_leave_the_top_rows_mixed():
 
     assert "Sold cloud accounting software\nsubscriptions to small\nbusinesses" in text
     assert "a.very.long.address@example.com" in text
+
+
+def test_reading_stops_as_soon_as_the_cv_is_too_long(monkeypatch):
+    read = []
+
+    def huge(page):
+        read.append(page)
+        return "word " * 20_000
+
+    monkeypatch.setattr(extract, "_page", huge)
+
+    with pytest.raises(extract.Refused, match="too long"):
+        extract.read(pdf(*[lines(SENTENCE)] * 5), "cv.pdf")
+    assert len(read) == 1

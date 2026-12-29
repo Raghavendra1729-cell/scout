@@ -71,7 +71,7 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
     text = candidate["text"]
     # Contact details and the like are removed by code before even the name-finding call sees the CV.
     pre_hidden, _ = hide.hide(text, {})
-    personal = model.ask("find personal details", prompts.FIND_PERSONAL, f"<cv>\n{pre_hidden}\n</cv>",
+    personal = model.ask("find personal details", prompts.FIND_PERSONAL, prompts.wrap(pre_hidden),
                          prompts.PERSONAL_SHAPE, prompts.personal_ok)
     hidden, markers = hide.hide(text, personal)
 
@@ -90,7 +90,7 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
         warnings.append(candidate["read_warning"])
     if not names:
         warnings.append("No name was found, so check the hidden text: a name may have been left in.")
-    if answer["contains_instructions"]:
+    if answer["contains_instructions"] or prompts.WRAPPER.search(text):
         warnings.append("This CV contains instructions aimed at an AI. They were not followed.")
 
     with db.connect(database_url) as connection:

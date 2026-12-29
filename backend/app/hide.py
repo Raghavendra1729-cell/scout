@@ -6,6 +6,8 @@ The AI is asked only for what code cannot find reliably: names, addresses, age a
 
 import re
 
+# Only markers we made have this shape. The group keeps them when splitting.
+MARKER = re.compile(r"(\[(?:EMAIL|LINK|PHONE|ADDRESS|NAME|BIRTH|GENDER|TITLE|PRONOUN)_\d+\])")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 LINK = re.compile(r"(?i)\b(?:https?://|www\.|linkedin\.com/|github\.com/)\S*[\w/]")
 PHONE = re.compile(r"(?<![\w/])\+?\(?\d[\d \-().]{7,}\d(?![\w/])")
@@ -62,9 +64,13 @@ def hide(text, found):
             if "value" not in match.re.groupindex:
                 return marker(kind, whole)
             start, end = match.start("value") - match.start(), match.end("value") - match.start()
-            if whole[start:end].startswith("["):  # already hidden
-                return whole
-            return whole[:start] + marker(kind, whole[start:end]) + whole[end:]
+            # Part of the value may be hidden already. Hide whatever is still readable around those markers.
+            pieces = MARKER.split(whole[start:end])
+            for i in range(0, len(pieces), 2):  # the even pieces are the text between markers
+                plain = pieces[i].strip(" ,.-")
+                if plain and any(char.isalnum() for char in plain):
+                    pieces[i] = pieces[i].replace(plain, marker(kind, plain))
+            return whole[:start] + "".join(pieces) + whole[end:]
 
         text = pattern.sub(swap, text)
 
