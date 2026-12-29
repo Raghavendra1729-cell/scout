@@ -21,7 +21,7 @@ class PastedText(BaseModel):
     text: str = Field(max_length=extract.MAX_CHARS)
 
 
-def _latest_screening(connection, candidate_id):
+def latest_screening(connection, candidate_id):
     return connection.execute(
         """select s.*, v.number as version from screenings s join rule_versions v on v.id = s.rule_version_id
            where s.candidate_id = %s order by s.id desc limit 1""", [candidate_id]).fetchone()
@@ -141,7 +141,7 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
             [candidate_id]).fetchone()
         if job is None:
             raise HTTPException(404, "No such candidate")
-        job_id, screening = job["id"], _latest_screening(connection, candidate_id)
+        job_id, screening = job["id"], latest_screening(connection, candidate_id)
         if _seen(connection, candidate_id, screening) != body.seen:
             raise HTTPException(409, "The results changed since you opened this page. Reload it, then decide.")
         connection.execute(
@@ -213,7 +213,7 @@ def invite(candidate_id: int, name: Manager, request: Request):
     """A private chat link. The questions are the approved main questions not yet put to this person."""
     with db.connect(request.app.state.database_url) as connection:
         candidate = _locked(connection, candidate_id)
-        screening = _latest_screening(connection, candidate_id)
+        screening = latest_screening(connection, candidate_id)
         if screening["status"] != "done":
             raise HTTPException(409, "The CV has to be checked before inviting.")
         latest = connection.execute(
@@ -234,8 +234,9 @@ def invite(candidate_id: int, name: Manager, request: Request):
         token = candidate["invite_token"] or secrets.token_urlsafe(24)
         connection.execute("update candidates set invite_token = %s where id = %s", [token, candidate_id])
         connection.execute(
-            "insert into interviews (candidate_id, rule_version_id, status, rule_ids) values (%s, %s, 'invited', %s)",
-            [candidate_id, screening["rule_version_id"], rule_ids])
+            """insert into interviews (candidate_id, rule_version_id, status, rule_ids, is_test)
+               select %s, %s, 'invited', %s, is_sample from jobs where id = %s""",
+            [candidate_id, screening["rule_version_id"], rule_ids, candidate["job_id"]])
         events.write(connection, name, "invited to chat", job_id=candidate["job_id"], candidate_id=candidate_id,
                      details={"questions": len(rule_ids)})
     return {"path": f"/chat/{token}"}
@@ -265,7 +266,7 @@ def resolve(candidate_id: int, body: Resolution, name: Manager, request: Request
     """The CV and the chat disagree: the manager says which is right. Both stay on record."""
     with db.connect(request.app.state.database_url) as connection:
         candidate = _locked(connection, candidate_id)
-        screening = _latest_screening(connection, candidate_id)
+        screening = latest_screening(connection, candidate_id)
         if _seen(connection, candidate_id, screening) != body.seen:
             raise HTTPException(409, "The results changed since you opened this page. Reload it, then settle it.")
         results, _ = grouping.current(connection, candidate_id, screening)
@@ -315,7 +316,7 @@ def paste_text(candidate_id: int, body: PastedText, name: Manager, request: Requ
         raise HTTPException(422, str(error))
 
     with db.connect(state.database_url) as connection:
-        screening = _latest_screening(connection, candidate_id)
+        screening = latest_screening(connection, candidate_id)
         if screening is None:
             raise HTTPException(404, "No such candidate")
         updated = connection.execute(
@@ -335,7 +336,7 @@ def paste_text(candidate_id: int, body: PastedText, name: Manager, request: Requ
 @router.post("/candidates/{candidate_id}/check")
 def retry(candidate_id: int, name: Manager, request: Request):
     with db.connect(request.app.state.database_url) as connection:
-        screening = _latest_screening(connection, candidate_id)
+        screening = latest_screening(connection, candidate_id)
         if screening is None:
             raise HTTPException(404, "No such candidate")
         updated = connection.execute(
@@ -358,7 +359,7 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
                from candidates c join jobs j on j.id = c.job_id where c.id = %s""", [candidate_id]).fetchone()
         if candidate is None:
             raise HTTPException(404, "No such candidate")
-        screening = _latest_screening(connection, candidate_id)
+        screening = latest_screening(connection, candidate_id)
         latest = connection.execute(
             "select max(number) as number from rule_versions where job_id = %s", [candidate["job_id"]]).fetchone()
         results, to_ask = grouping.current(connection, candidate_id, screening)
@@ -385,7 +386,7 @@ def list_candidates(job_id: int, name: Manager, request: Request):
     with db.connect(request.app.state.database_url) as connection:
         for candidate in connection.execute(
                 "select id, coalesce(applicant_name, name) as name, file_name from candidates where job_id = %s order by id", [job_id]).fetchall():
-            screening = _latest_screening(connection, candidate["id"])
+            screening = latest_screening(connection, candidate["id"])
             found, _ = grouping.current(connection, candidate["id"], screening)
             interview = connection.execute(
                 "select status from interviews where candidate_id = %s order by id desc limit 1",

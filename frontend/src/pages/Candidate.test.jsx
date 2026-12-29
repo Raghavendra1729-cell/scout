@@ -173,7 +173,7 @@ test('a kept result says which version it was checked for', async () => {
   expect(await screen.findByText(/Kept from the check for rules version 1/)).toBeTruthy()
 })
 
-test('the manager invites and gets the private link', async () => {
+test('on a real job the manager gets the private link to send, not to open', async () => {
   let candidate = { ...done, seen: '4-9', chat: null }
   fakeServer({
     'GET /api/candidates/9': () => [200, candidate],
@@ -186,7 +186,9 @@ test('the manager invites and gets the private link', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Invite to chat' }))
 
-  expect((await screen.findByRole('link', { name: /\/chat\/abc/ })).getAttribute('href')).toContain('/chat/abc')
+  expect(await screen.findByText(/\/chat\/abc/)).toBeTruthy()
+  expect(screen.queryByRole('link', { name: /\/chat\/abc/ })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Try the chat as this candidate' })).toBeNull()
 })
 
 const conflict = {
@@ -253,4 +255,12 @@ test('after a yes the manager types the terms, then approves and marks the offer
   expect(await screen.findByText(/Marked as sent by Asha/)).toBeTruthy()
   expect(calls.find((c) => c.key === 'POST /api/candidates/9/letter').body).toEqual({ salary: '30000', start_date: '', terms: '' })
   expect(calls.find((c) => c.key === 'PUT /api/letters/3').body).toEqual({ text: 'Dear Meera, new words' })
+})
+
+test('on the sample job the manager can try the chat as the candidate', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, is_sample: true,
+    chat: { status: 'invited', warning: null, path: '/chat/abc', messages: [] } }] })
+  render(<Candidate id={9} />)
+
+  expect((await screen.findByRole('link', { name: 'Try the chat as this candidate' })).getAttribute('href')).toBe('/chat/abc')
 })

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { fakeServer } from '../test/server.js'
 import Home from './Home.jsx'
@@ -23,4 +23,19 @@ test('with no jobs, the one thing to do is add one', async () => {
 
   expect(await screen.findByText('No jobs yet.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Add a job' })).toBeTruthy()
+})
+
+test('the sample job is one click away and can be reset', async () => {
+  const calls = fakeServer({
+    'GET /api/home': [200, { waiting: [{ job_id: 7, candidate_id: 9, title: 'Sample', what: 'Asha: ready for your decision' }], jobs: [], sample_id: null }],
+    'POST /api/sample': [201, { id: 7 }],
+  })
+  const went = []
+  render(<Home go={(to) => went.push(to)} />)
+
+  expect((await screen.findByRole('link', { name: /Asha: ready/ })).getAttribute('href')).toBe('/candidates/9')
+  fireEvent.click(screen.getByRole('button', { name: 'Try the sample job' }))
+
+  await waitFor(() => expect(went).toEqual(['/jobs/7']))
+  expect(calls.at(-1).key).toBe('POST /api/sample')
 })

@@ -143,7 +143,7 @@ function Settle({ onSave }) {
   )
 }
 
-function Interview({ chat, busy, onInvite, onAssess }) {
+function Interview({ chat, sample, busy, onInvite, onAssess }) {
   const link = chat && window.location.origin + chat.path
   return (
     <section>
@@ -152,9 +152,11 @@ function Interview({ chat, busy, onInvite, onAssess }) {
       {chat?.warning && <p className="warning">{chat.warning}</p>}
       {chat && ['invited', 'started'].includes(chat.status) && (
         <p className="box">
-          Send this private link to the candidate:<br />
-          <a href={chat.path} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{link}</a>
-          <br /><span className="hint">On this public demo, anyone who can see this page can see the link.</span>
+          {sample ? 'This is the sample job, so you can answer as the candidate.' : 'Send this private link to the candidate:'}<br />
+          {sample
+            ? <a href={chat.path} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Try the chat as this candidate</a>
+            : <span>{link}</span>}
+          {!sample && <><br /><span className="hint">On this public demo, anyone who can see this page can see the link.</span></>}
         </p>
       )}
       {chat?.status === 'finished' && <button disabled={busy} onClick={onAssess}>Assess the answers</button>}
@@ -420,7 +422,7 @@ export default function Candidate({ id }) {
       )}
 
       {status === 'done' && (
-        <Interview chat={candidate.chat} busy={busy}
+        <Interview chat={candidate.chat} sample={candidate.is_sample} busy={busy}
           onInvite={() => act(() => api.invite(id))} onAssess={() => act(() => api.assessChat(id))} />
       )}
 

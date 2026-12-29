@@ -132,20 +132,16 @@ def me(name: Manager):
 
 @router.get("/home")
 def home(name: Manager, request: Request):
-    waiting, jobs = [], []
-    with _connect(request) as connection:
-        for job in connection.execute("select id, title from jobs where not archived order by id desc").fetchall():
-            approved = rules.versions(connection, job["id"])
-            jobs.append(job | {"version": approved[0]["number"] if approved else None})
+    from app import waiting  # imported here: it builds on the other route modules
 
-            if not approved:
-                what = "Write and approve the rules"
-            elif rules.has_unapproved_changes(rules.draft(connection, job["id"]), approved):
-                what = "Approve the changed rules"
-            else:
-                continue
-            waiting.append({"job_id": job["id"], "title": job["title"], "what": what})
-    return {"waiting": waiting, "jobs": jobs}
+    jobs, sample_id = [], None
+    with _connect(request) as connection:
+        for job in connection.execute("select id, title, is_sample from jobs where not archived order by id desc").fetchall():
+            approved = rules.versions(connection, job["id"])
+            sample_id = job["id"] if job.pop("is_sample") else sample_id
+            jobs.append(job | {"version": approved[0]["number"] if approved else None})
+        found = waiting.items(connection)
+    return {"waiting": found, "jobs": jobs, "sample_id": sample_id}
 
 
 @router.post("/jobs", status_code=201)
@@ -167,8 +163,10 @@ def get_job(job_id: int, name: Manager, request: Request):
         draft = rules.draft(connection, job_id)
         from app.routes.advert import current  # imported here: advert.py builds on this module
         advert = current(connection, job_id)
-        closed = connection.execute("select closed_at from jobs where id = %s", [job_id]).fetchone()["closed_at"] is not None
+        state = connection.execute("select closed_at, is_sample from jobs where id = %s", [job_id]).fetchone()
+        closed = state["closed_at"] is not None
     return job | {
+        "is_sample": state["is_sample"],
         "advert": advert, "closed": closed,
         "draft": draft,
         "versions": approved,

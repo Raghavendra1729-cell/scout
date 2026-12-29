@@ -53,6 +53,8 @@ export function sendApplication(token, name, contact, file) {
   form.append('file', file)
   return call('POST', `/api/apply/${token}`, form)
 }
+export const openSample = () => call('POST', '/api/sample')
+export const resetSample = () => call('POST', '/api/sample/reset')
 export const getCandidates = (jobId) => call('GET', `/api/jobs/${jobId}/candidates`)
 export const getCandidate = (id) => call('GET', `/api/candidates/${id}`)
 export const decide = (id, choice, reason, seen, keep) =>
