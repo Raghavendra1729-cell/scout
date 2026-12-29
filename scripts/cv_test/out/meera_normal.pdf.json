@@ -1,0 +1,56 @@
+{
+ "id": 1,
+ "job_id": 1,
+ "job_title": "B2B sales executive",
+ "name": "MEERA NAIR",
+ "file_name": "meera_normal.pdf",
+ "status": "done",
+ "error": null,
+ "version": 1,
+ "latest_version": 1,
+ "warnings": [],
+ "hidden_text": "[NAME_1]\n[EMAIL_1] | [PHONE_1]\nAddress: [ADDRESS_1]\nDate of birth: [BIRTH_1] Gender: [GENDER_1]\nPROFILE\nSales professional who enjoys long sales cycles.\nEXPERIENCE\nAccount Executive, Brightpath Software, June 2022 to present\n- Sold payroll software (SaaS) to mid-sized companies.\n- Closed 118% of the annual sales target in 2025.\n- Logged every deal and follow-up in Salesforce.\nSales Associate, Orchid Office Supplies, July 2020 to May 2022\n- Sold office equipment to business customers.\nEDUCATION\nB.Com, 2020.",
+ "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214:together",
+ "results": [
+  {
+   "kind": "must",
+   "rule": "At least 2 years of experience selling to businesses (B2B)",
+   "outcome": "met",
+   "reason": "The CV shows over two years in a dated B2B sales role selling to mid-sized companies.",
+   "quote": "Account Executive, Brightpath Software, June 2022 to present\n- Sold payroll software (SaaS) to mid-sized companies.",
+   "flag": null
+  },
+  {
+   "kind": "must",
+   "rule": "Has met or beaten a sales target, shown with a figure",
+   "outcome": "met",
+   "reason": "The CV states a specific percentage of annual sales target achieved.",
+   "quote": "Closed 118% of the annual sales target in 2025.",
+   "flag": null
+  },
+  {
+   "kind": "must",
+   "rule": "Has used a CRM tool",
+   "outcome": "met",
+   "reason": "The CV states use of Salesforce for deal and follow-up logging.",
+   "quote": "Logged every deal and follow-up in Salesforce.",
+   "flag": null
+  },
+  {
+   "kind": "good",
+   "rule": "Has sold software",
+   "outcome": "met",
+   "reason": "The CV states the applicant sold payroll software.",
+   "quote": "Sold payroll software (SaaS) to mid-sized companies.",
+   "flag": null
+  },
+  {
+   "kind": "good",
+   "rule": "Has coached or managed other salespeople",
+   "outcome": "unclear",
+   "reason": "The CV does not mention coaching or managing other salespeople.",
+   "quote": null,
+   "flag": null
+  }
+ ]
+}

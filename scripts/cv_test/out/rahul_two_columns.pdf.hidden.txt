@@ -1,0 +1,32 @@
+[NAME_1]
+Age: [BIRTH_1]
+[GENDER_1]
+CONTACT
+[EMAIL_1]
+[PHONE_1]
+[ADDRESS_1]
+[ADDRESS_2]
+SKILLS
+Cold calling
+Negotiation
+HubSpot
+EDUCATION
+BBA, 2017
+EXPERIENCE
+Inside Sales Representative,
+Cloudnine Books, March 2023
+to present
+Sold cloud accounting software
+subscriptions to small
+businesses across western
+India. Achieved 96% of the
+annual quota in 2025. [NAME_2]
+updated HubSpot after every
+customer call. Coached four
+new joiners through their
+first quarter on the phones.
+Sales Executive, Metro
+Telecom, June 2020 to
+February 2023
+Sold broadband plans to
+offices and shops.

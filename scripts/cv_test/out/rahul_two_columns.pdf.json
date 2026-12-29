@@ -1,0 +1,56 @@
+{
+ "id": 2,
+ "job_id": 1,
+ "job_title": "B2B sales executive",
+ "name": "RAHUL VERMA",
+ "file_name": "rahul_two_columns.pdf",
+ "status": "done",
+ "error": null,
+ "version": 1,
+ "latest_version": 1,
+ "warnings": [],
+ "hidden_text": "[NAME_1]\nAge: [BIRTH_1]\n[GENDER_1]\nCONTACT\n[EMAIL_1]\n[PHONE_1]\n[ADDRESS_1]\n[ADDRESS_2]\nSKILLS\nCold calling\nNegotiation\nHubSpot\nEDUCATION\nBBA, 2017\nEXPERIENCE\nInside Sales Representative,\nCloudnine Books, March 2023\nto present\nSold cloud accounting software\nsubscriptions to small\nbusinesses across western\nIndia. Achieved 96% of the\nannual quota in 2025. [NAME_2]\nupdated HubSpot after every\ncustomer call. Coached four\nnew joiners through their\nfirst quarter on the phones.\nSales Executive, Metro\nTelecom, June 2020 to\nFebruary 2023\nSold broadband plans to\noffices and shops.",
+ "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214:together",
+ "results": [
+  {
+   "kind": "must",
+   "rule": "At least 2 years of experience selling to businesses (B2B)",
+   "outcome": "met",
+   "reason": "Dated current role shows over two years selling software subscriptions to small businesses.",
+   "quote": "Inside Sales Representative,\nCloudnine Books, March 2023\nto present\nSold cloud accounting software\nsubscriptions to small\nbusinesses across western\nIndia.",
+   "flag": null
+  },
+  {
+   "kind": "must",
+   "rule": "Has met or beaten a sales target, shown with a figure",
+   "outcome": "not met",
+   "reason": "The stated figure is 96% of annual quota, which is below target.",
+   "quote": "Achieved 96% of the\nannual quota in 2025.",
+   "flag": null
+  },
+  {
+   "kind": "must",
+   "rule": "Has used a CRM tool",
+   "outcome": "met",
+   "reason": "States that HubSpot was updated after every customer call.",
+   "quote": "updated HubSpot after every\ncustomer call.",
+   "flag": null
+  },
+  {
+   "kind": "good",
+   "rule": "Has sold software",
+   "outcome": "met",
+   "reason": "Dated role involved selling cloud accounting software subscriptions.",
+   "quote": "Sold cloud accounting software\nsubscriptions to small\nbusinesses across western\nIndia.",
+   "flag": null
+  },
+  {
+   "kind": "good",
+   "rule": "Has coached or managed other salespeople",
+   "outcome": "met",
+   "reason": "States that the applicant coached four new joiners.",
+   "quote": "Coached four\nnew joiners through their\nfirst quarter on the phones.",
+   "flag": null
+  }
+ ]
+}
