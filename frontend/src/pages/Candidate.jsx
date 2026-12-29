@@ -413,7 +413,7 @@ function AskWhy({ candidateId }) {
   return (
     <section id="ask">
       <h2>Ask why</h2>
-      <p className="hint">Answered only from the saved record, with the entries it used. For example: who decided, and why?</p>
+      <p className="hint">Answered only from the saved record, with the entries it used. For example: who decided, and why? Times in answers are UTC.</p>
       <form onSubmit={ask}>
         <label>Your question<input value={question} maxLength={500} onChange={(e) => setQuestion(e.target.value)} /></label>
         <Button className="quiet" busy={busy} working="Reading the record…">Ask</Button>

@@ -43,7 +43,7 @@ def entries(connection, candidate_id, job_id):
         if what == "rules approved":
             what = f"approved rules version {details.get('version')}"
         elif what == "decided":
-            what = f"decided {details.get('choice')}"
+            what = f"decided {details.get('choice')} on rules version {details.get('rules_version')}"
         elif what == "rule refused":
             what = "had wording refused as unfair: " + "; ".join(item["text"] for item in details.get("refused", []))
         elif what == "conflict settled":

@@ -84,6 +84,7 @@ def test_every_entry_says_when_it_happened_and_that_a_quoted_line_is_from_the_cv
     entries = [line for line in shown.splitlines() if re.match(r"\d+\. ", line)]
     assert entries and all(re.match(r"\d+\. \d\d \w{3} \d{4}, \d\d:\d\d UTC: ", line) for line in entries)
     assert "Line quoted from the CV:" in shown
+    assert "Asha decided no on rules version 1" in shown
 
 
 def test_the_history_keeps_the_answer_that_was_given(manager, model):
