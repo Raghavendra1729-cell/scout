@@ -137,8 +137,14 @@ def _follow_up(model, interview, rule, cv, asked):
 
 def mask(person, text):
     """Hides contact details and the candidate's name in an answer before it is sent to the AI."""
-    addresses = [value for marker, value in (person["markers"] or {}).items() if marker.startswith("[ADDRESS")]
-    return hide.hide(text, {"names": [person["name"]] if person["name"] else [], "addresses": addresses})
+    # Everything that was hidden in the CV is hidden here too.
+    known = {"NAME": [person["name"]] if person["name"] else [], "ADDRESS": [], "BIRTH": [], "GENDER": []}
+    for marker, value in (person["markers"] or {}).items():
+        kind = marker[1:].rsplit("_", 1)[0]
+        if kind in known:
+            known[kind].append(value)
+    return hide.hide(text, {"names": known["NAME"], "addresses": known["ADDRESS"],
+                            "birth_or_age": known["BIRTH"], "gender": known["GENDER"]})
 
 
 def pairs(item):
