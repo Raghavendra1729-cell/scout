@@ -7,7 +7,9 @@ from pathlib import Path
 
 import psycopg
 
+import psycopg
 from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
 from app import config, rules, screen, worker
@@ -41,6 +43,17 @@ def create_app(database_url=None, static_dir=None, session_secret=None, model=No
     app.include_router(letters.router)
     app.include_router(advert.router)
     app.include_router(sample.router)
+
+    # Some characters cannot be saved. That is the sender's problem to fix, not a crash.
+    @app.exception_handler(psycopg.DataError)
+    @app.exception_handler(UnicodeEncodeError)
+    def cannot_save(request, error):
+        return JSONResponse({"detail": "Some of that text has characters that cannot be saved."}, status_code=422)
+
+    @app.exception_handler(RequestValidationError)
+    def invalid(request, error):
+        # What was sent is not repeated back: it may hold the very characters that cannot be written.
+        return JSONResponse({"detail": [{"loc": list(e["loc"]), "msg": e["msg"]} for e in error.errors()]}, status_code=422)
 
     @app.exception_handler(ModelError)
     def model_failed(request, error):

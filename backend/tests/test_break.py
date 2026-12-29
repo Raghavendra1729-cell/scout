@@ -46,6 +46,28 @@ def test_wrong_ids_get_a_clear_refusal_not_a_crash(manager, number):
         assert 400 <= response.status_code < 500, f"{method} {path} gave {response.status_code}"
 
 
+# ---- characters that cannot be saved, and very long text
+
+@pytest.mark.parametrize("bad", ["a\u0000b", "a\ud800b"])
+def test_characters_the_database_cannot_hold_are_refused_not_crashed_on(manager, model, bad):
+    seen = checked(manager)
+    candidate_id = seen["id"]
+    import json
+
+    for method, path, body in [
+        ("post", f"/api/candidates/{candidate_id}/decision", {"choice": "no", "reason": bad, "seen": seen["seen"]}),
+        ("post", f"/api/candidates/{candidate_id}/ask", {"question": bad}),
+        ("post", "/api/jobs", {"title": bad, "description": "x"}),
+    ]:
+        response = manager.request(method, path, content=json.dumps(body), headers={"Content-Type": "application/json"})
+        assert response.status_code < 500, f"{path} gave {response.status_code}"
+    decide(manager, candidate_id, "yes", "Good.")
+    for body in [{"salary": bad}, {"terms": bad}]:
+        response = manager.post(f"/api/candidates/{candidate_id}/letter", content=json.dumps(body),
+                                headers={"Content-Type": "application/json"})
+        assert response.status_code < 500
+
+
 def test_very_long_text_is_refused_everywhere(manager, visitor, model):
     seen, link = interviewed(manager, model)
     long = "a" * 200_000
