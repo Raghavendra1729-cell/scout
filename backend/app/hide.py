@@ -32,6 +32,36 @@ TITLE = re.compile(r"\b(?P<value>Mrs|Mr|Ms|Miss)\b(?=\.?[ \t]+[A-Z\[])")
 PRONOUN = re.compile(r"(?i)\b(?:he|she|him|his|her|hers|himself|herself)\b")
 
 
+# Contact lines such as "email | phone | Male | 29 years". A line is cut into pieces at these and at markers.
+SEPARATOR = re.compile(r"(\s*[|;,•·●]\s*|\s+[-–—]\s+|\t)")
+_GENDER = r"(?P<gender>(?i:male|female)|M|F)"
+_AGE = r"(?P<age>(?:1[6-9]|[2-6]\d)\s*(?i:years?|yrs?)(?:\s+(?i:old))?)"
+PERSONAL_PIECE = re.compile(rf"\s*(?:{_GENDER}(?:\s+{_AGE.replace('age>', 'age1>')})?|{_AGE}(?:\s+{_GENDER.replace('gender>', 'gender2>')})?)\s*")
+
+
+def _hide_in_contact_lines(text, marker):
+    """A piece that is only a gender or an age is hidden when its line is clearly about the person."""
+    lines = []
+    for line in text.split("\n"):
+        parts = [part for chunk in MARKER.split(line) for part in SEPARATOR.split(chunk)]
+        found = {i: PERSONAL_PIECE.fullmatch(part) for i, part in enumerate(parts) if not MARKER.fullmatch(part)}
+        found = {i: match for i, match in found.items() if match}
+
+        has_gender = any(m["gender"] or m["gender2"] for m in found.values())
+        # "About the person": the line holds contact details, or both a gender and an age.
+        has_age = any(m["age"] or m["age1"] for m in found.values())
+        if has_gender and (MARKER.search(line) or has_age):
+            for i, match in found.items():
+                part = parts[i]
+                for group, kind in (("age", "BIRTH"), ("age1", "BIRTH"), ("gender", "GENDER"), ("gender2", "GENDER")):
+                    if match[group]:
+                        part = re.sub(rf"(?<!\w){re.escape(match[group])}(?!\w)", marker(kind, match[group]), part, count=1)
+                parts[i] = part
+            line = "".join(parts)
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def _is_phone(found):
     digits = re.sub(r"\D", "", found)
     only_years = all(YEAR.fullmatch(group) for group in re.findall(r"\d+", found))
@@ -103,6 +133,7 @@ def hide(text, found):
     replace(GENDER_ON_ITS_OWN, "GENDER")
     replace(TITLE, "TITLE")
     replace(PRONOUN, "PRONOUN")
+    text = _hide_in_contact_lines(text, marker)
     return text, markers
 
 

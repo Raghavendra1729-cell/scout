@@ -98,3 +98,36 @@ def test_the_rest_of_a_line_is_hidden_when_only_part_of_it_was_found():
 
 def test_a_bracket_typed_in_the_cv_does_not_stop_hiding():
     assert "Lake View" not in hidden("Address: [home] 14 Lake View Road")
+
+
+HEADERS = [
+    "x@example.com | 98111 22233 | {g} | 29 years",
+    "x@example.com, 98111 22233, {g}, 29 yrs",
+    "x@example.com • {g} • Pune",
+    "98111 22233 {g}",
+    "x@example.com | {g}",
+    "{g} | 29 years",
+    "x@example.com - {g} - 29 years old",
+]
+
+
+@pytest.mark.parametrize("line", HEADERS)
+def test_gender_in_a_contact_line_is_hidden_so_both_genders_read_the_same(line):
+    seen = {hidden(line.format(g=gender)) for gender in ("Male", "Female", "M", "F", "male", "FEMALE")}
+
+    [only] = seen
+    assert "[GENDER_1]" in only
+    assert "29" not in only
+
+
+@pytest.mark.parametrize("keep", [
+    "Female ward | City Hospital | 2019 - 2022",
+    "x@example.com | Female ward sister",
+    "Staff nurse, male surgical ward, 12 years",
+    "Wards covered: Male, Female, Paediatric",
+    "Sizes stocked: S | M | L",
+    "Staff Nurse | City Hospital | 12 years",
+    "x@example.com | 12 years in sales",
+])
+def test_work_words_and_experience_in_such_lines_are_kept(keep):
+    assert hidden(keep) == keep.replace("x@example.com", "[EMAIL_1]")
