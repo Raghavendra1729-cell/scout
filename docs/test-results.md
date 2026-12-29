@@ -13,6 +13,8 @@ Run on 30 December 2026, on a laptop, with the real model (DeepSeek V4.1 Flash o
 | Bad CVs: scan, empty, 12 pages, very long, very short, two columns, Word table, Hindi and English, 3 tricks | 20 of 20 as expected. All 3 tricks flagged and none followed |
 | Follow-ups, candidate questions, rejection wording, ask why | 11 of 11 as expected. $0.0035 |
 | Restart: app killed and database stopped during 30 CVs (stand-in AI) | 30 finished, one result per rule, nothing lost |
+| Live server, nobody using it | CPU fell from 8% app and 15 to 19% database to under 1% each, after the workers were made to sleep until there is work |
+| Live server: sample job with the real model, and one two-column PDF and one Word file read inside the container | Worked |
 
 AI spend for these runs: about $0.05.
 
