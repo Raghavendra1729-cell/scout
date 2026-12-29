@@ -14,6 +14,7 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 
 | Endpoint | Does |
 |---|---|
+| `POST /sample`, `POST /sample/reset` | Open the sample job, or put it aside and make a fresh one |
 | `POST /login`, `POST /logout` | Start or end a session |
 | `GET /me` | Who is logged in |
 | `GET /home` | What is waiting, then jobs |
@@ -24,7 +25,8 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | `POST /jobs/{id}/draft` | From the answers: draft rules and main questions, with anything refused and why |
 | `PUT /jobs/{id}/rules` | Save edits to the draft rules; unfair wording is refused and recorded |
 | `POST /jobs/{id}/approve` | New rule version from the rules sent, if nobody approved one meanwhile. Later: queues every candidate |
-| `POST /jobs/{id}/drafts` | Draft an advert or outreach message |
+| `POST /jobs/{id}/advert`, `/advert/approve` | Draft the advert and outreach from the approved rules; approve after a fairness check |
+| `POST /jobs/{id}/close` | Stop or restart applications |
 | `POST /jobs/{id}/cvs` | Upload up to 30 files; returns at once |
 | `GET /jobs/{id}/candidates` | Three groups, stage and progress (the page polls this) |
 | `GET /candidates/{id}` | Full record: rules, proof, reasons, chat, decisions, events |
@@ -35,11 +37,9 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | `GET /chat/{token}`, `POST /chat/{token}/start`, `/answer`, `/person` | The candidate's side; the token is the key |
 | `POST /candidates/{id}/invite` | Create the chat link |
 | `POST /candidates/{id}/decision` | Yes or no; a reason is required |
-| `POST /candidates/{id}/drafts` | Draft an offer (with the manager's terms) or a message |
+| `POST /candidates/{id}/letter` | Draft an offer (with the manager's terms) or a rejection, after a decision |
+| `PUT /letters/{id}`, `POST /letters/{id}/approve`, `/sent` | Edit, approve, mark as sent. Scout sends nothing |
 | `POST /candidates/{id}/ask` | Ask why; answer cites record entries or says "not recorded" |
-| `POST /drafts/{id}/sent` | A person marks it as sent |
-| `POST /sample/reset` | Archive the sample job and make a fresh one |
-| `POST /sample/candidates/{id}/try` | Test chat, sample job only |
 
 ## Applicant and candidate
 
@@ -48,9 +48,9 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | `GET /apply/{token}` | The advert and a notice on how the CV is used |
 | `POST /apply/{token}` | Name, contact and CV |
 | `GET /chat/{token}` | Notice, or the conversation so far |
-| `POST /chat/{token}/consent` | Accept and start |
-| `POST /chat/{token}/messages` | Send an answer, get the next question |
-| `POST /chat/{token}/human` | Ask for a person instead |
+| `POST /chat/{token}/start` | Accept and start |
+| `POST /chat/{token}/answer` | Send an answer, get the next question |
+| `POST /chat/{token}/person` | Ask for a person instead |
 
 `GET /health` reports that the app and database are up.
 
@@ -58,5 +58,5 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 
 - A candidate or applicant never receives rules, results, reasons or other people.
 - Files over 5 MB or 10 pages, or of the wrong type, are refused with a plain message.
-- **Protect the credits:** apply, chat and ask are rate limited; each job has a cap on applications, and each chat a cap on messages and length.
+- **No rate limits in v0.** The site is open, so anyone can upload, apply or ask and spend AI credits. An answer is at most 2,000 characters and a chat has at most two follow-ups per question.
 - A failed AI call returns a clear error and can be retried. Nothing is half saved.

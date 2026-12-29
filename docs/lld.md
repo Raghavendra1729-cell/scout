@@ -12,7 +12,7 @@ backend/
     db.py              Postgres connection and small query helpers
     schema.sql         tables and add-only triggers
     setup.py           run at deploy as the owner: tables and the restricted app user
-    auth.py            typed name in a signed cookie (no password), candidate links, rate limits
+    auth.py            typed name in a signed cookie (no password)
     routes/
       manager.py       login, jobs and rules
       candidates.py    upload, results, retry
