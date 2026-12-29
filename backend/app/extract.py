@@ -26,6 +26,7 @@ MEMORY = 700 * 1024 * 1024
 SECONDS = 30
 READER = "from app import extract; extract.child()"
 AT_ONCE = threading.Semaphore(2)  # two readers and the app fit inside the container's 2 GB
+WAIT = 20  # seconds for a free reader
 
 
 class Refused(Exception):
@@ -74,10 +75,15 @@ def child():
 
 
 def _apart(data, ending):
+    if not AT_ONCE.acquire(timeout=WAIT):
+        # Refused, not unreadable: nothing is saved, so a good CV is never marked as a bad one.
+        raise Refused("Scout is busy reading other files. Please try again in a minute.")
     try:
-        with AT_ONCE:
+        try:
             done = subprocess.run([sys.executable, "-c", READER, ending], input=data, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL, timeout=SECONDS, cwd=Path(__file__).parent.parent)
+        finally:
+            AT_ONCE.release()
     except subprocess.TimeoutExpired:
         raise Unreadable("This file took too long or too much memory to read.")
     if done.returncode != 0:

@@ -9,7 +9,8 @@ from app.ai.client import ModelError
 
 MAX_FOLLOW_UPS = 2
 LABELS = {"telegram", "insta", "instagram", "skype", "whatsapp", "phone", "mobile", "email", "mail", "gmail",
-          "linkedin", "twitter", "signal", "call", "text", "contact", "number", "handle", "and", "the", "or", "at", "on", "me"}
+          "linkedin", "twitter", "signal", "contact", "number", "handle"}
+KEPT_WORDS = {"not", "met", "unclear", "yes", "no", "never", "none", "and", "the", "have", "has", "can", "cannot"}
 CANDIDATE = "Candidate"
 # Used instead of a follow-up that would give the answer away.
 SAFE = ("Can you tell me a bit more about that?", "Is there an example you can give me?")
@@ -197,18 +198,35 @@ def mask(person, text):
     # Everything that was hidden in the CV is hidden here too.
     # including what they typed when applying, which the CV may not say
     contact = person.get("applicant_contact") or ""
-    # The whole of what they typed, and each part of it on its own, except the names of services.
-    pieces = [piece for part in re.split(r"[\s,;/|:=()\[\]<>]+", contact)
-              for piece in {part.strip(".-'\""), part.strip(".-'\"").lstrip("@")}
-              if len(piece) >= 3 and piece.lower() not in LABELS]
-    known = {"NAME": [value for value in (person["name"], person.get("applicant_name")) if value],
-             "ADDRESS": [value for value in [contact, *pieces] if value], "BIRTH": [], "GENDER": []}
+    # What they typed: the whole of it, and any part that looks like an address, handle or number.
+    pieces = _identifiers(contact)
+    typed = person.get("applicant_name")
+    if typed and set(typed.lower().split()) <= KEPT_WORDS:
+        typed = None  # hiding these would change what the record says
+    known = {"NAME": [value for value in (person["name"], typed) if value],
+             "ADDRESS": pieces, "BIRTH": [], "GENDER": []}
     for marker, value in (person["markers"] or {}).items():
         kind = marker[1:].rsplit("_", 1)[0]
         if kind in known:
             known[kind].append(value)
     return hide.hide(text, {"names": known["NAME"], "addresses": known["ADDRESS"],
                             "birth_or_age": known["BIRTH"], "gender": known["GENDER"]})
+
+
+def _identifiers(contact):
+    """Parts of a typed contact that are safe to hide. An ordinary word is left alone, or an applicant could
+    type "not" and remove it from the evidence."""
+    found = []
+    if re.search(r"[@_\d]", contact) and set(contact.lower().split()) - KEPT_WORDS:
+        found.append(contact)
+    after_label = False
+    for part in re.split(r"[\s,;/|:=()\[\]<>]+", contact):
+        part = part.strip(".-'\"")
+        if len(part) >= 3 and part.lower() not in KEPT_WORDS | LABELS:
+            if after_label or re.search(r"[@_\d]|\w\.\w", part):
+                found += [part, part.lstrip("@")]
+        after_label = part.lower() in LABELS
+    return found
 
 
 def hidden_cv(person, result):
