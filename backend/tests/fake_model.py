@@ -29,7 +29,7 @@ class FakeModel:
         self.calls.append((purpose, user))
         if self.fail == "crash" and purpose != "check fairness":
             raise RuntimeError("something unexpected")
-        if self.fail == purpose:
+        if self.fail in (purpose, "all"):
             raise ModelError("The AI service did not answer. Try again.")
 
         if purpose == "job questions":

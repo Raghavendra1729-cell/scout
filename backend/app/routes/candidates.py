@@ -409,6 +409,8 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
 def list_candidates(job_id: int, name: Manager, request: Request):
     listed = []
     with db.connect(request.app.state.database_url) as connection:
+        if connection.execute("select 1 from jobs where id = %s", [job_id]).fetchone() is None:
+            raise HTTPException(404, "No such job")
         for candidate in connection.execute(
                 "select id, coalesce(applicant_name, name) as name, file_name from candidates where job_id = %s order by id", [job_id]).fetchall():
             screening = latest_screening(connection, candidate["id"])
