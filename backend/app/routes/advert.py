@@ -79,6 +79,10 @@ def approve(job_id: int, body: Words, name: Manager, request: Request):
     if refused:
         return refused
     with db.connect(state.database_url) as connection:
+        connection.execute("select 1 from jobs where id = %s for update", [job_id])
+        now = current(connection, job_id)
+        if now and (now["advert"], now["outreach"], now["rules_version"]) == (body.advert, body.outreach, version["number"]):
+            return {}  # already approved, as after a double click
         for kind, text in (("advert", body.advert), ("outreach", body.outreach)):
             connection.execute(
                 """insert into drafts (job_id, kind, text, terms, approved_by, approved_at)
@@ -93,10 +97,13 @@ def approve(job_id: int, body: Words, name: Manager, request: Request):
 def close(job_id: int, body: Closed, name: Manager, request: Request):
     """A closed job takes no applications. Candidates already there can still be handled."""
     with db.connect(request.app.state.database_url) as connection:
-        updated = connection.execute(
-            "update jobs set closed_at = case when %s then now() end where id = %s", [body.closed, job_id])
-        if not updated.rowcount:
+        job = connection.execute("select closed_at from jobs where id = %s for update", [job_id]).fetchone()
+        if job is None:
             raise HTTPException(404, "No such job")
+        if (job["closed_at"] is not None) == body.closed:
+            return {}  # already so
+        connection.execute(
+            "update jobs set closed_at = case when %s then now() end where id = %s", [body.closed, job_id])
         events.write(connection, name, "job closed" if body.closed else "job reopened", job_id=job_id)
     return {}
 

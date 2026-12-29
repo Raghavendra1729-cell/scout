@@ -120,6 +120,19 @@ def test_clicking_draft_approve_and_sent_twice_does_each_once(manager, database)
         assert count(database, "events", f"action = '{action}'") == 1, action
 
 
+def test_clicking_approve_advert_and_close_twice_does_each_once(manager, database):
+    job_id = make_job(manager, RULES)
+    words = {"advert": "We need a sales executive.", "outreach": "Hello, we are hiring."}
+    path = f"/api/jobs/{job_id}/advert/approve"
+
+    together(lambda: manager.post(path, json=words), lambda: manager.post(path, json=words))
+    close = lambda: manager.post(f"/api/jobs/{job_id}/close", json={"closed": True})
+    together(close, close)
+
+    assert count(database, "drafts", "kind = 'advert'") == 1
+    assert count(database, "events", "action = 'job closed'") == 1
+
+
 def test_clicking_approve_rules_invite_and_answer_twice_does_each_once(manager, visitor, model, database):
     job_id = make_job(manager, RULES)
     changed = {"rules": [{"kind": "must", "text": "Has sold software"}], "base_version": 1}
