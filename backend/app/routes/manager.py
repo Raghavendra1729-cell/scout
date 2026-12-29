@@ -147,6 +147,15 @@ def home(name: Manager, request: Request):
 @router.post("/jobs", status_code=201)
 def add_job(body: NewJob, name: Manager, request: Request):
     with _connect(request) as connection:
+        # A double click: the second request waits for the first, then finds its job.
+        connection.execute("select pg_advisory_xact_lock(2, hashtext(%s))", [f"{name}\n{body.title}\n{body.description}"])
+        same = connection.execute(
+            """select j.id from jobs j join events e on e.job_id = j.id and e.action = 'job added'
+               where e.actor = %s and j.title = %s and j.description = %s and j.created_at > now() - interval '10 seconds'
+                 and not exists (select 1 from rule_versions v where v.job_id = j.id)
+               order by j.id desc limit 1""", [name, body.title, body.description]).fetchone()
+        if same:
+            return {"id": same["id"]}
         job_id = connection.execute(
             "insert into jobs (title, description, apply_token) values (%s, %s, %s) returning id",
             [body.title, body.description, secrets.token_urlsafe(24)],

@@ -84,6 +84,16 @@ def test_very_long_text_is_refused_everywhere(manager, visitor, model):
         assert response.status_code == 422
 
 
+# ---- double clicks
+
+def test_clicking_add_job_twice_adds_one_job(manager, database):
+    body = {"title": "Cook", "description": "Cook lunch."}
+
+    together(lambda: manager.post("/api/jobs", json=body), lambda: manager.post("/api/jobs", json=body))
+
+    assert count(database, "jobs") == 1
+
+
 def test_clicking_approve_rules_invite_and_answer_twice_does_each_once(manager, visitor, model, database):
     job_id = make_job(manager, RULES)
     changed = {"rules": [{"kind": "must", "text": "Has sold software"}], "base_version": 1}
