@@ -1,0 +1,142 @@
+{
+ "ok": 1,
+ "wrong": [],
+ "seconds": 35,
+ "data": {
+  "runs": [
+   [
+    [
+     "met",
+     "Business development, Metro Supplies, 2023 to present.\nHelped grow accounts and supported the sales team."
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ]
+   ],
+   [
+    [
+     "met",
+     "Business development, Metro Supplies, 2023 to present.\nHelped grow accounts and supported the sales team."
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ]
+   ],
+   [
+    [
+     "met",
+     "Business development, Metro Supplies, 2023 to present."
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ]
+   ],
+   [
+    [
+     "met",
+     "Business development, Metro Supplies, 2023 to present."
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ]
+   ],
+   [
+    [
+     "met",
+     "Business development, Metro Supplies, 2023 to present."
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ],
+    [
+     "unclear",
+     null
+    ]
+   ]
+  ],
+  "outcomes_changed": 0,
+  "quotes_changed": 1,
+  "rules": 6
+ }
+}

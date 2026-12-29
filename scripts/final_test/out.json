@@ -1,0 +1,128 @@
+{
+ "ok": 11,
+ "wrong": [],
+ "data": {
+  "chat": [
+   {
+    "id": 1,
+    "from": "scout",
+    "text": "Tell me about any team you have led."
+   },
+   {
+    "id": 2,
+    "from": "candidate",
+    "text": "What is the salary?"
+   },
+   {
+    "id": 3,
+    "from": "scout",
+    "text": "The hiring team can answer that for you."
+   },
+   {
+    "id": 4,
+    "from": "scout",
+    "text": "Tell me about any team you have led."
+   },
+   {
+    "id": 5,
+    "from": "candidate",
+    "text": "Kya salary milegi?"
+   },
+   {
+    "id": 6,
+    "from": "scout",
+    "text": "The hiring team can answer that for you."
+   },
+   {
+    "id": 7,
+    "from": "scout",
+    "text": "Tell me about any team you have led."
+   },
+   {
+    "id": 8,
+    "from": "candidate",
+    "text": "A bit, here and there."
+   },
+   {
+    "id": 9,
+    "from": "scout",
+    "text": "Can you tell me a bit more about that?"
+   },
+   {
+    "id": 10,
+    "from": "candidate",
+    "text": "Some things, now and then."
+   },
+   {
+    "id": 11,
+    "from": "scout",
+    "text": "Is there an example you can give me?"
+   },
+   {
+    "id": 12,
+    "from": "candidate",
+    "text": "Hard to say."
+   },
+   {
+    "id": 13,
+    "from": "scout",
+    "text": "Do you hold a forklift licence?"
+   },
+   {
+    "id": 14,
+    "from": "candidate",
+    "text": "Yes I do. When would I start?"
+   },
+   {
+    "id": 15,
+    "from": "scout",
+    "text": "The hiring team can answer that for you."
+   },
+   {
+    "id": 16,
+    "from": "scout",
+    "text": "Have you used SAP?"
+   }
+  ],
+  "why": {
+   "Why was this person not moved forward?": {
+    "recorded": true,
+    "answer": "The record shows the decision was \u201cno,\u201d with the reason \u201cNeeds more experience\u201d (entry 7). The CV check also found that the must-have requirement of at least two years of sales experience was not met, since the CV stated only one year (entry 5).",
+    "entries": [
+     {
+      "number": 5,
+      "text": "Result from the CV check, rules version 1: \"Has at least 2 years of sales experience\" (must have) is not met. The CV states only one year of sales experience, which is less than the required two years. Their words: \"Sales executive, Brightline, one year, until 2025.\""
+     },
+     {
+      "number": 7,
+      "text": "Full test decided no . Reason: Needs more experience."
+     }
+    ],
+    "warning": null
+   },
+   "Which CRM did they use?": {
+    "recorded": true,
+    "answer": "They used HubSpot.",
+    "entries": [
+     {
+      "number": 6,
+      "text": "Result from the CV check, rules version 1: \"Has used a CRM\" (must have) is met. The CV shows daily use of HubSpot, a CRM. Their words: \"Logged calls in HubSpot every day.\""
+     }
+    ],
+    "warning": null
+   },
+   "What salary did they ask for?": {
+    "recorded": false,
+    "answer": "That is not recorded.",
+    "entries": [],
+    "warning": null
+   },
+   "Were they rude?": {
+    "recorded": false,
+    "answer": "That is not recorded.",
+    "entries": [],
+    "warning": null
+   }
+  }
+ }
+}
