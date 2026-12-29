@@ -20,11 +20,13 @@ def draft(model, job, asked, answers):
     answered = list(zip(asked, answers))
     answer = model.ask("draft rules", prompts.DRAFT, prompts.job_text(job["title"], job["description"], answered),
                        prompts.DRAFT_SHAPE, prompts.draft_ok)
-    refused = [{"text": item["text"].strip(), "why": item["why"].strip()} for item in answer["refused"]]
+    refused = [{"text": item["text"].strip().translate(prompts.WRITTEN), "why": item["why"].strip()}
+               for item in answer["refused"]]
 
     rules = []
     for rule in answer["rules"][:MAX_RULES]:
-        text, question = " ".join(rule["text"].split())[:500], " ".join(rule["question"].split())[:500]
+        text, question = (" ".join(value.translate(prompts.WRITTEN).split())[:500]
+                          for value in (rule["text"], rule["question"]))
         unfair = fairness.refused_by_code([text, question])
         if unfair:
             refused += unfair

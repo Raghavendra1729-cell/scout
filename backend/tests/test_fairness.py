@@ -27,3 +27,11 @@ def test_unfair_wording_is_refused_with_a_plain_reason(text):
 ])
 def test_ordinary_job_rules_are_not_refused(text):
     assert fairness.code_check(text) is None
+
+
+def test_look_alike_letters_do_not_get_wording_past_the_check():
+    assert fairness.code_check("m\u0430le preferred")  # the "a" is Cyrillic
+
+
+def test_units_written_with_greek_letters_are_fine():
+    assert fairness.code_check("Can calculate doses in \u00b5g and \u03bcg") is None

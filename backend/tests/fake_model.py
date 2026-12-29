@@ -31,9 +31,13 @@ class FakeModel:
             answer = self.draft
         elif purpose == "check fairness":
             # Refuses any numbered line that contains one of `unfair`.
-            answer = {"refused": [{"number": int(line.partition(".")[0]), "why": "It favours some groups."}
-                                  for line in user.splitlines()
-                                  if line.partition(".")[0].isdigit() and any(word in line for word in self.unfair)]}
+            lines = [line.partition(".") for line in user.splitlines()]
+            verdicts = []
+            for number, _, text in lines:
+                unfair = any(word in text for word in self.unfair)
+                verdicts.append({"number": int(number), "fair": not unfair,
+                                 "why": "It favours some groups." if unfair else ""})
+            answer = {"verdicts": verdicts}
         elif purpose == "find personal details":
             answer = self.personal
         else:

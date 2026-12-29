@@ -203,12 +203,17 @@ def draft_rules(job_id: int, body: Answers, name: Manager, request: Request):
         if rules.versions(connection, job_id):
             raise HTTPException(409, "The rules are already approved. Change them by hand.")
     asked = (job["intake"] or {}).get("questions", [])
+    with _connect(request) as connection:
+        before = rules.draft(connection, job_id)
 
     drafted, refused = intake.draft(state.model, job, asked, body.answers)
 
     fairness.record(state.database_url, "Scout", job_id, refused)
     with _connect(request) as connection:
         _job(connection, job_id, lock=True)
+        # The AI call takes a while: the manager may have written or approved rules meanwhile.
+        if rules.versions(connection, job_id) or rules.draft(connection, job_id) != before:
+            raise HTTPException(409, "The rules were changed while Scout was drafting. Reload the page.")
         saved = {"questions": asked, "answers": body.answers, "refused": refused}
         connection.execute("update jobs set intake = %s where id = %s", [Jsonb(saved), job_id])
         events.write(connection, name, "questions answered", job_id=job_id, details={"answers": body.answers})
