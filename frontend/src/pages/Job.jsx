@@ -31,7 +31,7 @@ function Summary({ candidate, latest }) {
     <>
       <Tally outcomes={outcomes} />
       <span>{`${candidate.met} met, ${candidate.not_met} not met, ${candidate.unclear} unclear`}</span>
-      {candidate.good_total > 0 && <span className="hint">. {candidate.good_met} of {candidate.good_total} good-to-haves</span>}
+      {candidate.good_total > 0 && <span className="hint below">{candidate.good_met} of {candidate.good_total} good-to-haves</span>}
       {candidate.version < latest && <span className="hint">{` (for rules version ${candidate.version}; the rules are now version ${latest})`}</span>}
     </>
   )
@@ -45,11 +45,11 @@ function Person({ candidate, latest }) {
       <div>
         {candidate.decision && <strong>Decided {candidate.decision === 'yes' ? 'Yes' : 'No'}. </strong>}
         <Summary candidate={candidate} latest={latest} />
-        {candidate.said_in_chat > 0 && <span className="hint">. {candidate.said_in_chat} said in chat</span>}
+        {candidate.said_in_chat > 0 && <span className="hint below">{candidate.said_in_chat} said in chat</span>}
       </div>
       {candidate.next && (candidate.next_is_yours
         ? <a className="todo" href={href}>{cap(candidate.next)}</a>
-        : <span className="later">{cap(candidate.next)}</span>)}
+        : <span className="waiting">{cap(candidate.next)}</span>)}
     </li>
   )
 }

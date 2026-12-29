@@ -145,7 +145,7 @@ function Results({ candidate, onSettle }) {
                     <div className="hint">{SOURCES[result.source ?? 'cv']}</div>
                     <Line quote={result.quote} outcome={result.outcome} />
                     {result.differs && (
-                      <p className="hint">
+                      <p className="hint plain-quote">
                         Details differ a little in the chat. {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}
                       </p>
                     )}
@@ -244,6 +244,32 @@ function Decision({ decisions = [], latest, onSave }) {
     setBusy(false)
   }
 
+  const form = (
+    <form onSubmit={save}>
+      {!current && <p>Should this person go ahead?</p>}
+      {Object.entries(CHOICES).map(([value, label]) => (
+        <label className="check" key={value}>
+          <input type="radio" name="choice" checked={choice === value} onChange={() => setChoice(value)} /> {label}
+        </label>
+      ))}
+      <label>
+        Reason
+        <textarea rows="2" maxLength={2000} placeholder="What in the results made you decide this?" value={reason}
+          onChange={(e) => { setReason(e.target.value); setWarning('') }} />
+      </label>
+      <Problem>{error}</Problem>
+      {warning ? (
+        <div className="warning">
+          <p><strong>This reason may be unfair, so it is not saved yet.</strong> {warning}</p>
+          <p>Change the reason above, or keep it. Either way the warning stays in the record.</p>
+          <Button type="button" className="quiet" busy={busy} working="Saving…" onClick={(e) => save(e, true)}>Keep this reason and save</Button>
+        </div>
+      ) : (
+        <Button busy={busy} working="Checking the reason…">Save decision</Button>
+      )}
+    </form>
+  )
+
   return (
     <section id="decision">
       <h2>Your decision</h2>
@@ -260,29 +286,7 @@ function Decision({ decisions = [], latest, onSave }) {
       {earlier.map((d) => (
         <p className="hint" key={d.decided_at + d.reason}>Earlier: {CHOICES[d.choice]} by {d.decided_by} on {when(d.decided_at)}. {d.reason}</p>
       ))}
-      <form onSubmit={save}>
-        <p>{current ? 'Change the decision:' : 'Should this person go ahead?'}</p>
-        {Object.entries(CHOICES).map(([value, label]) => (
-          <label className="check" key={value}>
-            <input type="radio" name="choice" checked={choice === value} onChange={() => setChoice(value)} /> {label}
-          </label>
-        ))}
-        <label>
-          Reason
-          <textarea rows="2" maxLength={2000} placeholder="What in the results made you decide this?" value={reason}
-            onChange={(e) => { setReason(e.target.value); setWarning('') }} />
-        </label>
-        <Problem>{error}</Problem>
-        {warning ? (
-          <div className="warning">
-            <p><strong>This reason may be unfair, so it is not saved yet.</strong> {warning}</p>
-            <p>Change the reason above, or keep it. Either way the warning stays in the record.</p>
-            <Button type="button" className="quiet" busy={busy} working="Saving…" onClick={(e) => save(e, true)}>Keep this reason and save</Button>
-          </div>
-        ) : (
-          <Button busy={busy} working="Checking the reason…">Save decision</Button>
-        )}
-      </form>
+      {current ? <details><summary>Change the decision</summary>{form}</details> : form}
     </section>
   )
 }

@@ -65,7 +65,7 @@ export default function Chat({ token }) {
       <h1>Interview for {chat.job_title}</h1>
 
       {chat.status === 'invited' && (
-        <section>
+        <>
           <p><strong>You are talking to an AI, not a person.</strong></p>
           <p>
             {chat.questions ? `There are ${chat.questions} questions` : 'There are a few questions'}, and sometimes a short follow-up.
@@ -83,7 +83,7 @@ export default function Chat({ token }) {
             <Button type="button" className="wide" busy={busy === 'start'} working="Starting…" onClick={() => act('start', () => api.startChat(token))}>Start</Button>
           </div>
           {person}
-        </section>
+        </>
       )}
 
       {chat.messages.map((message) => (
