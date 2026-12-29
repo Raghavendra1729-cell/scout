@@ -2,6 +2,105 @@ import { useEffect, useState } from 'react'
 import * as api from '../api.js'
 
 const OUTCOMES = { met: 'Met', 'not met': 'Not met', unclear: 'Unclear' }
+const CHOICES = { yes: 'Yes', no: 'No' }
+const when = (value) => new Date(value).toLocaleString()
+const WHAT = {
+  'job added': () => 'added the job',
+  'rules approved': (e) => `approved rules version ${e.version}`,
+  'cv uploaded': (e) => `uploaded ${e.file_name || 'the CV'}`,
+  'cv unreadable': () => 'could not read the CV',
+  'text pasted': () => 'pasted the text of the CV',
+  'cv checked': (e) => `checked the CV against rules version ${e.version ?? '?'}`,
+  'cv check failed': () => 'could not finish the check',
+  'check interrupted': () => 'was cut off while checking',
+  'retry requested': () => 'asked for the check to be tried again',
+  decided: (e) => `decided ${CHOICES[e.choice]}`,
+}
+
+function Decision({ decisions = [], latest, onSave }) {
+  const [choice, setChoice] = useState('')
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [current, ...earlier] = decisions
+
+  async function save(event) {
+    event.preventDefault()
+    if (!choice) return setError('Choose yes or no.')
+    if (!reason.trim()) return setError('Write the reason for your decision.')
+    setBusy(true)
+    setError('')
+    try {
+      await onSave(choice, reason)
+      setChoice('')
+      setReason('')
+    } catch (problem) {
+      setError(problem.message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <section>
+      <h2>Your decision</h2>
+      {current && (
+        <p className="box">
+          <strong>Decided {CHOICES[current.choice]} by {current.decided_by}</strong> on {when(current.decided_at)}.
+          <br />{current.reason}
+        </p>
+      )}
+      {current && latest > current.version && (
+        <p className="warning">The rules changed after this decision. It was made on version {current.version}.</p>
+      )}
+      {earlier.map((d) => (
+        <p className="hint" key={d.decided_at + d.reason}>Earlier: {CHOICES[d.choice]} by {d.decided_by} on {when(d.decided_at)}. {d.reason}</p>
+      ))}
+      <form onSubmit={save}>
+        <p>{current ? 'Change the decision:' : 'Should this person go ahead?'}</p>
+        {Object.entries(CHOICES).map(([value, label]) => (
+          <label className="check" key={value}>
+            <input type="radio" name="choice" checked={choice === value} onChange={() => setChoice(value)} /> {label}
+          </label>
+        ))}
+        <label>
+          Reason
+          <textarea rows="2" maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button disabled={busy}>Save decision</button>
+      </form>
+    </section>
+  )
+}
+
+function History({ entries = [] }) {
+  if (!entries.length) return null
+  return (
+    <section>
+      <h2>History</h2>
+      <ol aria-label="History">
+        {entries.map((entry, index) => (
+          <li key={index}>
+            <span className="hint">{when(entry.at)}</span> {entry.actor} {(WHAT[entry.action] ?? (() => entry.action))(entry)}
+            {entry.why && <div>{entry.why}</div>}
+            {entry.results && (
+              <details>
+                <summary>What that check found</summary>
+                <ul>
+                  {entry.results.map((r) => (
+                    <li key={r.rule}>
+                      {r.rule}: <strong>{OUTCOMES[r.outcome]}</strong>. {r.reason} {r.quote && <q>{r.quote}</q>} {r.flag && <span className="flag">⚠ {r.flag}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
 
 export default function Candidate({ id }) {
   const [candidate, setCandidate] = useState(null)
@@ -119,6 +218,14 @@ export default function Candidate({ id }) {
           </p>
         </>
       )}
+
+      <Decision decisions={candidate.decisions} latest={latest}
+        onSave={async (choice, reason) => {
+          await api.decide(id, choice, reason)
+          await load()
+        }} />
+
+      <History entries={candidate.history} />
 
       {candidate.hidden_text && (
         <details>

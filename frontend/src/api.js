@@ -44,6 +44,7 @@ export const approveRules = (id, rules, baseVersion) =>
   call('POST', `/api/jobs/${id}/approve`, { rules, base_version: baseVersion })
 export const getCandidates = (jobId) => call('GET', `/api/jobs/${jobId}/candidates`)
 export const getCandidate = (id) => call('GET', `/api/candidates/${id}`)
+export const decide = (id, choice, reason) => call('POST', `/api/candidates/${id}/decision`, { choice, reason })
 export const retryCheck = (id) => call('POST', `/api/candidates/${id}/check`)
 export const pasteText = (id, text) => call('PUT', `/api/candidates/${id}/text`, { text })
 export function uploadCvs(jobId, files) {

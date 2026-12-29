@@ -93,3 +93,50 @@ test('text can be pasted for a CV that could not be read', async () => {
   candidate = done
   expect(await screen.findByRole('table', {}, { timeout: 4000 })).toBeTruthy()
 })
+
+const decision = { choice: 'no', reason: 'No software sales.', decided_by: 'Asha', decided_at: '2026-12-30T10:00:00Z', version: 1 }
+
+test('the manager decides, but not without a reason', async () => {
+  let candidate = { ...done, decisions: [], history: [] }
+  const calls = fakeServer({
+    'GET /api/candidates/9': () => [200, candidate],
+    'POST /api/candidates/9/decision': () => {
+      candidate = { ...done, decisions: [decision], history: [] }
+      return [201, {}]
+    },
+  })
+  render(<Candidate id={9} />)
+
+  fireEvent.click(await screen.findByLabelText('No'))
+  fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+  expect(await screen.findByText('Write the reason for your decision.')).toBeTruthy()
+  expect(calls.some((c) => c.key.startsWith('POST'))).toBe(false)
+
+  fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'No software sales.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+
+  expect(await screen.findByText(/Decided No by Asha/)).toBeTruthy()
+  expect(calls.find((c) => c.key === 'POST /api/candidates/9/decision').body).toEqual({ choice: 'no', reason: 'No software sales.' })
+})
+
+test('an old decision stays visible and the history is in order', async () => {
+  const history = [
+    { actor: 'Asha', action: 'rules approved', why: null, at: '2026-12-30T09:00:00Z', version: 1 },
+    { actor: 'Scout', action: 'cv checked', why: null, at: '2026-12-30T09:05:00Z', version: 1, results: [done.results[0]] },
+    { actor: 'Asha', action: 'decided', why: 'No software sales.', at: '2026-12-30T10:00:00Z', version: 1, choice: 'no' },
+  ]
+  fakeServer({ 'GET /api/candidates/9': [200, {
+    ...done, latest_version: 2, history,
+    decisions: [{ ...decision, choice: 'yes', reason: 'Spoke to the referee.' }, decision],
+  }] })
+  render(<Candidate id={9} />)
+
+  expect(await screen.findByText(/Decided Yes by Asha/)).toBeTruthy()
+  expect(screen.getByText(/The rules changed after this decision/)).toBeTruthy()
+  expect(screen.getByText(/Earlier: No by Asha/)).toBeTruthy()
+  const entries = [...screen.getByRole('list', { name: 'History' }).children].map((li) => li.textContent)
+  expect(entries[0]).toContain('Asha approved rules version 1')
+  expect(entries[1]).toContain('Scout checked the CV against rules version 1')
+  expect(entries[1]).toContain('Above target.')
+  expect(entries[2]).toContain('Asha decided No')
+})

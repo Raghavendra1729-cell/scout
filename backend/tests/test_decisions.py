@@ -1,0 +1,78 @@
+"""The manager's decision, and the whole story of one candidate in order of time."""
+
+from test_batch import listing
+from test_screening import RULES, TARGET, checked, detail, make_job, rows, work
+
+
+def decide(manager, candidate_id, choice="yes", reason="Strong sales record."):
+    return manager.post(f"/api/candidates/{candidate_id}/decision", json={"choice": choice, "reason": reason})
+
+
+def test_the_manager_decides_with_a_reason(manager, database):
+    seen = checked(manager)
+
+    assert decide(manager, seen["id"]).status_code == 201
+
+    [decision] = detail(manager, seen["id"])["decisions"]
+    assert (decision["choice"], decision["reason"], decision["decided_by"], decision["version"]) == (
+        "yes", "Strong sales record.", "Asha", 1)
+    assert listing(manager, seen["job_id"])["candidates"][0]["decision"] == "yes"
+
+
+def test_no_reason_no_decision(manager, database):
+    seen = checked(manager)
+
+    for reason in ["", "   ", "\n"]:
+        assert decide(manager, seen["id"], reason=reason).status_code == 422
+    assert manager.post(f"/api/candidates/{seen['id']}/decision", json={"choice": "yes"}).status_code == 422
+    assert decide(manager, seen["id"], choice="maybe").status_code == 422
+    assert rows(database, "select * from decisions") == []
+
+
+def test_a_changed_decision_keeps_the_old_one(manager, database):
+    seen = checked(manager)
+    decide(manager, seen["id"], "no", "No software sales.")
+
+    decide(manager, seen["id"], "yes", "Spoke to their referee.")
+
+    assert [d["choice"] for d in detail(manager, seen["id"])["decisions"]] == ["yes", "no"]
+    assert len(rows(database, "select * from decisions")) == 2
+    assert listing(manager, seen["job_id"])["candidates"][0]["decision"] == "yes"
+
+
+def test_the_history_tells_the_whole_story_in_order(manager, model):
+    model.answers = {"R1": ("met", TARGET)}
+    job_id = make_job(manager)
+    seen = checked(manager, job_id)
+    decide(manager, seen["id"], "no", "Position filled.")
+    manager.post(f"/api/jobs/{job_id}/approve", json={"rules": RULES[:2], "base_version": 1})
+    work(manager)
+
+    after = detail(manager, seen["id"])
+
+    history = after["history"]
+    assert [entry["action"] for entry in history] == [
+        "job added", "rules approved", "cv uploaded", "cv checked", "decided", "rules approved", "cv checked"]
+    assert [entry["at"] for entry in history] == sorted(entry["at"] for entry in history)
+    assert (history[4]["actor"], history[4]["why"], history[4]["choice"]) == ("Asha", "Position filled.", "no")
+    # each check keeps its own results, proof and reasons
+    first, second = history[3], history[6]
+    assert (first["version"], len(first["results"]), first["results"][0]["quote"]) == (1, 3, TARGET)
+    assert (second["version"], len(second["results"])) == (2, 2)
+    # the decision stays, and says it was made on older rules
+    assert after["decisions"][0]["version"] == 1 and after["latest_version"] == 2
+
+
+def test_a_decision_can_be_made_on_a_cv_that_could_not_be_read(manager):
+    from files import pdf
+
+    job_id = make_job(manager)
+    [added] = manager.post(f"/api/jobs/{job_id}/cvs", files=[("files", ("scan.pdf", pdf([])))]).json()["added"]
+
+    assert decide(manager, added["id"], "no", "Withdrew by phone.").status_code == 201
+
+
+def test_deciding_needs_a_name_and_a_real_candidate(visitor, manager):
+    assert decide(manager, 999).status_code == 404
+    visitor.cookies.clear()
+    assert decide(visitor, 1).status_code == 401

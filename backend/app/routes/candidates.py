@@ -1,9 +1,10 @@
 """Uploading CVs and seeing what was found. All need the manager's name."""
 
 import uuid
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Request, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 from psycopg.types.json import Jsonb
 
 from app import db, events, extract, results as grouping
@@ -66,6 +67,62 @@ def _add(state, job_id, actor, file):
             events.write(connection, "Scout", "cv unreadable", job_id=job_id, candidate_id=candidate_id,
                          why=unreadable)
     return {"id": candidate_id, "file_name": file_name}
+
+
+def _reason(value):
+    value = value.strip()
+    if not value:
+        raise ValueError("A reason is required.")
+    return value
+
+
+class Decision(BaseModel):
+    choice: Literal["yes", "no"]
+    reason: Annotated[str, Field(max_length=2000), AfterValidator(_reason)]
+
+
+@router.post("/candidates/{candidate_id}/decision", status_code=201)
+def decide(candidate_id: int, body: Decision, name: Manager, request: Request):
+    """Only a person decides. A new decision is added; earlier ones stay."""
+    with db.connect(request.app.state.database_url) as connection:
+        screening = _latest_screening(connection, candidate_id)
+        if screening is None:
+            raise HTTPException(404, "No such candidate")
+        job_id = connection.execute("select job_id from candidates where id = %s", [candidate_id]).fetchone()["job_id"]
+        connection.execute(
+            """insert into decisions (candidate_id, rule_version_id, choice, reason, decided_by)
+               values (%s, %s, %s, %s, %s)""",
+            [candidate_id, screening["rule_version_id"], body.choice, body.reason, name])
+        events.write(connection, name, "decided", job_id=job_id, candidate_id=candidate_id, why=body.reason,
+                     details={"choice": body.choice, "rules_version": screening["version"],
+                              "screening_id": screening["id"], "check_status": screening["status"]})
+    return {}
+
+
+def _history(connection, job_id, candidate_id):
+    """Everything about one candidate, oldest first, with each check's own results."""
+    entries = connection.execute(
+        """select actor, action, why, details, created_at as at from events
+           where candidate_id = %s
+              or (job_id = %s and candidate_id is null and action in ('job added', 'rules approved'))
+           order by id""", [candidate_id, job_id]).fetchall()
+    checks = connection.execute(
+        """select s.id, v.number as version from screenings s join rule_versions v on v.id = s.rule_version_id
+           where s.candidate_id = %s and s.status = 'done' order by s.id""", [candidate_id]).fetchall()
+    versions = {check["id"]: check["version"] for check in checks}
+
+    history = []
+    for entry in entries:
+        details = entry.pop("details") or {}
+        entry.update(version=details.get("version") or details.get("rules_version"), choice=details.get("choice"),
+                     file_name=details.get("file_name"), results=None)
+        if entry["action"] == "cv checked":
+            # Records made before the id was saved: a candidate had only one check then.
+            screening_id = details.get("screening_id") or (checks[0]["id"] if len(checks) == 1 else None)
+            if screening_id in versions:
+                entry.update(version=versions[screening_id], results=_results(connection, {"id": screening_id}))
+        history.append(entry)
+    return history
 
 
 @router.post("/jobs/{job_id}/cvs", status_code=201)
@@ -149,11 +206,17 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
             """select r.kind, r.text as rule, r.main_question as question from rules r
                join screenings s on s.rule_version_id = r.rule_version_id
                where s.id = %s and r.ask_only order by r.id""", [screening["id"]]).fetchall()
+        decisions = connection.execute(
+            """select d.choice, d.reason, d.decided_by, d.created_at as decided_at, v.number as version
+               from decisions d join rule_versions v on v.id = d.rule_version_id
+               where d.candidate_id = %s order by d.id desc""", [candidate_id]).fetchall()
+        history = _history(connection, candidate["job_id"], candidate_id)
 
     return candidate | {
         "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
         "hidden_text": screening["hidden_text"], "model": screening["model"], "results": results, "to_ask": to_ask,
+        "decisions": decisions, "history": history,
     }
 
 
@@ -167,7 +230,11 @@ def list_candidates(job_id: int, name: Manager, request: Request):
             found = _results(connection, screening)
             outcomes = [result["outcome"] for result in found]
             grouped = grouping.group(found) if screening["status"] == "done" else {"group": None, "good_met": 0, "good_total": 0}
+            decision = connection.execute(
+                "select choice from decisions where candidate_id = %s order by id desc limit 1",
+                [candidate["id"]]).fetchone()
             listed.append(candidate | grouped | {
+                "decision": decision["choice"] if decision else None,
                 "status": screening["status"], "version": screening["version"], "met": outcomes.count("met"),
                 "not_met": outcomes.count("not met"), "unclear": outcomes.count("unclear"),
             })

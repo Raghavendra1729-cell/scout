@@ -114,6 +114,7 @@ function Candidates({ jobId, latest }) {
               {members.map((candidate) => (
                 <li key={candidate.id}>
                   <a href={`/candidates/${candidate.id}`}>{candidate.name || candidate.file_name}</a>{' '}
+                  {candidate.decision && <strong>Decided {candidate.decision === 'yes' ? 'Yes' : 'No'} </strong>}
                   <span className="hint"><Summary candidate={candidate} latest={latest} /></span>
                 </li>
               ))}

@@ -202,7 +202,7 @@ def test_the_job_lists_its_candidates(manager, model):
 
     assert candidate == {"id": seen["id"], "name": "Meera Nair", "file_name": "meera.pdf", "status": "done",
                          "version": 1, "met": 1, "not_met": 0, "unclear": 2,
-                         "group": "check", "good_met": 0, "good_total": 1}
+                         "group": "check", "good_met": 0, "good_total": 1, "decision": None}
 
 
 def test_the_file_is_kept_under_a_safe_name(manager, tmp_path):

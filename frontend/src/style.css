@@ -32,3 +32,5 @@ td:last-child { width: 34%; }
 .rule .check { flex-basis: 100%; margin: 0 0 0.75rem; font-size: 0.9rem; }
 .rule .check input { display: inline; width: auto; }
 progress { width: 100%; }
+label.check { display: inline-block; margin-right: 1rem; }
+label.check input { display: inline; width: auto; }
