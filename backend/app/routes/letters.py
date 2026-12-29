@@ -45,7 +45,7 @@ def draft(candidate_id: int, body: Terms, name: Manager, request: Request):
             """select c.job_id, c.name, c.applicant_name, j.title from candidates c join jobs j on j.id = c.job_id
                where c.id = %s for update of c""", [candidate_id]).fetchone()
         if candidate is None:
-            raise HTTPException(404, "No such candidate")
+            raise HTTPException(404, "This candidate does not exist. Go back to the home page.")
         choice = _choice(connection, candidate_id)
         if choice is None:
             raise HTTPException(409, "Decide yes or no before drafting a letter.")
@@ -71,12 +71,12 @@ def _open_letter(connection, letter_id):
     letter = connection.execute(
         "select * from drafts where id = %s and kind in ('offer', 'rejection') for update", [letter_id]).fetchone()
     if letter is None:
-        raise HTTPException(404, "No such letter")
+        raise HTTPException(404, "This letter no longer exists. Reload the page.")
     current = latest(connection, letter["candidate_id"])
     if current["id"] != letter_id or current["out_of_date"]:
         raise HTTPException(409, "The decision or the draft has changed. Draft the letter again.")
     if letter["sent_by"]:
-        raise HTTPException(409, "This letter is marked as sent and cannot be changed.")
+        raise HTTPException(409, "This letter is marked as sent and cannot be changed. Draft a new one if something must change.")
     return letter
 
 

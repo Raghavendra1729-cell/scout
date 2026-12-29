@@ -89,3 +89,13 @@ def test_a_decision_on_results_that_have_since_changed_is_refused(manager, datab
 
     assert response.status_code == 409 and "Reload" in response.json()["detail"]
     assert rows(database, "select * from decisions") == []
+
+
+def test_the_record_gives_the_short_result_the_next_step_and_the_cv_as_read(manager, model):
+    model.answers = {"R1": ("met", TARGET), "R2": ("met", "logged every deal in Salesforce.")}
+
+    seen = checked(manager)
+
+    assert (seen["group"], seen["good_met"], seen["good_total"]) == ("met", 0, 1)
+    assert (seen["next"], seen["next_is_yours"]) == ("ready for your decision", True)
+    assert "meera.nair@example.com" in seen["cv_text"] and "[EMAIL_1]" in seen["hidden_text"]

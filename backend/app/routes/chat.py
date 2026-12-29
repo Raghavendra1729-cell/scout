@@ -27,7 +27,7 @@ class Answer(BaseModel):
 
 def _find(connection, token):
     found = connection.execute(
-        """select i.id, i.status, j.title from candidates c
+        """select i.id, i.status, cardinality(i.rule_ids) as questions, j.title from candidates c
            join interviews i on i.candidate_id = c.id join jobs j on j.id = c.job_id
            where c.invite_token = %s order by i.id desc limit 1""", [token]).fetchone()
     if found is None:
@@ -41,7 +41,7 @@ def _state(request, token):
         said = chat.messages(connection, interview["id"])
     # Whether Scout has assessed the answers is not the candidate's business.
     status = "finished" if interview["status"] == "assessed" else interview["status"]
-    return {"job_title": interview["title"], "status": status,
+    return {"job_title": interview["title"], "status": status, "questions": interview["questions"],
             "messages": [{"id": m["id"], "from": m["sender"], "text": m["text"]} for m in said]}
 
 

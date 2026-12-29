@@ -96,7 +96,7 @@ def _job(connection, job_id, lock=False):
         "select id, title, description, intake from jobs where id = %s" + (" for update" if lock else ""), [job_id]
     ).fetchone()
     if row is None:
-        raise HTTPException(404, "No such job")
+        raise HTTPException(404, "This job does not exist. Go back to the home page.")
     return row
 
 
@@ -188,8 +188,10 @@ def read_job_file(file: UploadFile, name: Manager):
     """The text of an uploaded job description, for the manager to look over before saving. The file is not kept."""
     try:
         return {"text": extract.read(file.file.read(extract.MAX_BYTES + 1), file.filename or "").text}
-    except (extract.Refused, extract.Unreadable) as error:
+    except extract.Refused as error:
         raise HTTPException(422, str(error))
+    except extract.Unreadable as error:
+        raise HTTPException(422, f"{error} Type or paste the description into the box instead.")
 
 
 @router.post("/jobs/{job_id}/questions")
@@ -213,7 +215,7 @@ def draft_rules(job_id: int, body: Answers, name: Manager, request: Request):
     with _connect(request) as connection:
         job = _job(connection, job_id)
         if rules.versions(connection, job_id):
-            raise HTTPException(409, "The rules are already approved. Change them by hand.")
+            raise HTTPException(409, "The rules are already approved. Reload the page, then press Change rules.")
     asked = (job["intake"] or {}).get("questions", [])
     with _connect(request) as connection:
         before = rules.draft(connection, job_id)

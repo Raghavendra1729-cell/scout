@@ -32,7 +32,7 @@ class Model:
     def ask(self, purpose, system, user, schema, check):
         """Returns the reply as a dict that passes `check`, or raises ModelError. Every attempt is recorded."""
         if not (self.base_url and self.name and self.key):
-            raise ModelError("The AI is not set up: LLM_BASE_URL, LLM_MODEL or LLM_API_KEY is empty on the server.")
+            raise ModelError("The AI is not set up: LLM_BASE_URL, LLM_MODEL or LLM_API_KEY is empty on the server. Ask whoever runs Scout.")
 
         body = {
             "model": self.name,

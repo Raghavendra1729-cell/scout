@@ -47,15 +47,15 @@ def kind(file_name):
     name = (file_name or "").lower()
     found = next((ending for ending in TYPES if name.endswith(ending)), None)
     if not found:
-        raise Refused("Only PDF, Word (.docx) and text files can be read.")
+        raise Refused("Only PDF, Word (.docx) and text files can be read. Save it as one of these and try again.")
     return found
 
 
 def check_size(data):
     if not data:
-        raise Refused("The file is empty.")
+        raise Refused("The file is empty. Choose another file.")
     if len(data) > MAX_BYTES:
-        raise Refused("The file is larger than 5 MB.")
+        raise Refused("The file is larger than 5 MB. Save a smaller copy, for example without pictures.")
 
 
 def child():
@@ -107,7 +107,7 @@ def read(data, file_name):
     # NFKC turns joined letters such as "ﬁ" back into "fi", so quotes can match.
     text = unicodedata.normalize("NFKC", text.replace("\x00", "")).strip()
     if len(text) > MAX_CHARS:
-        raise Refused("The CV is too long to check.")
+        raise Refused("The CV is too long to check. Upload a shorter version.")
 
     visible = "".join(text.split())
     letters = sum(char.isalpha() for char in visible)
@@ -123,13 +123,13 @@ def _plain(data):
 def _pdf(data):
     with pdfplumber.open(io.BytesIO(data)) as document:
         if len(document.pages) > MAX_PAGES:
-            raise Refused("The CV has more than 10 pages.")
+            raise Refused("The CV has more than 10 pages. Upload a shorter version.")
         pages, length = [], 0
         for page in document.pages:
             pages.append(_page(page))
             length += len(pages[-1])
             if length > MAX_CHARS:  # stop now rather than after reading everything
-                raise Refused("The CV is too long to check.")
+                raise Refused("The CV is too long to check. Upload a shorter version.")
 
     empty = [str(number) for number, text in enumerate(pages, 1) if not text.strip()]
     warning = None
@@ -184,7 +184,7 @@ def _columns(page):
 def _word(data):
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         if sum(item.file_size for item in archive.infolist()) > 50 * 1024 * 1024:
-            raise Refused("The Word file is too large when opened.")
+            raise Refused("The Word file is too large when opened. Save it without pictures and try again.")
 
     document = Document(io.BytesIO(data))
     parts = [section.header._element for section in document.sections if not section.header.is_linked_to_previous]
@@ -198,5 +198,5 @@ def _word(data):
                 lines.append(line)
                 length += len(line)
                 if length > MAX_CHARS:  # stop now rather than after reading everything
-                    raise Refused("The CV is too long to check.")
+                    raise Refused("The CV is too long to check. Upload a shorter version.")
     return "\n".join(lines), None

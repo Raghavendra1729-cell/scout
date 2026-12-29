@@ -116,7 +116,7 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
             "select job_id, name, markers, applicant_name, applicant_contact from candidates where id = %s",
             [candidate_id]).fetchone()
         if found is None:
-            raise HTTPException(404, "No such candidate")
+            raise HTTPException(404, "This candidate does not exist. Go back to the home page.")
         warned = connection.execute(
             "select why from events where candidate_id = %s and action = 'reason warned' and details->>'reason' = %s"
             " order by id desc limit 1", [candidate_id, body.reason]).fetchone()
@@ -143,7 +143,7 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
             "select j.id from jobs j join candidates c on c.job_id = j.id where c.id = %s for update of j",
             [candidate_id]).fetchone()
         if job is None:
-            raise HTTPException(404, "No such candidate")
+            raise HTTPException(404, "This candidate does not exist. Go back to the home page.")
         job_id, screening = job["id"], latest_screening(connection, candidate_id)
         repeated = connection.execute(
             """select 1 from (select choice, reason, decided_by, created_at from decisions
@@ -215,7 +215,7 @@ def _locked(connection, candidate_id):
         """select c.id, c.job_id, c.invite_token from candidates c join jobs j on j.id = c.job_id
            where c.id = %s for update of j""", [candidate_id]).fetchone()
     if found is None:
-        raise HTTPException(404, "No such candidate")
+        raise HTTPException(404, "This candidate does not exist. Go back to the home page.")
     return found
 
 
@@ -226,7 +226,7 @@ def invite(candidate_id: int, name: Manager, request: Request):
         candidate = _locked(connection, candidate_id)
         screening = latest_screening(connection, candidate_id)
         if screening["status"] != "done":
-            raise HTTPException(409, "The CV has to be checked before inviting.")
+            raise HTTPException(409, "Wait until the CV has been checked, then invite.")
         latest = connection.execute(
             "select status from interviews where candidate_id = %s order by id desc limit 1", [candidate_id]).fetchone()
         if latest and latest["status"] in ("invited", "started"):
@@ -261,7 +261,7 @@ def assess(candidate_id: int, name: Manager, request: Request):
         latest = connection.execute(
             "select id from interviews where candidate_id = %s order by id desc limit 1", [candidate_id]).fetchone()
     if latest is None or not chat.assess(state.database_url, latest["id"], state.model):
-        raise HTTPException(409, "There are no answers waiting to be assessed.")
+        raise HTTPException(409, "There are no answers waiting to be assessed. Reload the page.")
     return {}
 
 
@@ -283,7 +283,7 @@ def resolve(candidate_id: int, body: Resolution, name: Manager, request: Request
         results, _ = grouping.current(connection, candidate_id, screening)
         entry = next((r for r in results if r["rule_id"] == body.rule_id), None)
         if entry is None or not entry["conflict"]:
-            raise HTTPException(409, "There is no conflict to settle for that rule.")
+            raise HTTPException(409, "There is no conflict to settle for that rule. Reload the page.")
         connection.execute(
             """insert into results (candidate_id, rule_id, outcome, reason, source, screening_id, set_by)
                values (%s, %s, %s, %s, 'manager', %s, %s)""",
@@ -305,7 +305,7 @@ def ask_why(candidate_id: int, body: Question, name: Manager, request: Request):
             "select job_id, name, markers, applicant_name, applicant_contact from candidates where id = %s",
             [candidate_id]).fetchone()
         if person is None:
-            raise HTTPException(404, "No such candidate")
+            raise HTTPException(404, "This candidate does not exist. Go back to the home page.")
         record = why.entries(connection, candidate_id, person["job_id"])
         flagged = why.warning(connection, candidate_id)
 
@@ -325,7 +325,7 @@ def upload_cvs(job_id: int, files: list[UploadFile], name: Manager, request: Req
         raise HTTPException(422, f"Upload at most {MAX_AT_ONCE} CVs at a time.")
     with db.connect(state.database_url) as connection:
         if connection.execute("select 1 from jobs where id = %s", [job_id]).fetchone() is None:
-            raise HTTPException(404, "No such job")
+            raise HTTPException(404, "This job does not exist. Go back to the home page.")
         if connection.execute("select 1 from rule_versions where job_id = %s", [job_id]).fetchone() is None:
             raise HTTPException(409, "Approve the rules before adding CVs.")
 
@@ -353,12 +353,12 @@ def paste_text(candidate_id: int, body: PastedText, name: Manager, request: Requ
     with db.connect(state.database_url) as connection:
         screening = latest_screening(connection, candidate_id)
         if screening is None:
-            raise HTTPException(404, "No such candidate")
+            raise HTTPException(404, "This candidate does not exist. Go back to the home page.")
         updated = connection.execute(
             "update screenings set status = 'waiting', error = null where id = %s and status = 'needs text'",
             [screening["id"]])
         if not updated.rowcount:
-            raise HTTPException(409, "Text can only be pasted for a CV that could not be read.")
+            raise HTTPException(409, "Text can only be pasted for a CV that could not be read. Reload the page.")
         job_id = connection.execute(
             """update candidates set text = %s, text_source = 'pasted', pasted_by = %s, read_warning = null
                where id = %s returning job_id""", [text, name, candidate_id]).fetchone()["job_id"]
@@ -373,12 +373,12 @@ def retry(candidate_id: int, name: Manager, request: Request):
     with db.connect(request.app.state.database_url) as connection:
         screening = latest_screening(connection, candidate_id)
         if screening is None:
-            raise HTTPException(404, "No such candidate")
+            raise HTTPException(404, "This candidate does not exist. Go back to the home page.")
         updated = connection.execute(
             "update screenings set status = 'waiting', tries = 0, error = null where id = %s and status = 'failed'",
             [screening["id"]])
         if not updated.rowcount:
-            raise HTTPException(409, "Only a failed check can be retried.")
+            raise HTTPException(409, "Only a failed check can be retried. Reload the page.")
         job_id = connection.execute("select job_id from candidates where id = %s", [candidate_id]).fetchone()["job_id"]
         events.write(connection, name, "retry requested", job_id=job_id, candidate_id=candidate_id)
     request.app.state.wake.set()
@@ -387,13 +387,15 @@ def retry(candidate_id: int, name: Manager, request: Request):
 
 @router.get("/candidates/{candidate_id}")
 def get_candidate(candidate_id: int, name: Manager, request: Request):
+    from app import waiting  # imported here: it builds on this module
+
     with db.connect(request.app.state.database_url) as connection:
         candidate = connection.execute(
             """select c.id, c.job_id, j.title as job_title, j.is_sample, coalesce(c.applicant_name, c.name) as name,
-                      c.applicant_contact as applied_contact, c.file_name, c.pasted_by
+                      c.applicant_contact as applied_contact, c.file_name, c.pasted_by, c.text as cv_text
                from candidates c join jobs j on j.id = c.job_id where c.id = %s""", [candidate_id]).fetchone()
         if candidate is None:
-            raise HTTPException(404, "No such candidate")
+            raise HTTPException(404, "This candidate does not exist. Go back to the home page.")
         screening = latest_screening(connection, candidate_id)
         latest = connection.execute(
             "select max(number) as number from rule_versions where job_id = %s", [candidate["job_id"]]).fetchone()
@@ -406,8 +408,11 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
                where d.candidate_id = %s order by d.id desc""", [candidate_id]).fetchall()
         history = _history(connection, candidate["job_id"], candidate_id)
         seen = _seen(connection, candidate_id, screening)
+        next_step, yours = waiting.next_step(connection, candidate_id)
 
-    return candidate | {
+    grouped = grouping.group(results) if screening["status"] == "done" else {"group": None, "good_met": 0, "good_total": 0}
+    return candidate | grouped | {
+        "next": next_step, "next_is_yours": yours,
         "seen": seen, "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
         "hidden_text": screening["hidden_text"], "model": screening["model"], "results": results, "to_ask": to_ask,
@@ -422,7 +427,7 @@ def list_candidates(job_id: int, name: Manager, request: Request):
     listed = []
     with db.connect(request.app.state.database_url) as connection:
         if connection.execute("select 1 from jobs where id = %s", [job_id]).fetchone() is None:
-            raise HTTPException(404, "No such job")
+            raise HTTPException(404, "This job does not exist. Go back to the home page.")
         for candidate in connection.execute(
                 "select id, coalesce(applicant_name, name) as name, file_name from candidates where job_id = %s order by id", [job_id]).fetchall():
             screening = latest_screening(connection, candidate["id"])

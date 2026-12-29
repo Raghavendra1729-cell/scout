@@ -42,7 +42,7 @@ def _job_and_rules(request, job_id):
     with db.connect(request.app.state.database_url) as connection:
         job = connection.execute("select title from jobs where id = %s", [job_id]).fetchone()
         if job is None:
-            raise HTTPException(404, "No such job")
+            raise HTTPException(404, "This job does not exist. Go back to the home page.")
         approved = rules.versions(connection, job_id)
     if not approved:
         raise HTTPException(409, "Approve the rules first: the advert is written from them.")
@@ -99,7 +99,7 @@ def close(job_id: int, body: Closed, name: Manager, request: Request):
     with db.connect(request.app.state.database_url) as connection:
         job = connection.execute("select closed_at from jobs where id = %s for update", [job_id]).fetchone()
         if job is None:
-            raise HTTPException(404, "No such job")
+            raise HTTPException(404, "This job does not exist. Go back to the home page.")
         if (job["closed_at"] is not None) == body.closed:
             return {}  # already so
         connection.execute(
@@ -114,7 +114,7 @@ def _open_page(connection, token):
         [token]).fetchone()
     words = job and current(connection, job["id"])
     if not words:
-        raise HTTPException(404, "This link does not work, or the job is not open yet.")
+        raise HTTPException(404, "This link does not work, or the job is not open yet. Ask the hiring team for a new link.")
     return job, words
 
 
@@ -147,7 +147,7 @@ def apply(token: str, name: Name, contact: Short, file: UploadFile, request: Req
     with db.connect(state.database_url) as connection:
         job, _ = _open_page(connection, token)
     if not job["open"]:
-        raise HTTPException(409, "This job is no longer taking applications.")
+        raise HTTPException(409, "This job is no longer taking applications, so nothing was sent.")
     data = file.file.read(extract.MAX_BYTES + 1)
     file.file.seek(0)
     with db.connect(state.database_url) as connection:

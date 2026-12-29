@@ -71,9 +71,9 @@ def check_can_approve(connection, job_id, rules, base_version):
     if any(rule.get("ask") and not rule.get("question") for rule in rules):
         raise NotAllowed(422, "Add the interview question for each rule that is asked in the interview.")
     if all(rule.get("ask") for rule in rules):
-        raise NotAllowed(422, "At least one rule must be checked in the CV.")
+        raise NotAllowed(422, "At least one rule must be checked in the CV. Untick \"Ask in the interview\" on one of them.")
     if approved and _same(rules, approved[0]["rules"]):
-        raise NotAllowed(409, "Nothing has changed since the last version.")
+        raise NotAllowed(409, "Nothing has changed since the last version. Change a rule first, or press Close.")
     return approved
 
 

@@ -81,7 +81,7 @@ def start(database_url, interview_id):
         if interview["status"] == "started":
             return
         if interview["status"] != "invited":
-            raise Moved("This chat is closed.")
+            raise Moved("This chat is closed. A person from the hiring team can help you.")
         connection.execute("update interviews set status = 'started', consent_at = now() where id = %s", [interview_id])
         first = _questions(connection, interview)[0]
         _ask(connection, interview_id, first["id"], first["main_question"])
@@ -92,7 +92,7 @@ def ask_for_person(database_url, interview_id):
     with db.connect(database_url) as connection:
         interview = _lock(connection, interview_id)
         if interview["status"] not in ("invited", "started"):
-            raise Moved("This chat is closed.")
+            raise Moved("This chat is closed. A person from the hiring team can help you.")
         connection.execute("update interviews set status = 'wants person' where id = %s", [interview_id])
         _event(connection, interview, "asked for a person")
 
@@ -103,7 +103,7 @@ def answer(database_url, interview_id, reply_to, text, model):
         said = messages(connection, interview_id)
         # reply_to stops a double click or a second tab saving an answer to the wrong question.
         if interview["status"] != "started" or said[-1]["sender"] != "scout" or said[-1]["id"] != reply_to:
-            raise Moved("The chat has moved on. Reload the page.")
+            raise Moved("The chat had moved on. It is up to date now: read the last question and answer again.")
         connection.execute("insert into messages (interview_id, sender, text, rule_id) values (%s, 'candidate', %s, %s)",
                            [interview_id, text, said[-1]["rule_id"]])
     advance(database_url, interview_id, model)

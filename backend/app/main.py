@@ -48,7 +48,7 @@ def create_app(database_url=None, static_dir=None, session_secret=None, model=No
     @app.exception_handler(psycopg.DataError)
     @app.exception_handler(UnicodeEncodeError)
     def cannot_save(request, error):
-        return JSONResponse({"detail": "Some of that text has characters that cannot be saved."}, status_code=422)
+        return JSONResponse({"detail": "Some of that text has characters that cannot be saved. Remove unusual symbols and try again."}, status_code=422)
 
     @app.exception_handler(RequestValidationError)
     def invalid(request, error):

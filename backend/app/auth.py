@@ -38,6 +38,6 @@ def require_manager(request: Request):
     """Put on every manager endpoint. Returns the name to write in the record."""
     name = read_session(request.cookies.get(COOKIE), request.app.state.session_secret)
     if name is None:
-        raise HTTPException(401, "Please log in")
+        raise HTTPException(401, "Please type your name again to continue.")
     return name
 
