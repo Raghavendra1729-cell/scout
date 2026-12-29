@@ -249,3 +249,17 @@ def test_a_quote_with_angle_brackets_is_still_found(manager, model):
     result = checked(manager, data=cv)["results"][0]
 
     assert (result["outcome"], result["quote"]) == ("met", "Grew revenue by > 40% and kept churn < 2%")
+
+
+def test_details_containing_angle_brackets_are_still_hidden(manager, model):
+    cv = pdf(lines("Meera <Mimi> Nair", "14 <B> Lake View Road",
+                   "Account Executive since 2022, closed many deals for the company"))
+    model.personal = {"names": ["Meera ‹Mimi› Nair"], "addresses": ["14 ‹B› Lake View Road"],  # as the model sees them
+                      "birth_or_age": [], "gender": []}
+
+    seen = checked(manager, data=cv)
+
+    [screened] = model.shown("screen")
+    for secret in ("Meera", "Mimi", "Nair", "Lake View"):
+        assert secret not in screened and secret not in seen["hidden_text"]
+    assert seen["name"] == "Meera <Mimi> Nair"

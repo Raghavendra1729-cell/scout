@@ -73,6 +73,9 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
     pre_hidden, _ = hide.hide(text, {})
     personal = model.ask("find personal details", prompts.FIND_PERSONAL, prompts.wrap(pre_hidden),
                          prompts.PERSONAL_SHAPE, prompts.personal_ok)
+    # The model saw look-alike angle brackets, so its finds are also tried as the CV really writes them.
+    personal = {key: [form for value in values for form in {value.translate(prompts.WRITTEN), value}]
+                for key, values in personal.items()}
     hidden, markers = hide.hide(text, personal)
 
     answer = model.ask(

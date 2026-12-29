@@ -2,7 +2,7 @@
 
 import re
 
-PROMPT_VERSION = "4"
+PROMPT_VERSION = "5"
 # Someone posing as us: the wrapper's own tag written inside a CV. Used to warn the manager.
 WRAPPER = re.compile(r"(?i)<\s*/?\s*cv\b")
 # The model is shown look-alikes, so nothing inside a CV can open or close a tag.
