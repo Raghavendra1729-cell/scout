@@ -3,16 +3,23 @@ import { expect, test } from 'vitest'
 import { fakeServer } from '../test/server.js'
 import Home from './Home.jsx'
 
-test('shows what is waiting before the list of jobs', async () => {
+test('shows what is waiting before the list of jobs, grouped by job with counts', async () => {
   fakeServer({
     'GET /api/home': [200, {
-      waiting: [{ job_id: 7, title: 'Ward nurse', what: 'Write and approve the rules' }],
+      waiting: [
+        { job_id: 7, candidate_id: null, title: 'Ward nurse', who: null, what: 'Write and approve the rules' },
+        { job_id: 3, candidate_id: 9, title: 'Cook', who: 'Asha', what: 'invite to chat' },
+        { job_id: 3, candidate_id: 10, title: 'Cook', who: 'Ravi', what: 'ready for your decision' },
+      ],
       jobs: [{ id: 7, title: 'Ward nurse', version: null }, { id: 3, title: 'Cook', version: 2 }],
     }],
   })
   render(<Home go={() => {}} />)
 
-  expect(await screen.findByRole('link', { name: 'Write and approve the rules: Ward nurse' })).toBeTruthy()
+  expect((await screen.findByRole('link', { name: 'Write and approve the rules' })).getAttribute('href')).toBe('/jobs/7')
+  expect(screen.getByRole('link', { name: 'Asha: invite to chat' }).getAttribute('href')).toBe('/candidates/9')
+  expect(screen.getByRole('heading', { name: 'Waiting for you (3)' })).toBeTruthy()
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Ward nurse (1)', 'Cook (2)'])
   expect(screen.getByText('Rules version 2')).toBeTruthy()
   expect(screen.getByText('No approved rules')).toBeTruthy()
 })
@@ -27,7 +34,7 @@ test('with no jobs, the one thing to do is add one', async () => {
 
 test('the sample job is one click away and can be reset', async () => {
   const calls = fakeServer({
-    'GET /api/home': [200, { waiting: [{ job_id: 7, candidate_id: 9, title: 'Sample', what: 'Asha: ready for your decision' }], jobs: [], sample_id: null }],
+    'GET /api/home': [200, { waiting: [{ job_id: 7, candidate_id: 9, title: 'Sample', who: 'Asha', what: 'ready for your decision' }], jobs: [], sample_id: null }],
     'POST /api/sample': [201, { id: 7 }],
   })
   const went = []

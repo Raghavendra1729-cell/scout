@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import * as api from '../api.js'
 
+// The waiting list as one list per job, in the order the server gave.
+const byJob = (items) => Object.values(Object.groupBy(items, (item) => `job ${item.job_id}`))
+
 export default function Home({ go }) {
   const [home, setHome] = useState(null)
   const [error, setError] = useState('')
@@ -25,14 +28,21 @@ export default function Home({ go }) {
     <>
       {home.waiting.length > 0 && (
         <section>
-          <h2>Waiting for you</h2>
-          <ul>
-            {home.waiting.map((item) => (
-              <li key={`${item.job_id}-${item.candidate_id}-${item.what}`}>
-                <a href={item.candidate_id ? `/candidates/${item.candidate_id}` : `/jobs/${item.job_id}`}>{item.what}: {item.title}</a>
-              </li>
-            ))}
-          </ul>
+          <h2>Waiting for you ({home.waiting.length})</h2>
+          {byJob(home.waiting).map((items) => (
+            <div key={items[0].job_id}>
+              <h3>{items[0].title} ({items.length})</h3>
+              <ul>
+                {items.map((item) => (
+                  <li key={`${item.candidate_id}-${item.what}`}>
+                    <a href={item.candidate_id ? `/candidates/${item.candidate_id}` : `/jobs/${item.job_id}`}>
+                      {item.who ? `${item.who}: ${item.what}` : item.what}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
       )}
       <section>

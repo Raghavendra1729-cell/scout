@@ -145,7 +145,7 @@ def test_home_shows_what_is_waiting(manager):
     job_id = add_job(manager)
     home = manager.get("/api/home").json()
     assert home["waiting"] == [{"job_id": job_id, "candidate_id": None, "title": "Ward nurse",
-                                "what": "Write and approve the rules"}]
+                                "who": None, "what": "Write and approve the rules"}]
     assert home["jobs"] == [{"id": job_id, "title": "Ward nurse", "version": None}]
 
     approve(manager, job_id, [REGISTERED])

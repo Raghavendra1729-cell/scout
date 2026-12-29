@@ -2,22 +2,67 @@
 
 from test_chat import ANSWERS, GOOD, finish, interviewed
 from test_decisions import decide
-from test_screening import checked, detail, job_of, make_job, rows, work
+from test_batch import listing
+from test_screening import TARGET, checked, detail, job_of, make_job, rows, work
 
 
 def waiting(manager):
-    return [item["what"] for item in manager.get("/api/home").json()["waiting"]]
+    items = manager.get("/api/home").json()["waiting"]
+    return [f"{item['who']}: {item['what']}" if item["who"] else item["what"] for item in items]
+
+
+def next_steps(manager, job_id):
+    return [(c["next"], c["next_is_yours"]) for c in listing(manager, job_id)["candidates"]]
+
+
+ASKABLE = [{"kind": "must", "text": "Has met a sales target", "question": "Tell me about a target you met."},
+           {"kind": "must", "text": "Has used a CRM", "question": "Which CRM have you used?"}]
 
 
 def test_home_says_what_is_waiting_and_where(manager, visitor, model):
     seen, link = interviewed(manager, model)
 
-    [item] = [i for i in manager.get("/api/home").json()["waiting"] if i["candidate_id"] == seen["id"]]
-    assert item["what"] == "Meera Nair: ready for your decision"
+    assert waiting(manager) == []  # invited: now it is the candidate's turn
+    assert next_steps(manager, seen["job_id"]) == [("waiting for them to chat", False)]
+    visitor.post(f"{link}/start")
+    assert next_steps(manager, seen["job_id"]) == [("answering the chat now", False)]
 
     denial = "I never had a target to meet."
     finish(visitor, model, link, [denial, ANSWERS[1], ANSWERS[2]], GOOD | {"R1": ("not_met", denial)})
     assert waiting(manager) == ["Meera Nair: the CV and the chat differ"]
+
+
+def test_someone_with_unclear_rules_who_never_chatted_is_to_be_invited(manager, model):
+    model.answers = {"R1": ("met", TARGET)}  # the second rule stays unclear
+    seen = checked(manager, make_job(manager, ASKABLE))
+
+    assert waiting(manager) == ["Meera Nair: invite to chat"]
+    assert next_steps(manager, seen["job_id"]) == [("invite to chat", True)]
+
+
+def test_someone_with_interview_only_rules_is_to_be_invited(manager, model):
+    model.answers = {"R1": ("met", TARGET)}
+    nights = {"kind": "must", "text": "Can work nights", "question": "Can you work nights?", "ask": True}
+    checked(manager, make_job(manager, [ASKABLE[0], nights]))
+
+    assert waiting(manager) == ["Meera Nair: invite to chat"]
+
+
+def test_with_nothing_unclear_or_nothing_to_ask_the_decision_is_next(manager, model):
+    model.answers = {"R1": ("met", TARGET), "R2": ("met", "logged every deal in Salesforce.")}
+    checked(manager, make_job(manager, ASKABLE))
+    model.answers = {}
+    checked(manager, make_job(manager, [{"kind": "must", "text": "Speaks Tamil"}]))  # unclear, but no question
+
+    assert waiting(manager) == ["Meera Nair: ready for your decision"] * 2
+
+
+def test_after_the_chat_what_is_still_unclear_is_for_the_manager_to_decide(manager, visitor, model):
+    seen, link = interviewed(manager, model)
+
+    finish(visitor, model, link, ANSWERS, GOOD | {"R2": ("unclear", "")})
+
+    assert waiting(manager) == ["Meera Nair: ready for your decision"]
 
 
 def test_home_follows_the_steps_after_a_decision(manager):
@@ -34,6 +79,7 @@ def test_home_follows_the_steps_after_a_decision(manager):
     manager.post(f"/api/letters/{letter}/approve")
     manager.post(f"/api/letters/{letter}/sent")
     assert waiting(manager) == []
+    assert next_steps(manager, seen["job_id"]) == [("rejection sent", False)]
 
 
 def test_home_lists_unreadable_cvs_and_requests_for_a_person(manager, visitor, model):

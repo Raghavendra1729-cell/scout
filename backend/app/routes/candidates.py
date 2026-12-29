@@ -417,6 +417,8 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
 
 @router.get("/jobs/{job_id}/candidates")
 def list_candidates(job_id: int, name: Manager, request: Request):
+    from app import waiting  # imported here: it builds on this module
+
     listed = []
     with db.connect(request.app.state.database_url) as connection:
         if connection.execute("select 1 from jobs where id = %s", [job_id]).fetchone() is None:
@@ -433,7 +435,9 @@ def list_candidates(job_id: int, name: Manager, request: Request):
             decision = connection.execute(
                 "select choice from decisions where candidate_id = %s order by id desc limit 1",
                 [candidate["id"]]).fetchone()
+            next_step, yours = waiting.next_step(connection, candidate["id"])
             listed.append(candidate | grouped | {
+                "next": next_step, "next_is_yours": yours,
                 "decision": decision["choice"] if decision else None,
                 "chat": interview["status"] if interview else None,
                 "said_in_chat": sum(result["source"] == "chat" for result in found),
