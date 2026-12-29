@@ -10,6 +10,7 @@ from psycopg.types.json import Jsonb
 
 from app import chat, db, events, extract, fairness, results as grouping
 from app.ai.client import ModelError
+from app.routes.letters import latest as latest_letter
 from app.routes.manager import Manager
 
 router = APIRouter(prefix="/api")
@@ -360,6 +361,7 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
             "select max(number) as number from rule_versions where job_id = %s", [candidate["job_id"]]).fetchone()
         results, to_ask = grouping.current(connection, candidate_id, screening)
         interview = _chat(connection, candidate_id)
+        letter = latest_letter(connection, candidate_id)
         decisions = connection.execute(
             """select d.choice, d.reason, d.decided_by, d.created_at as decided_at, v.number as version
                from decisions d join rule_versions v on v.id = d.rule_version_id
@@ -371,7 +373,7 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
         "seen": seen, "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
         "hidden_text": screening["hidden_text"], "model": screening["model"], "results": results, "to_ask": to_ask,
-        "decisions": decisions, "history": history, "chat": interview,
+        "decisions": decisions, "history": history, "chat": interview, "letter": letter,
     }
 
 

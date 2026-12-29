@@ -26,6 +26,10 @@ const WHAT = {
   'invited to chat': () => 'made a chat invitation',
   'chat started': () => 'started the chat',
   'chat finished': () => 'finished the chat',
+  'letter drafted': () => 'drafted a letter',
+  'letter edited': () => 'edited the letter',
+  'letter approved': () => 'approved the letter',
+  'letter marked as sent': () => 'marked the letter as sent',
   'follow-up not asked': () => 'wrote a follow-up question and did not ask it',
   'follow-up replaced': () => 'replaced a follow-up that gave the answer away',
   'candidate asked a question': () => 'asked the hiring team a question',
@@ -170,6 +174,77 @@ function Interview({ chat, busy, onInvite, onAssess }) {
           ))}
         </details>
       )}
+    </section>
+  )
+}
+
+const LETTERS = { offer: 'offer', rejection: 'rejection letter' }
+
+function Letter({ candidateId, choice, letter, reload }) {
+  const [terms, setTerms] = useState({ salary: '', start_date: '', terms: '' })
+  const [text, setText] = useState(letter?.text ?? '')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const kind = choice === 'yes' ? 'offer' : 'rejection'
+
+  useEffect(() => setText(letter?.text ?? ''), [letter?.id, letter?.text])
+
+  async function act(action) {
+    setBusy(true)
+    setError('')
+    try {
+      await action()
+      await reload()
+    } catch (problem) {
+      setError(problem.message)
+    }
+    setBusy(false)
+  }
+
+  // What is on screen is saved first, so what is approved is what the manager sees.
+  const approve = () => act(async () => {
+    if (text !== letter.text) await api.editLetter(letter.id, text)
+    await api.approveLetter(letter.id)
+  })
+
+  return (
+    <section>
+      <h2>{kind === 'offer' ? 'Offer' : 'Rejection letter'}</h2>
+      {(!letter || letter.out_of_date || letter.sent_by) && (
+        <>
+          {letter?.out_of_date && <p className="warning">The decision changed, so the earlier {LETTERS[letter.kind]} cannot be used.</p>}
+          {kind === 'offer' && [['salary', 'Salary'], ['start_date', 'Start date'], ['terms', 'Other terms']].map(([key, label]) => (
+            <label key={key}>
+              {label}
+              <input value={terms[key]} onChange={(e) => setTerms({ ...terms, [key]: e.target.value })} />
+            </label>
+          ))}
+          <button className={letter?.sent_by ? 'quiet' : undefined} disabled={busy} onClick={() => act(() => api.draftLetter(candidateId, terms))}>
+            {kind === 'offer' ? 'Draft the offer' : 'Draft the rejection'}
+          </button>
+        </>
+      )}
+      {letter && !letter.out_of_date && (
+        <>
+          <label>
+            Letter
+            <textarea rows="12" value={text} readOnly={!!letter.sent_by} onChange={(e) => setText(e.target.value)} />
+          </label>
+          {letter.sent_by ? (
+            <p>Marked as sent by {letter.sent_by}.</p>
+          ) : (
+            <p>
+              <button disabled={busy} onClick={approve}>Approve</button>{' '}
+              {letter.approved_by && text === letter.text && (
+                <button disabled={busy} onClick={() => act(() => api.letterSent(letter.id))}>I have sent it</button>
+              )}
+              {letter.approved_by && <span className="hint"> Approved by {letter.approved_by}. </span>}
+              <span className="hint">Scout does not send anything: copy the letter into your own email.</span>
+            </p>
+          )}
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
     </section>
   )
 }
@@ -353,6 +428,10 @@ export default function Candidate({ id }) {
           if (!answer.warning) await load()
           return answer.warning
         }} />
+
+      {candidate.decisions?.length > 0 && (
+        <Letter candidateId={id} choice={candidate.decisions[0].choice} letter={candidate.letter} reload={load} />
+      )}
 
       <History entries={candidate.history} />
 

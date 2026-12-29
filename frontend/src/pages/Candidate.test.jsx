@@ -230,3 +230,27 @@ test('what was said in chat is marked, and a conflict shows both and can be sett
   expect(calls.find((c) => c.key === 'POST /api/candidates/9/resolve').body).toEqual(
     { rule_id: 11, outcome: 'met', reason: 'Checked by phone.', seen: '4-9' })
 })
+
+test('after a yes the manager types the terms, then approves and marks the offer as sent', async () => {
+  const offer = { id: 3, kind: 'offer', text: 'Dear Meera, salary 30000', approved_by: null, sent_by: null, out_of_date: false }
+  let candidate = { ...done, seen: '4-9', decisions: [{ ...decision, choice: 'yes' }], history: [], letter: null }
+  const set = (part) => () => { candidate = { ...candidate, letter: { ...offer, ...part } }; return [200, {}] }
+  const calls = fakeServer({
+    'GET /api/candidates/9': () => [200, candidate],
+    'POST /api/candidates/9/letter': set({}),
+    'PUT /api/letters/3': set({ text: 'Dear Meera, new words' }),
+    'POST /api/letters/3/approve': set({ text: 'Dear Meera, new words', approved_by: 'Asha' }),
+    'POST /api/letters/3/sent': set({ approved_by: 'Asha', sent_by: 'Asha' }),
+  })
+  render(<Candidate id={9} />)
+
+  fireEvent.change(await screen.findByLabelText('Salary'), { target: { value: '30000' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Draft the offer' }))
+  fireEvent.change(await screen.findByLabelText('Letter'), { target: { value: 'Dear Meera, new words' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'I have sent it' }))
+
+  expect(await screen.findByText(/Marked as sent by Asha/)).toBeTruthy()
+  expect(calls.find((c) => c.key === 'POST /api/candidates/9/letter').body).toEqual({ salary: '30000', start_date: '', terms: '' })
+  expect(calls.find((c) => c.key === 'PUT /api/letters/3').body).toEqual({ text: 'Dear Meera, new words' })
+})

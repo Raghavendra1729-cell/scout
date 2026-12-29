@@ -118,6 +118,11 @@ create table if not exists drafts (
     created_at    timestamptz not null default now()
 );
 
+alter table drafts add column if not exists approved_by text;
+alter table drafts add column if not exists approved_at timestamptz;
+alter table drafts drop constraint if exists drafts_kind_check;
+alter table drafts add constraint drafts_kind_check check (kind in ('rules', 'advert', 'outreach', 'offer', 'rejection', 'message'));
+
 -- One set of unapproved rules per job.
 create unique index if not exists one_rules_draft_per_job on drafts (job_id) where kind = 'rules';
 
@@ -150,6 +155,9 @@ alter table screenings add column if not exists error text;
 alter table screenings add column if not exists warnings jsonb;
 alter table results add column if not exists hidden_quote text;
 alter table jobs add column if not exists intake jsonb;
+-- typed by someone who applied through the link
+alter table candidates add column if not exists applicant_name text;
+alter table candidates add column if not exists applicant_contact text;
 -- what the chat said differs from what the CV check found
 alter table results add column if not exists differs boolean not null default false;
 -- the rules whose main questions this chat asks, fixed when the invitation is made
