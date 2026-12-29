@@ -17,14 +17,16 @@ function RuleList({ rules }) {
   )
 }
 
-function Summary({ candidate }) {
+function Summary({ candidate, latest }) {
   if (candidate.status === 'needs text') return 'Could not be read. Not judged.'
   if (candidate.status === 'failed' || candidate.status === 'waiting') return 'Check not finished. Not judged.'
   if (candidate.status === 'in progress') return 'Being checked…'
-  return `${candidate.met} met, ${candidate.not_met} not met, ${candidate.unclear} unclear`
+  const counts = `${candidate.met} met, ${candidate.not_met} not met, ${candidate.unclear} unclear`
+  if (candidate.version >= latest) return counts
+  return `${counts} (for rules version ${candidate.version}; the rules are now version ${latest})`
 }
 
-function Candidates({ jobId, go }) {
+function Candidates({ jobId, latest, go }) {
   const [candidates, setCandidates] = useState([])
   const [file, setFile] = useState(null)
   const [error, setError] = useState('')
@@ -63,7 +65,7 @@ function Candidates({ jobId, go }) {
         {candidates.map((candidate) => (
           <li key={candidate.id}>
             <a href={`/candidates/${candidate.id}`}>{candidate.name || candidate.file_name}</a>{' '}
-            <span className="hint"><Summary candidate={candidate} /></span>
+            <span className="hint"><Summary candidate={candidate} latest={latest} /></span>
           </li>
         ))}
       </ul>
@@ -169,7 +171,7 @@ export default function Job({ id, go }) {
         </section>
       )}
 
-      {!rules && <Candidates jobId={id} go={go} />}
+      {!rules && <Candidates jobId={id} latest={latest.number} go={go} />}
 
       {earlier.length > 0 && (
         <section>

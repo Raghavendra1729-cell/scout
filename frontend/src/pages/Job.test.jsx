@@ -134,3 +134,18 @@ test('the job lists its candidates with what was found', async () => {
   expect(screen.getByRole('link', { name: 'scan.pdf' })).toBeTruthy()
   expect(screen.getByText('Could not be read. Not judged.')).toBeTruthy()
 })
+
+test('counts from older rules say which version they are for', async () => {
+  const version2 = { ...version1, number: 2 }
+  fakeServer({
+    'GET /api/jobs/7': [200, { ...approved, versions: [version2, version1] }],
+    'GET /api/jobs/7/candidates': [200, { candidates: [
+      { id: 9, name: 'Meera Nair', file_name: 'm.pdf', status: 'done', version: 1, met: 3, not_met: 1, unclear: 1 },
+      { id: 11, name: 'Asha Rao', file_name: 'a.pdf', status: 'done', version: 2, met: 2, not_met: 0, unclear: 0 },
+    ] }],
+  })
+  render(<Job id={7} />)
+
+  expect(await screen.findByText('3 met, 1 not met, 1 unclear (for rules version 1; the rules are now version 2)')).toBeTruthy()
+  expect(screen.getByText('2 met, 0 not met, 0 unclear')).toBeTruthy()
+})
