@@ -19,7 +19,7 @@ function RuleList({ rules }) {
   )
 }
 
-const GROUPS = [['met', 'All must-haves met'], ['check', 'Needs checking'], ['not_met', 'A must-have not met'], [null, 'Not checked']]
+const GROUPS = [['met', 'All CV must-haves met'], ['check', 'Needs checking'], ['not_met', 'A must-have not met'], [null, 'Not checked']]
 
 function Summary({ candidate, latest }) {
   if (candidate.status === 'needs text') return 'Could not be read. Not judged.'

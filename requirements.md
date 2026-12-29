@@ -23,6 +23,7 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 ### Screen
 - F11. Every CV is checked against the same rule version.
 - F11a. A rule a CV would hardly ever show (shifts, availability) can be marked **ask in interview**. It is not checked in the CV or counted in the groups. Scout suggests it; the manager decides.
+- F11b. When rules change, a rule with unchanged wording keeps its saved result. Only new or reworded rules are checked again.
 - F12. Each rule gets **met**, **not met** or **unclear**. Missing information is unclear, never a rejection.
 - F13. "Met" and "not met" show the proof line and its source: **CV** or **chat**. Every result saves one short reason.
 - F14. Personal details are replaced with markers before screening. Scout confirms each quoted line is in that hidden text, and in the original once the markers are restored. If not, the result becomes unclear and is flagged. The record keeps both.
@@ -36,7 +37,7 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 - F20. If the CV and chat conflict, Scout shows both and flags it. The manager decides, with a reason.
 
 ### Decide and offer
-- F21. The manager chooses yes or no and must give a reason.
+- F21. The manager chooses yes or no and must give a reason. A reason that looks unfair is pointed out and recorded; the manager can still keep it.
 - F22. On yes, Scout drafts an offer. Salary, start date and terms come from the manager, never made up.
 - F23. On no, Scout drafts a polite message. All messages are sent by a person.
 

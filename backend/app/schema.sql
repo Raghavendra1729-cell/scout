@@ -150,6 +150,8 @@ alter table screenings add column if not exists error text;
 alter table screenings add column if not exists warnings jsonb;
 alter table results add column if not exists hidden_quote text;
 alter table jobs add column if not exists intake jsonb;
+-- a result kept because the rule did not change points to the result it was copied from
+alter table results add column if not exists carried_from bigint references results;
 alter table rules add column if not exists ask_only boolean not null default false;
 
 -- Add-only tables: no edit, delete or truncate, whoever asks.

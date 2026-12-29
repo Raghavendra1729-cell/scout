@@ -144,7 +144,7 @@ test('candidates are shown in three groups, with the good-to-haves counted', asy
 
   await screen.findByRole('link', { name: 'All Met' })
   expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-    'All must-haves met (1)', 'Needs checking (1)', 'A must-have not met (1)', 'Not checked (1)'])
+    'All CV must-haves met (1)', 'Needs checking (1)', 'A must-have not met (1)', 'Not checked (1)'])
   expect(screen.getByText(/2 of 3 good-to-haves/)).toBeTruthy()
 })
 

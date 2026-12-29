@@ -38,6 +38,9 @@ class FakeModel:
                 verdicts.append({"number": int(number), "fair": not unfair,
                                  "why": "It favours some groups." if unfair else ""})
             answer = {"verdicts": verdicts}
+        elif purpose == "check reason":
+            unfair = any(word in user for word in self.unfair)
+            answer = {"fair": not unfair, "why": "It judges something that is not part of the job." if unfair else ""}
         elif purpose == "find personal details":
             answer = self.personal
         else:

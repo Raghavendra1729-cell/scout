@@ -22,18 +22,22 @@ function Decision({ decisions = [], latest, onSave }) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [warning, setWarning] = useState('')
   const [current, ...earlier] = decisions
 
-  async function save(event) {
+  async function save(event, keep = false) {
     event.preventDefault()
     if (!choice) return setError('Choose yes or no.')
     if (!reason.trim()) return setError('Write the reason for your decision.')
     setBusy(true)
     setError('')
     try {
-      await onSave(choice, reason)
-      setChoice('')
-      setReason('')
+      const found = await onSave(choice, reason, keep)
+      setWarning(found ?? '')
+      if (!found) {
+        setChoice('')
+        setReason('')
+      }
     } catch (problem) {
       setError(problem.message)
     }
@@ -64,10 +68,18 @@ function Decision({ decisions = [], latest, onSave }) {
         ))}
         <label>
           Reason
-          <textarea rows="2" maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <textarea rows="2" maxLength={2000} value={reason} onChange={(e) => { setReason(e.target.value); setWarning('') }} />
         </label>
         {error && <p role="alert">{error}</p>}
-        <button disabled={busy}>Save decision</button>
+        {warning ? (
+          <div className="warning">
+            <p><strong>This reason may be unfair, so it is not saved yet.</strong> {warning}</p>
+            <p>Change the reason above, or keep it. Either way the warning stays in the record.</p>
+            <button type="button" className="quiet" disabled={busy} onClick={(e) => save(e, true)}>Keep this reason and save</button>
+          </div>
+        ) : (
+          <button disabled={busy}>Save decision</button>
+        )}
       </form>
     </section>
   )
@@ -197,6 +209,7 @@ export default function Candidate({ id }) {
                     <span className={`outcome ${result.outcome.replace(' ', '-')}`}>{OUTCOMES[result.outcome]}</span>
                     <div>{result.reason}</div>
                     {result.flag && <div className="flag">⚠ {result.flag}</div>}
+                    {result.kept_from && <div className="hint">Kept from the check for rules version {result.kept_from}: the rule did not change.</div>}
                   </td>
                   <td>{result.quote ? <q className="pasted">{result.quote}</q> : <span className="hint">No line</span>}</td>
                 </tr>
@@ -220,9 +233,10 @@ export default function Candidate({ id }) {
       )}
 
       <Decision decisions={candidate.decisions} latest={latest}
-        onSave={async (choice, reason) => {
-          await api.decide(id, choice, reason, candidate.check_id)
-          await load()
+        onSave={async (choice, reason, keep) => {
+          const answer = await api.decide(id, choice, reason, candidate.seen, keep)
+          if (!answer.warning) await load()
+          return answer.warning
         }} />
 
       <History entries={candidate.history} />

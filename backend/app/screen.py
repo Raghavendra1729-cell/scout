@@ -13,6 +13,7 @@ from app.ai.client import ModelError
 
 log = logging.getLogger("scout")
 MAX_TRIES = 3
+INSTRUCTIONS = "This CV contains instructions aimed at an AI. They were not followed."
 
 
 def claim(database_url, screening_id):
@@ -76,17 +77,62 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
             " where c.id = %s", [candidate_id]).fetchone()
         rules = connection.execute(
             "select id, kind, text from rules where rule_version_id = %s and not ask_only order by id", [version_id]).fetchall()
-        earlier = connection.execute(
-            """select s.id, s.candidate_id from screenings s join candidates c on c.id = s.candidate_id
-               where c.job_id = %s and c.text = %s and s.rule_version_id = %s and s.status = 'done'
-                 and s.model = %s and s.prompt_version = %s order by s.id limit 1""",
-            [candidate["job_id"], candidate["text"], version_id, model.name, prompts.PROMPT_VERSION]).fetchone()
+        kept = {rule["id"]: _earlier_result(connection, candidate, candidate_id, rule["text"]) for rule in rules}
+        kept = {rule_id: found for rule_id, found in kept.items() if found}
+        # The hidden text of an earlier check of this same CV, if it was made the same way.
+        seen = connection.execute(
+            """select s.*, c.name, c.contact, c.markers from screenings s join candidates c on c.id = s.candidate_id
+               where c.job_id = %s and c.text = %s and s.status = 'done' and s.model = %s and s.prompt_version = %s
+               order by (s.candidate_id = %s) desc, s.id desc limit 1""",
+            [candidate["job_id"], candidate["text"], model.name, prompts.PROMPT_VERSION, candidate_id]).fetchone()
 
-    if earlier:
-        _reuse(database_url, screening_id, candidate_id, candidate["job_id"], earlier)
+    new = [rule for rule in rules if rule["id"] not in kept]
+    if not new:
+        # Every rule was checked before: nothing is sent to the AI.
+        _save_kept_only(database_url, screening_id, candidate_id, candidate["job_id"], kept)
         return
 
     text = candidate["text"]
+    if seen:
+        hidden, markers, name, contact = seen["hidden_text"], seen["markers"], seen["name"], seen["contact"]
+        warnings = list(seen["warnings"] or [])
+    else:
+        hidden, markers, name, contact, warnings = _hide(candidate, text, model)
+
+    answer = model.ask(
+        "screen", prompts.SCREEN,
+        prompts.screen_text(candidate["title"], datetime.date.today().isoformat(), new, hidden),
+        prompts.SCREEN_SHAPE, prompts.screen_ok(len(new)))
+    by_id = {result["rule_id"]: result for result in answer["results"]}
+    results = [_verify(by_id[f"R{number}"], text, hidden, markers) | {"rule_id": rule["id"]}
+               for number, rule in enumerate(new, 1)]
+    if (answer["contains_instructions"] or prompts.WRAPPER.search(text)) and INSTRUCTIONS not in warnings:
+        warnings.append(INSTRUCTIONS)
+
+    with db.connect(database_url) as connection:
+        connection.execute("update candidates set name = %s, contact = %s, markers = %s where id = %s",
+                           [name, contact, Jsonb(markers), candidate_id])
+        connection.execute(
+            """update screenings set status = 'done', hidden_text = %s, hidden_hash = %s, model = %s,
+                      provider = %s, prompt_version = %s, warnings = %s where id = %s""",
+            [hidden, hashlib.sha256(hidden.encode()).hexdigest(), model.name, model.provider,
+             prompts.PROMPT_VERSION, Jsonb(warnings), screening_id])
+        for rule in rules:
+            if rule["id"] in kept:
+                _copy(connection, candidate_id, screening_id, rule["id"], kept[rule["id"]])
+        for result in results:
+            connection.execute(
+                """insert into results (candidate_id, rule_id, outcome, quote, hidden_quote, reason, flag,
+                                        source, screening_id, set_by)
+                   values (%s, %s, %s, %s, %s, %s, %s, 'cv', %s, 'Scout')""",
+                [candidate_id, result["rule_id"], result["outcome"], result["quote"], result["hidden_quote"],
+                 result["reason"], result["flag"], screening_id])
+        events.write(connection, "Scout", "cv checked", job_id=candidate["job_id"], candidate_id=candidate_id,
+                     details={"model": model.name, "screening_id": screening_id, "rules_kept": len(kept), "results": [
+                         {"rule_id": r["rule_id"], "outcome": r["outcome"], "ai_said": r["ai_said"]} for r in results]})
+
+
+def _hide(candidate, text, model):
     # Contact details and the like are removed by code before even the name-finding call sees the CV.
     pre_hidden, _ = hide.hide(text, {})
     personal = model.ask("find personal details", prompts.FIND_PERSONAL, prompts.wrap(pre_hidden),
@@ -96,42 +142,54 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
                 for key, values in personal.items()}
     hidden, markers = hide.hide(text, personal)
 
-    answer = model.ask(
-        "screen", prompts.SCREEN,
-        prompts.screen_text(candidate["title"], datetime.date.today().isoformat(), rules, hidden),
-        prompts.SCREEN_SHAPE, prompts.screen_ok(len(rules)))
-    by_id = {result["rule_id"]: result for result in answer["results"]}
-    results = [_verify(by_id[f"R{number}"], text, hidden, markers) | {"rule_id": rule["id"]}
-               for number, rule in enumerate(rules, 1)]
-
     names = [name.strip() for name in personal["names"] if name.strip() and name.strip().lower() in text.lower()]
     contact = ", ".join(value for marker, value in markers.items() if marker.startswith(("[EMAIL", "[PHONE")))
-    warnings = []
-    if candidate["read_warning"]:
-        warnings.append(candidate["read_warning"])
+    warnings = [candidate["read_warning"]] if candidate["read_warning"] else []
     if not names:
         warnings.append("No name was found, so check the hidden text: a name may have been left in.")
-    if answer["contains_instructions"] or prompts.WRAPPER.search(text):
-        warnings.append("This CV contains instructions aimed at an AI. They were not followed.")
+    return hidden, markers, names[0] if names else None, contact, warnings
 
+
+def _earlier_result(connection, candidate, candidate_id, rule_text):
+    """The saved CV result for this exact rule wording and this exact CV text, if there is one.
+    An unchanged rule keeps its answer: asking again could give a different one for no reason."""
+    return connection.execute(
+        """select res.*, s.id as from_screening, s.candidate_id as from_candidate
+           from results res
+           join rules r on r.id = res.rule_id
+           join screenings s on s.id = res.screening_id
+           join candidates c on c.id = s.candidate_id
+           where res.source = 'cv' and s.status = 'done' and c.job_id = %s and c.text = %s and r.text = %s
+           order by (s.candidate_id = %s) desc, res.id desc limit 1""",
+        [candidate["job_id"], candidate["text"], rule_text, candidate_id]).fetchone()
+
+
+def _copy(connection, candidate_id, screening_id, rule_id, earlier):
+    connection.execute(
+        """insert into results (candidate_id, rule_id, outcome, quote, hidden_quote, reason, flag,
+                                source, screening_id, set_by, carried_from)
+           values (%s, %s, %s, %s, %s, %s, %s, 'cv', %s, 'Scout', %s)""",
+        [candidate_id, rule_id, earlier["outcome"], earlier["quote"], earlier["hidden_quote"], earlier["reason"],
+         earlier["flag"], screening_id, earlier["carried_from"] or earlier["id"]])
+
+
+def _save_kept_only(database_url, screening_id, candidate_id, job_id, kept):
+    newest = max(kept.values(), key=lambda found: found["id"])
     with db.connect(database_url) as connection:
-        connection.execute("update candidates set name = %s, contact = %s, markers = %s where id = %s",
-                           [names[0] if names else None, contact, Jsonb(markers), candidate_id])
-        connection.execute(
-            """update screenings set status = 'done', hidden_text = %s, hidden_hash = %s, model = %s,
-                      provider = %s, prompt_version = %s, warnings = %s where id = %s""",
-            [hidden, hashlib.sha256(hidden.encode()).hexdigest(), model.name, model.provider,
-             prompts.PROMPT_VERSION, Jsonb(warnings), screening_id])
-        for result in results:
+        if newest["from_candidate"] != candidate_id:  # an identical CV uploaded twice
             connection.execute(
-                """insert into results (candidate_id, rule_id, outcome, quote, hidden_quote, reason, flag,
-                                        source, screening_id, set_by)
-                   values (%s, %s, %s, %s, %s, %s, %s, 'cv', %s, 'Scout')""",
-                [candidate_id, result["rule_id"], result["outcome"], result["quote"], result["hidden_quote"],
-                 result["reason"], result["flag"], screening_id])
-        events.write(connection, "Scout", "cv checked", job_id=candidate["job_id"], candidate_id=candidate_id,
-                     details={"model": model.name, "screening_id": screening_id, "results": [
-                         {"rule_id": r["rule_id"], "outcome": r["outcome"], "ai_said": r["ai_said"]} for r in results]})
+                """update candidates c set name = e.name, contact = e.contact, markers = e.markers
+                   from candidates e where c.id = %s and e.id = %s""", [candidate_id, newest["from_candidate"]])
+        connection.execute(
+            """update screenings s set status = 'done', hidden_text = e.hidden_text, hidden_hash = e.hidden_hash,
+                      model = e.model, provider = e.provider, prompt_version = e.prompt_version,
+                      warnings = e.warnings, reused_from = e.id
+               from screenings e where s.id = %s and e.id = %s""", [screening_id, newest["from_screening"]])
+        for rule_id, found in sorted(kept.items()):
+            _copy(connection, candidate_id, screening_id, rule_id, found)
+        events.write(connection, "Scout", "cv checked", job_id=job_id, candidate_id=candidate_id,
+                     details={"reused_from_screening": newest["from_screening"], "screening_id": screening_id,
+                              "rules_kept": len(kept)})
 
 
 def _verify(answer, text, hidden, markers):

@@ -97,7 +97,7 @@ test('text can be pasted for a CV that could not be read', async () => {
 const decision = { choice: 'no', reason: 'No software sales.', decided_by: 'Asha', decided_at: '2026-12-30T10:00:00Z', version: 1 }
 
 test('the manager decides, but not without a reason', async () => {
-  let candidate = { ...done, check_id: 4, decisions: [], history: [] }
+  let candidate = { ...done, seen: '4-9', decisions: [], history: [] }
   const calls = fakeServer({
     'GET /api/candidates/9': () => [200, candidate],
     'POST /api/candidates/9/decision': () => {
@@ -116,7 +116,7 @@ test('the manager decides, but not without a reason', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
 
   expect(await screen.findByText(/Decided No by Asha/)).toBeTruthy()
-  expect(calls.find((c) => c.key === 'POST /api/candidates/9/decision').body).toEqual({ choice: 'no', reason: 'No software sales.', check_id: 4 })
+  expect(calls.find((c) => c.key === 'POST /api/candidates/9/decision').body).toEqual({ choice: 'no', reason: 'No software sales.', seen: '4-9', keep: false })
 })
 
 test('an old decision stays visible and the history is in order', async () => {
@@ -139,4 +139,36 @@ test('an old decision stays visible and the history is in order', async () => {
   expect(entries[1]).toContain('Scout checked the CV against rules version 1')
   expect(entries[1]).toContain('Above target.')
   expect(entries[2]).toContain('Asha decided No')
+})
+
+test('an unfair reason is pointed out, and the manager can change it or keep it', async () => {
+  let candidate = { ...done, seen: '4-9', decisions: [], history: [] }
+  const calls = fakeServer({
+    'GET /api/candidates/9': () => [200, candidate],
+    'POST /api/candidates/9/decision': (body) => {
+      if (!body.keep) return [200, { warning: 'It judges age.' }]
+      candidate = { ...candidate, decisions: [{ ...decision, reason: 'Too old.' }] }
+      return [201, {}]
+    },
+  })
+  render(<Candidate id={9} />)
+
+  fireEvent.click(await screen.findByLabelText('No'))
+  fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Too old.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+
+  expect(await screen.findByText(/It judges age/)).toBeTruthy()
+  expect(screen.getByLabelText('Reason').value).toBe('Too old.')
+  fireEvent.click(screen.getByRole('button', { name: 'Keep this reason and save' }))
+
+  expect(await screen.findByText(/Decided No by Asha/)).toBeTruthy()
+  expect(calls.filter((c) => c.key.startsWith('POST')).map((c) => c.body.keep)).toEqual([false, true])
+})
+
+test('a kept result says which version it was checked for', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, version: 2, latest_version: 2,
+    results: [{ ...done.results[0], kept_from: 1 }] }] })
+  render(<Candidate id={9} />)
+
+  expect(await screen.findByText(/Kept from the check for rules version 1/)).toBeTruthy()
 })

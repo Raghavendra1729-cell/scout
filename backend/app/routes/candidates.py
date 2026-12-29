@@ -3,11 +3,12 @@
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from pydantic import AfterValidator, BaseModel, Field
 from psycopg.types.json import Jsonb
 
-from app import db, events, extract, results as grouping
+from app import db, events, extract, fairness, results as grouping
+from app.ai.client import ModelError
 from app.routes.manager import Manager
 
 router = APIRouter(prefix="/api")
@@ -26,8 +27,14 @@ def _latest_screening(connection, candidate_id):
 
 def _results(connection, screening):
     return connection.execute(
-        """select r.kind, r.text as rule, coalesce(res.outcome, '') as outcome, res.reason, res.quote, res.flag
-           from rules r join results res on res.rule_id = r.id and res.screening_id = %s order by r.id""",
+        """select r.kind, r.text as rule, res.outcome, res.reason, res.quote, res.flag,
+                  case when v.number < current.number then v.number end as kept_from
+           from rules r join results res on res.rule_id = r.id and res.screening_id = %s and res.source = 'cv'
+           join rule_versions current on current.id = r.rule_version_id
+           left join results first on first.id = res.carried_from
+           left join screenings s on s.id = first.screening_id
+           left join rule_versions v on v.id = s.rule_version_id
+           order by r.id""",
         [screening["id"]]).fetchall()
 
 
@@ -79,13 +86,47 @@ def _reason(value):
 class Decision(BaseModel):
     choice: Literal["yes", "no"]
     reason: Annotated[str, Field(max_length=2000), AfterValidator(_reason)]
-    check_id: int  # the check whose results were on the manager's screen
+    seen: str  # what the manager had on screen, as given by GET /candidates/{id}
+    keep: bool = False  # save the reason although Scout warned about it
+
+
+def _seen(connection, candidate_id, screening):
+    """Changes whenever the results on the candidate's page change."""
+    last = connection.execute("select max(id) as id from results where candidate_id = %s", [candidate_id]).fetchone()
+    return f"{screening['id']}-{last['id'] or 0}"
 
 
 @router.post("/candidates/{candidate_id}/decision", status_code=201)
-def decide(candidate_id: int, body: Decision, name: Manager, request: Request):
-    """Only a person decides. A new decision is added; earlier ones stay."""
-    with db.connect(request.app.state.database_url) as connection:
+def decide(candidate_id: int, body: Decision, name: Manager, request: Request, response: Response):
+    """Only a person decides. A new decision is added; earlier ones stay.
+
+    A reason that looks unfair is pointed out once. The manager can change it or keep it: never blocked."""
+    state = request.app.state
+    with db.connect(state.database_url) as connection:
+        found = connection.execute("select job_id from candidates where id = %s", [candidate_id]).fetchone()
+        if found is None:
+            raise HTTPException(404, "No such candidate")
+        warned = connection.execute(
+            "select why from events where candidate_id = %s and action = 'reason warned' and details->>'reason' = %s"
+            " order by id desc limit 1", [candidate_id, body.reason]).fetchone()
+
+    record = {}
+    warning = warned["why"] if warned else None
+    if not (body.keep and warned):
+        try:
+            warning = fairness.check_reason(state.model, body.reason)
+        except ModelError:
+            warning, record = None, {"fairness_check": "could not run"}
+    if warning and not body.keep:
+        with db.connect(state.database_url) as connection:
+            events.write(connection, "Scout", "reason warned", job_id=found["job_id"], candidate_id=candidate_id,
+                         why=warning, details={"reason": body.reason})
+        response.status_code = 200
+        return {"warning": warning}
+    if warning:
+        record = {"warning": warning}
+
+    with db.connect(state.database_url) as connection:
         # The job is locked, so new rules cannot be approved between looking and saving.
         job = connection.execute(
             "select j.id from jobs j join candidates c on c.job_id = j.id where c.id = %s for update of j",
@@ -93,7 +134,7 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request):
         if job is None:
             raise HTTPException(404, "No such candidate")
         job_id, screening = job["id"], _latest_screening(connection, candidate_id)
-        if screening["id"] != body.check_id:
+        if _seen(connection, candidate_id, screening) != body.seen:
             raise HTTPException(409, "The results changed since you opened this page. Reload it, then decide.")
         connection.execute(
             """insert into decisions (candidate_id, rule_version_id, choice, reason, decided_by)
@@ -101,7 +142,7 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request):
             [candidate_id, screening["rule_version_id"], body.choice, body.reason, name])
         events.write(connection, name, "decided", job_id=job_id, candidate_id=candidate_id, why=body.reason,
                      details={"choice": body.choice, "rules_version": screening["version"],
-                              "screening_id": screening["id"], "check_status": screening["status"]})
+                              "screening_id": screening["id"], "check_status": screening["status"], **record})
     return {}
 
 
@@ -217,9 +258,10 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
                from decisions d join rule_versions v on v.id = d.rule_version_id
                where d.candidate_id = %s order by d.id desc""", [candidate_id]).fetchall()
         history = _history(connection, candidate["job_id"], candidate_id)
+        seen = _seen(connection, candidate_id, screening)
 
     return candidate | {
-        "check_id": screening["id"], "status": screening["status"], "error": screening["error"], "version": screening["version"],
+        "seen": seen, "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
         "hidden_text": screening["hidden_text"], "model": screening["model"], "results": results, "to_ask": to_ask,
         "decisions": decisions, "history": history,

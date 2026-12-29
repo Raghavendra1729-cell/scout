@@ -78,3 +78,13 @@ def record(database_url, actor, job_id, refused):
         for item in refused:
             events.write(connection, actor, "rule refused", job_id=job_id,
                          details={"text": item["text"]}, why=item["why"])
+
+
+def check_reason(model, reason):
+    """Why a decision reason looks unfair, or None. Raises ModelError if the AI cannot be asked."""
+    why = code_check(reason)
+    if why:
+        return why
+    answer = model.ask("check reason", prompts.CHECK_REASON, prompts.reason_text(reason),
+                       prompts.REASON_SHAPE, prompts.reason_ok)
+    return None if answer["fair"] else answer["why"].strip()
