@@ -18,6 +18,7 @@ class FakeModel:
                                  "question": "Is your registration current?"}], "refused": []}
         self.unfair = ["family plans"]
         self.follow_up = None  # (question, reason) to always ask one
+        self.asked = (False, True)  # did the candidate ask something, and did they also answer
         self.judged = {}  # rule id -> (outcome, quote), for the chat
         self.differs = set()
         self.instructions_in_chat = False
@@ -44,7 +45,8 @@ class FakeModel:
             answer = {"verdicts": verdicts}
         elif purpose == "follow up":
             question, reason = self.follow_up or ("", "")
-            answer = {"follow_up": bool(self.follow_up), "question": question, "reason": reason}
+            answer = {"follow_up": bool(self.follow_up), "question": question, "reason": reason,
+                      "candidate_asked": self.asked[0], "candidate_answered": self.asked[1]}
         elif purpose == "judge chat":
             results = []
             for line in user.splitlines():

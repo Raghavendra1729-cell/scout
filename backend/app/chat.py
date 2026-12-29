@@ -1,12 +1,44 @@
 """The chat interview. Everyone gets the same main questions; the AI may only add up to two follow-ups
 for one item. Every message is saved as it happens, so closing the page loses nothing."""
 
+import re
+
 from app import db, events, fairness, hide, quotes
 from app.ai import prompts
 from app.ai.client import ModelError
 
 MAX_FOLLOW_UPS = 2
 CANDIDATE = "Candidate"
+# Used instead of a follow-up that would give the answer away.
+SAFE = ("Can you tell me a bit more about that?", "Is there an example you can give me?")
+NOTE = "The hiring team can answer that for you."
+MAX_REPEATS = 2  # how often one question is asked again because the reply was only a question
+
+_NUMBER = re.compile(
+    r"\d+|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|fifty|hundred|dozen)\b"
+    r"|\b(?:at least|or more|minimum)\b|\b(?:a|an|one)\s+(?:year|month|week)\b")
+_PLAIN_WORDS = set(
+    "a an the and or of in on at to for with from as is are was were be been being has have had having can could able "
+    "any some not who what which that this these those their them they you your work worked working experience used "
+    "use using holds hold done does did do more than least about into over under".split())
+
+
+def _words(text):
+    """Meaningful words, cut to their first five letters so that supervise and supervised match."""
+    return {word[:5] for word in re.findall(r"[a-z]+", text.lower()) if len(word) > 2 and word not in _PLAIN_WORDS}
+
+
+def gives_away(question, rule, main_question, answers):
+    """Why this follow-up would tell the candidate what is wanted, or None.
+
+    It may repeat what the candidate said, or what the approved main question already showed them."""
+    seen = " ".join([main_question, *answers]).lower()
+    said_numbers = set(_NUMBER.findall(seen))
+    if any(number not in said_numbers for number in _NUMBER.findall(question.lower())):
+        return "It named a number or an amount the candidate had not said."
+    if (_words(question) & _words(rule)) - _words(seen):
+        return "It used words from the rule that the candidate had not said."
+    return None
 INSTRUCTIONS = "The candidate wrote instructions aimed at an AI. They were not followed."
 
 
@@ -87,17 +119,34 @@ def advance(database_url, interview_id, model):
         rule = next(q for q in questions if q["id"] == rule_id)
         cv = _cv_result(connection, interview["candidate_id"], rule["text"])
 
-    follow_up, dropped = None, None
-    if sum(1 for m in item if m["follow_up_reason"]) < MAX_FOLLOW_UPS:
-        follow_up, dropped = _follow_up(model, interview, rule["text"], cv, pairs(item))
+    asked = pairs(item)
+    found = _read_reply(model, interview, rule["text"], cv, asked)
+    reply = said[-1]["text"]
+    if found is None:  # the AI did not answer: a candidate is never held up
+        only_a_question, also_asked = reply.rstrip().endswith("?"), False
+    else:
+        only_a_question = found["candidate_asked"] and not found["candidate_answered"]
+        also_asked = found["candidate_asked"] and found["candidate_answered"]
+    repeat = only_a_question and sum(m["text"] == NOTE for m in item) < MAX_REPEATS
+
+    follow_up, dropped, replaced = None, None, None
+    used = sum(1 for m in item if m["follow_up_reason"])
+    if found and found["follow_up"] and not only_a_question and used < MAX_FOLLOW_UPS:
+        follow_up, dropped, replaced = _follow_up(model, found, rule, asked, used)
 
     with db.connect(database_url) as connection:
         interview = _lock(connection, interview_id)
         if interview["status"] != "started" or messages(connection, interview_id)[-1]["id"] != said[-1]["id"]:
             return  # another request got there first
-        if dropped:
-            _event(connection, interview, "follow-up not asked", actor="Scout", why=dropped[1],
-                   details={"question": dropped[0]})
+        if repeat or also_asked:
+            _ask(connection, interview_id, rule_id, NOTE)
+            _event(connection, interview, "candidate asked a question", why=reply[:500])
+        if repeat:
+            _ask(connection, interview_id, rule_id, rule["main_question"])
+            return
+        for action, note in (("follow-up not asked", dropped), ("follow-up replaced", replaced)):
+            if note:
+                _event(connection, interview, action, actor="Scout", why=note[1], details={"question": note[0]})
         later = [q for q in questions if q["id"] > rule_id]
         if follow_up:
             _ask(connection, interview_id, rule_id, *follow_up)
@@ -108,35 +157,40 @@ def advance(database_url, interview_id, model):
             _event(connection, interview, "chat finished")
 
 
-def _follow_up(model, interview, rule, cv, asked):
-    """((question, reason) to ask or None, (question, why) if one was written but dropped, or None).
-    A candidate is never held up because the AI did not answer."""
+def _read_reply(model, interview, rule, cv, asked):
+    """What the AI makes of the latest answer, or None if it did not answer."""
     hidden = [(question, mask(interview, reply)[0]) for question, reply in asked]
     try:
-        found = model.ask("follow up", prompts.FOLLOW_UP, prompts.follow_up_text(rule, cv, hidden),
-                          prompts.FOLLOW_UP_SHAPE, prompts.follow_up_ok)
+        return model.ask("follow up", prompts.FOLLOW_UP, prompts.follow_up_text(rule, cv, hidden),
+                         prompts.FOLLOW_UP_SHAPE, prompts.follow_up_ok)
     except ModelError:
-        return None, None
+        return None
+
+
+def _follow_up(model, found, rule, asked, used):
+    """(to ask, dropped, replaced): each is a (question, reason or why) pair or None."""
     question = " ".join(found["question"].translate(prompts.WRITTEN).split())[:500]
-    if not found["follow_up"]:
-        return None, None
+    reason = found["reason"].strip()[:500]
     if hide.MARKER.search(question):
-        return None, (question, "It contained a marker in place of a personal detail.")
-    # No person reads a follow-up before the candidate does, so it is checked like a rule.
+        return None, (question, "It contained a marker in place of a personal detail."), None
+    # No person reads a follow-up before the candidate does, so code and the fairness check both do.
     why = fairness.code_check(question)
     if not why:
+        leak = gives_away(question, rule["text"], rule["main_question"], [answer for _, answer in asked])
+        if leak:
+            return (SAFE[used % len(SAFE)], reason), None, (question, leak)
         try:
             refused = fairness.refused_by_ai(model, [question])
         except ModelError:
-            return None, (question, "The fairness check could not run.")
+            return None, (question, "The fairness check could not run."), None
         why = refused[0]["why"] if refused else None
     if why:
-        return None, (question, why)
-    return (question, found["reason"].strip()[:500]), None
+        return None, (question, why), None
+    return (question, reason), None, None
 
 
 def mask(person, text):
-    """Hides contact details and the candidate's name in an answer before it is sent to the AI."""
+    """Hides what was hidden in the CV, and contact details, before an answer is sent to the AI."""
     # Everything that was hidden in the CV is hidden here too.
     known = {"NAME": [person["name"]] if person["name"] else [], "ADDRESS": [], "BIRTH": [], "GENDER": []}
     for marker, value in (person["markers"] or {}).items():
