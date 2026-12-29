@@ -2,9 +2,12 @@
 
 import re
 
-PROMPT_VERSION = "3"
-# Written by someone trying to pose as us: the wrapper's own tags inside a CV.
-WRAPPER = re.compile(r"(?i)<\s*/?\s*cv\s*>")
+PROMPT_VERSION = "4"
+# Someone posing as us: the wrapper's own tag written inside a CV. Used to warn the manager.
+WRAPPER = re.compile(r"(?i)<\s*/?\s*cv\b")
+# The model is shown look-alikes, so nothing inside a CV can open or close a tag.
+SHOWN = str.maketrans("<>", "‹›")
+WRITTEN = str.maketrans("‹›", "<>")
 
 _STRINGS = {"type": "array", "items": {"type": "string"}}
 
@@ -51,8 +54,8 @@ SCREEN_SHAPE = _object({
 
 
 def wrap(cv):
-    """The CV between tags, with any such tags inside it removed so it cannot end the wrapper itself."""
-    return f"<cv>\n{WRAPPER.sub(' ', cv)}\n</cv>"
+    """The CV between tags. Its own angle brackets are swapped for look-alikes."""
+    return f"<cv>\n{cv.translate(SHOWN)}\n</cv>"
 
 
 def screen_text(job_title, today, rules, cv):
