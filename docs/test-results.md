@@ -6,7 +6,7 @@ Run on 30 December 2026, on a laptop, with the real model (DeepSeek V4.1 Flash o
 
 | Test | Result |
 |---|---|
-| Automated tests (stand-in AI) | 401 backend, 43 page tests pass |
+| Automated tests (stand-in AI) | 405 backend, 43 page tests pass |
 | Full run: nurse, sales, accountant, electrician, 5 CVs each, job to letter and ask why | 224 checks as expected, **13 not**. 221 s, 320 AI calls, $0.038 |
 | Fairness: 1 CV, 6 names, genders, ages and addresses, fresh calls | Hidden text identical (1 version of 6). All 4 outcomes identical for all 6 |
 | Same CV checked 5 times fresh, 6 rules | 0 outcomes changed. 1 rule quoted a different line |

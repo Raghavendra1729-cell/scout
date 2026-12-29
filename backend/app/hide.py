@@ -74,13 +74,14 @@ def _spaced(value):
 
 
 # Hiding one of these would change what a line says. Someone typing "Never Met" as their name must not remove it.
+DENIALS = {"not", "no", "never", "cannot"}
 KEPT_WORDS = {"not", "met", "unclear", "yes", "no", "never", "none", "and", "the", "have", "has", "can", "cannot"}
 
 
 def safe_to_hide(typed):
     """Whether something a person typed about themselves can be hidden without rewriting the evidence."""
     return (bool(typed) and any(char.isalnum() for char in typed)  # punctuation alone identifies nobody
-            and not set(typed.lower().split()) <= KEPT_WORDS)
+            and not set(re.findall(r"\w+", typed.lower())) <= KEPT_WORDS)
 
 
 def hide(text, found):
@@ -127,13 +128,16 @@ def hide(text, found):
                 continue
             if kind == "GENDER" and value.lower() in ("male", "female"):
                 continue  # "female ward" is work; the labelled and on-its-own patterns handle these
+            if kind == "NAME" and DENIALS & set(re.findall(r"\w+", value.lower())):
+                continue  # not hidden as a phrase, or "No, I do not" typed as a name would erase a denial
             replace(re.compile("(?i)" + _spaced(value)), kind)
 
     # First name and surname on their own. Only capitalised, so that "will" or "may" in a sentence stays.
     for name in found.get("names", []):
         if len(name) <= 80:
             for part in name.split():
-                if len(part.strip(".")) >= 3 and part.strip(".,").lower() not in KEPT_WORDS:
+                word = part.strip(".,").lower()
+                if len(part.strip(".")) >= 3 and word not in KEPT_WORDS and any(char.isalnum() for char in word):
                     forms = {part.capitalize(), part.upper()}
                     replace(re.compile("|".join(_spaced(f) for f in forms)), "NAME")
 
