@@ -417,10 +417,11 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
         seen = _seen(connection, candidate_id, screening)
         next_step, yours = waiting.next_step(connection, candidate_id)
 
+    markers = candidate.pop("markers")  # holds the real values: it must never be sent
     grouped = grouping.group(results) if screening["status"] == "done" else {"group": None, "good_met": 0, "good_total": 0}
     return candidate | grouped | {
         "next": next_step, "next_is_yours": yours,
-        "cv_text": _readable(screening["hidden_text"], candidate.pop("markers")),
+        "cv_text": _readable(screening["hidden_text"], markers),
         "seen": seen, "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
         "hidden_text": screening["hidden_text"], "model": screening["model"], "results": results, "to_ask": to_ask,
