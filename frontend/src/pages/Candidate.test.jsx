@@ -97,7 +97,7 @@ test('text can be pasted for a CV that could not be read', async () => {
 const decision = { choice: 'no', reason: 'No software sales.', decided_by: 'Asha', decided_at: '2026-12-30T10:00:00Z', version: 1 }
 
 test('the manager decides, but not without a reason', async () => {
-  let candidate = { ...done, decisions: [], history: [] }
+  let candidate = { ...done, check_id: 4, decisions: [], history: [] }
   const calls = fakeServer({
     'GET /api/candidates/9': () => [200, candidate],
     'POST /api/candidates/9/decision': () => {
@@ -116,7 +116,7 @@ test('the manager decides, but not without a reason', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
 
   expect(await screen.findByText(/Decided No by Asha/)).toBeTruthy()
-  expect(calls.find((c) => c.key === 'POST /api/candidates/9/decision').body).toEqual({ choice: 'no', reason: 'No software sales.' })
+  expect(calls.find((c) => c.key === 'POST /api/candidates/9/decision').body).toEqual({ choice: 'no', reason: 'No software sales.', check_id: 4 })
 })
 
 test('an old decision stays visible and the history is in order', async () => {

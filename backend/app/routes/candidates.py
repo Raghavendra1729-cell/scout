@@ -79,16 +79,22 @@ def _reason(value):
 class Decision(BaseModel):
     choice: Literal["yes", "no"]
     reason: Annotated[str, Field(max_length=2000), AfterValidator(_reason)]
+    check_id: int  # the check whose results were on the manager's screen
 
 
 @router.post("/candidates/{candidate_id}/decision", status_code=201)
 def decide(candidate_id: int, body: Decision, name: Manager, request: Request):
     """Only a person decides. A new decision is added; earlier ones stay."""
     with db.connect(request.app.state.database_url) as connection:
-        screening = _latest_screening(connection, candidate_id)
-        if screening is None:
+        # The job is locked, so new rules cannot be approved between looking and saving.
+        job = connection.execute(
+            "select j.id from jobs j join candidates c on c.job_id = j.id where c.id = %s for update of j",
+            [candidate_id]).fetchone()
+        if job is None:
             raise HTTPException(404, "No such candidate")
-        job_id = connection.execute("select job_id from candidates where id = %s", [candidate_id]).fetchone()["job_id"]
+        job_id, screening = job["id"], _latest_screening(connection, candidate_id)
+        if screening["id"] != body.check_id:
+            raise HTTPException(409, "The results changed since you opened this page. Reload it, then decide.")
         connection.execute(
             """insert into decisions (candidate_id, rule_version_id, choice, reason, decided_by)
                values (%s, %s, %s, %s, %s)""",
@@ -213,7 +219,7 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
         history = _history(connection, candidate["job_id"], candidate_id)
 
     return candidate | {
-        "status": screening["status"], "error": screening["error"], "version": screening["version"],
+        "check_id": screening["id"], "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
         "hidden_text": screening["hidden_text"], "model": screening["model"], "results": results, "to_ask": to_ask,
         "decisions": decisions, "history": history,

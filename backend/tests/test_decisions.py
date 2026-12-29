@@ -4,8 +4,10 @@ from test_batch import listing
 from test_screening import RULES, TARGET, checked, detail, make_job, rows, work
 
 
-def decide(manager, candidate_id, choice="yes", reason="Strong sales record."):
-    return manager.post(f"/api/candidates/{candidate_id}/decision", json={"choice": choice, "reason": reason})
+def decide(manager, candidate_id, choice="yes", reason="Strong sales record.", seen=None):
+    seen = seen or manager.get(f"/api/candidates/{candidate_id}").json().get("check_id", 0)
+    return manager.post(f"/api/candidates/{candidate_id}/decision",
+                        json={"choice": choice, "reason": reason, "check_id": seen})
 
 
 def test_the_manager_decides_with_a_reason(manager, database):
@@ -76,3 +78,14 @@ def test_deciding_needs_a_name_and_a_real_candidate(visitor, manager):
     assert decide(manager, 999).status_code == 404
     visitor.cookies.clear()
     assert decide(visitor, 1).status_code == 401
+
+
+def test_a_decision_on_results_that_have_since_changed_is_refused(manager, database):
+    job_id = make_job(manager)
+    seen = checked(manager, job_id)
+    manager.post(f"/api/jobs/{job_id}/approve", json={"rules": RULES[:2], "base_version": 1})
+
+    response = decide(manager, seen["id"], seen=seen["check_id"])
+
+    assert response.status_code == 409 and "Reload" in response.json()["detail"]
+    assert rows(database, "select * from decisions") == []

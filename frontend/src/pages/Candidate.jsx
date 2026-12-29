@@ -221,7 +221,7 @@ export default function Candidate({ id }) {
 
       <Decision decisions={candidate.decisions} latest={latest}
         onSave={async (choice, reason) => {
-          await api.decide(id, choice, reason)
+          await api.decide(id, choice, reason, candidate.check_id)
           await load()
         }} />
 
