@@ -6,7 +6,7 @@ Run on 30 December 2026, on a laptop, with the real model (DeepSeek V4.1 Flash o
 
 | Test | Result |
 |---|---|
-| Automated tests (stand-in AI) | 405 backend, 43 page tests pass |
+| Automated tests (stand-in AI) | 408 backend, 43 page tests pass |
 | Full run: nurse, sales, accountant, electrician, 5 CVs each, job to letter and ask why | 224 checks as expected, **13 not**. 221 s, 320 AI calls, $0.038 |
 | Fairness: 1 CV, 6 names, genders, ages and addresses, fresh calls | Hidden text identical (1 version of 6). All 4 outcomes identical for all 6 |
 | Same CV checked 5 times fresh, 6 rules | 0 outcomes changed. 1 rule quoted a different line |
@@ -44,4 +44,5 @@ Found by automated security review, each with a test:
 - **Drafted rules** sometimes add what the description does not say (a driving licence for a sales job) or are vague ("has worked on a busy ward"). The manager has to read them.
 - **Two people editing draft rules:** the last save wins, with no warning. Approved versions are safe.
 - **Hiding:** a one-word contact is hidden from free text even if it is an ordinary word; a plain handle typed among other words is not hidden.
+- **An applicant can type odd text as their own name or contact** to blank some words of their own CV or answers from what the AI sees. The manager always sees the originals.
 - **Limits of this testing:** short, tidy CVs written by us. Fairness varied name, gender, age and address only, not college, career gaps or writing style. Double clicks and a failing AI were tested against the server with a stand-in AI, not by clicking in a browser. The restart test did not run on the live server.

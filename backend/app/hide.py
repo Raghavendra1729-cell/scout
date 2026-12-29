@@ -139,6 +139,8 @@ def hide(text, found):
                 word = part.strip(".,").lower()
                 if len(part.strip(".")) >= 3 and word not in KEPT_WORDS and any(char.isalnum() for char in word):
                     forms = {part.capitalize(), part.upper()}
+                    if part[0].isupper():
+                        forms.add(part)  # as written, for "McDonald" or "Min-Jung"
                     replace(re.compile("|".join(_spaced(f) for f in forms)), "NAME")
 
     for kind, pattern in LABELLED.items():
