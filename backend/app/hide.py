@@ -79,7 +79,8 @@ KEPT_WORDS = {"not", "met", "unclear", "yes", "no", "never", "none", "and", "the
 
 def safe_to_hide(typed):
     """Whether something a person typed about themselves can be hidden without rewriting the evidence."""
-    return bool(typed) and not set(typed.lower().split()) <= KEPT_WORDS
+    return (bool(typed) and any(char.isalnum() for char in typed)  # punctuation alone identifies nobody
+            and not set(typed.lower().split()) <= KEPT_WORDS)
 
 
 def hide(text, found):
@@ -132,7 +133,7 @@ def hide(text, found):
     for name in found.get("names", []):
         if len(name) <= 80:
             for part in name.split():
-                if len(part.strip(".")) >= 3:
+                if len(part.strip(".")) >= 3 and part.strip(".,").lower() not in KEPT_WORDS:
                     forms = {part.capitalize(), part.upper()}
                     replace(re.compile("|".join(_spaced(f) for f in forms)), "NAME")
 

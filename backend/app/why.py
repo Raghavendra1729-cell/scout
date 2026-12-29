@@ -82,7 +82,10 @@ def answer(model, person, question, record):
     # so that a cut can never leave half a name behind.
     free = [" ".join(piece.split()) for pieces in record for piece in pieces if isinstance(piece, Free)]
     hidden_free, markers = chat.mask(person, BETWEEN.join(free))
-    hidden_free = iter(hidden_free.split(BETWEEN))
+    hidden_free = hidden_free.split(BETWEEN)
+    if len(hidden_free) != max(len(free), 1):  # hiding disturbed the separators: send nothing rather than guess
+        return {"recorded": False, "answer": NOT_RECORDED, "entries": []}
+    hidden_free = iter(hidden_free)
     shown = [line(next(hidden_free) if isinstance(piece, Free) else piece for piece in pieces)[:LINE] for pieces in record]
     hidden = "\n".join(f"{number}. {text}" for number, text in enumerate(shown, 1))
     hidden_question, _ = chat.mask(person, question)
