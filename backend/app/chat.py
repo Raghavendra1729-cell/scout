@@ -120,6 +120,7 @@ def advance(database_url, interview_id, model):
         cv = _cv_result(connection, interview["candidate_id"], rule["text"])
 
     asked = pairs(item)
+    cv = hidden_cv(interview, cv)
     found = _read_reply(model, interview, rule["text"], cv, asked)
     reply = said[-1]["text"]
     if found is None:  # the AI did not answer: a candidate is never held up
@@ -193,14 +194,24 @@ def mask(person, text):
     """Hides what was hidden in the CV, and contact details, before an answer is sent to the AI."""
     # Everything that was hidden in the CV is hidden here too.
     # including what they typed when applying, which the CV may not say
+    contact = person.get("applicant_contact") or ""
+    # The whole of what they typed, and each handle or number in it on its own.
+    pieces = [piece for piece in re.split(r"[\s,;/|]+", contact) if re.search(r"[@_\d]", piece)]
     known = {"NAME": [value for value in (person["name"], person.get("applicant_name")) if value],
-             "ADDRESS": [person["applicant_contact"]] if person.get("applicant_contact") else [], "BIRTH": [], "GENDER": []}
+             "ADDRESS": [value for value in [contact, *pieces] if value], "BIRTH": [], "GENDER": []}
     for marker, value in (person["markers"] or {}).items():
         kind = marker[1:].rsplit("_", 1)[0]
         if kind in known:
             known[kind].append(value)
     return hide.hide(text, {"names": known["NAME"], "addresses": known["ADDRESS"],
                             "birth_or_age": known["BIRTH"], "gender": known["GENDER"]})
+
+
+def hidden_cv(person, result):
+    """The CV result given to the AI, with its line hidden again: it may have been kept from another upload."""
+    if result and result["hidden_quote"]:
+        return result | {"hidden_quote": mask(person, result["hidden_quote"])[0]}
+    return result
 
 
 def pairs(item):
@@ -234,7 +245,8 @@ def assess(database_url, interview_id, model):
             if pairs(item):
                 items.append((rule, _cv_result(connection, interview["candidate_id"], rule["text"]), item))
 
-    shown = [(rule["text"], cv, [(q, mask(interview, a)[0]) for q, a in pairs(item)]) for rule, cv, item in items]
+    shown = [(rule["text"], hidden_cv(interview, cv), [(q, mask(interview, a)[0]) for q, a in pairs(item)])
+             for rule, cv, item in items]
     found = model.ask("judge chat", prompts.JUDGE, prompts.judge_text(shown), prompts.JUDGE_SHAPE,
                       prompts.judge_ok(len(items)))
     by_id = {result["rule_id"]: result for result in found["results"]}

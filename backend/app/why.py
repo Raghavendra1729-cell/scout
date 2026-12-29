@@ -6,6 +6,8 @@ from app import chat, hide
 from app.ai import prompts
 
 NOT_RECORDED = "That is not recorded."
+LINE = 700  # characters of one entry given to the AI
+WARNING = "This record holds instructions aimed at an AI. Read the entries yourself."
 SOURCES = {"cv": "CV check", "chat": "chat", "manager": "manager"}
 
 
@@ -14,7 +16,7 @@ def entries(connection, candidate_id, job_id):
     found = []
 
     def add(at, text):
-        found.append((at, len(found), " ".join(str(text).split())[:700]))
+        found.append((at, len(found), " ".join(str(text).split())))
 
     for event in connection.execute(
             """select actor, action, why, details, created_at from events
@@ -53,10 +55,22 @@ def entries(connection, candidate_id, job_id):
     return [text for _, _, text in sorted(found)]
 
 
+def warning(connection, candidate_id):
+    """A warning if the CV or a chat was flagged for instructions aimed at an AI."""
+    flagged = connection.execute(
+        """select 1 from screenings where candidate_id = %s and warnings::text like '%%instructions aimed%%'
+           union all
+           select 1 from interviews where candidate_id = %s and warning is not null limit 1""",
+        [candidate_id, candidate_id]).fetchone()
+    return WARNING if flagged else None
+
+
 def answer(model, person, question, record):
     """`person` has the candidate's name and markers, so both are hidden from the AI."""
     listed = "\n".join(f"{number}. {text}" for number, text in enumerate(record, 1))
     hidden, markers = chat.mask(person, listed)
+    # Shortened only after hiding, so that a cut can never leave half a name behind.
+    hidden = "\n".join(line[:LINE] for line in hidden.split("\n"))
     hidden_question, _ = chat.mask(person, question)
     found = model.ask("ask why", prompts.ASK, prompts.ask_text(hidden_question, hidden.translate(prompts.SHOWN)),
                       prompts.ASK_SHAPE, prompts.ask_ok)

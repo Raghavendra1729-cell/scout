@@ -47,7 +47,7 @@ def test_without_a_cited_entry_the_answer_is_not_recorded(manager, model):
                   {"recorded": True, "answer": "Entry 999 says so.", "used": [999]}]:
         model.why = reply
         answer = ask(manager, candidate_id, "What salary did they ask for?").json()
-        assert answer == {"recorded": False, "answer": "That is not recorded.", "entries": []}
+        assert answer == {"recorded": False, "answer": "That is not recorded.", "entries": [], "warning": None}
 
 
 def test_earlier_questions_are_not_treated_as_the_record(manager, model):

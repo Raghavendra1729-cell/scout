@@ -109,6 +109,9 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
         "screen", prompts.SCREEN,
         prompts.screen_text(candidate["title"], datetime.date.today().isoformat(), new, hidden),
         prompts.SCREEN_SHAPE, prompts.screen_ok(len(new)))
+    # A warning about instructions belongs to the CV text, so it comes along with any result that is kept.
+    if kept and _flagged(database_url, [found["from_screening"] for found in kept.values()]) and INSTRUCTIONS not in warnings:
+        warnings.append(INSTRUCTIONS)
     by_id = {result["rule_id"]: result for result in answer["results"]}
     results = [_verify(by_id[f"R{number}"], text, hidden, markers) | {"rule_id": rule["id"]}
                for number, rule in enumerate(new, 1)]
@@ -136,6 +139,12 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
         events.write(connection, "Scout", "cv checked", job_id=candidate["job_id"], candidate_id=candidate_id,
                      details={"model": model.name, "screening_id": screening_id, "rules_kept": len(kept), "results": [
                          {"rule_id": r["rule_id"], "outcome": r["outcome"], "ai_said": r["ai_said"]} for r in results]})
+
+
+def _flagged(database_url, screening_ids):
+    with db.connect(database_url) as connection:
+        return connection.execute("select 1 from screenings where id = any(%s) and warnings ? %s limit 1",
+                                  [screening_ids, INSTRUCTIONS]).fetchone() is not None
 
 
 def _hide(candidate, text, model):

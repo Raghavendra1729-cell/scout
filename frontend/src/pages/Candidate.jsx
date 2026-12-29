@@ -284,6 +284,7 @@ function AskWhy({ candidateId }) {
       {error && <p role="alert">{error}</p>}
       {found && (
         <div className="box">
+          {found.warning && <p className="warning">{found.warning}</p>}
           <p>{found.answer}</p>
           {found.entries.length > 0 && (
             <ul>{found.entries.map((entry) => <li key={entry.number}><span className="hint">Entry {entry.number}:</span> <span>{entry.text}</span></li>)}</ul>

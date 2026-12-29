@@ -297,13 +297,14 @@ def ask_why(candidate_id: int, body: Question, name: Manager, request: Request):
         if person is None:
             raise HTTPException(404, "No such candidate")
         record = why.entries(connection, candidate_id, person["job_id"])
+        flagged = why.warning(connection, candidate_id)
 
     found = why.answer(state.model, person, body.question, record)
     with db.connect(state.database_url) as connection:
         events.write(connection, name, "asked why", job_id=person["job_id"], candidate_id=candidate_id,
                      details={"question": body.question, "answer": found["answer"],
                               "used": [entry["text"] for entry in found["entries"]]})
-    return found
+    return found | {"warning": flagged}
 
 
 @router.post("/jobs/{job_id}/cvs", status_code=201)
