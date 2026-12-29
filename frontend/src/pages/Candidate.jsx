@@ -16,6 +16,7 @@ const WHAT = {
   'job added': () => 'added the job',
   'rules approved': (e) => `approved rules version ${e.version}`,
   'cv uploaded': (e) => `uploaded ${e.file_name || 'the CV'}`,
+  applied: (e) => `applied with ${e.file_name || 'a CV'}`,
   'cv unreadable': () => 'could not read the CV',
   'text pasted': () => 'pasted the text of the CV',
   'cv checked': (e) => `checked the CV against rules version ${e.version ?? '?'}`,
@@ -328,6 +329,7 @@ export default function Candidate({ id }) {
       <p className="hint">
         {candidate.file_name} · rules version {version}
         {candidate.pasted_by && ` · text pasted by ${candidate.pasted_by}, not read from the file`}
+        {candidate.applied_contact && ` · applied through the link · contact: ${candidate.applied_contact}`}
       </p>
       {latest > version && <p className="warning">The rules are now version {latest}. This result is for version {version}.</p>}
       {error && <p role="alert">{error}</p>}

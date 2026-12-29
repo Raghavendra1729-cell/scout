@@ -247,3 +247,21 @@ def judge_ok(rule_count):
         return base(data) and all(isinstance(r["differs_from_cv"], bool) for r in data["results"])
 
     return check
+
+
+ADVERT = """Write a job advert and a short outreach message from a job title and its approved requirements. Use ONLY these.
+Never state or invent a salary, benefits, hours, place, company name, team or anything else that is not listed.
+Plain, friendly words that speak to "you". Nothing about age, gender, family, religion, caste, origin, health or looks, and no coded stand-ins such as "young", "energetic", "native" or "culture fit".
+advert: under 180 words: one opening line, then "What you need:" with every must-have, then "Nice to have:" with the others if there are any.
+outreach: under 70 words, begins "Hello,", says what you are hiring for and invites the reader to apply."""
+
+ADVERT_SHAPE = _object({"advert": {"type": "string"}, "outreach": {"type": "string"}})
+
+
+def advert_text(title, rules):
+    listed = "\n".join(f"- {'Must have' if r['kind'] == 'must' else 'Nice to have'}: {r['text']}" for r in rules)
+    return f"<job>\nTitle: {title.translate(SHOWN)}\n{listed.translate(SHOWN)}\n</job>"
+
+
+def advert_ok(data):
+    return all(data[key].strip() for key in ("advert", "outreach"))

@@ -187,6 +187,78 @@ function Intake({ id, known, onDrafted, onManual }) {
   )
 }
 
+function Advert({ job, id, latest, reload }) {
+  const [words, setWords] = useState(null) // what is being edited, or null
+  const [error, setError] = useState('')
+  const [refused, setRefused] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const advert = job.advert
+
+  async function act(action) {
+    setBusy(true)
+    setError('')
+    setRefused(null)
+    try {
+      await action()
+    } catch (problem) {
+      setError(problem.message)
+      setRefused(problem.refused)
+    }
+    setBusy(false)
+  }
+
+  const draft = () => act(async () => setWords(await api.draftAdvert(id)))
+  const approve = (event) => {
+    event.preventDefault()
+    act(async () => {
+      await api.approveAdvert(id, words)
+      await reload()
+      setWords(null)
+    })
+  }
+  const close = (closed) => act(async () => {
+    await api.closeJob(id, closed)
+    await reload()
+  })
+
+  return (
+    <section>
+      <h2>Advert and apply link</h2>
+      {job.closed && <p className="warning">This job is closed: the apply link takes no applications.</p>}
+      {words ? (
+        <form onSubmit={approve}>
+          <label>Job advert<textarea rows="10" value={words.advert} onChange={(e) => setWords({ ...words, advert: e.target.value })} /></label>
+          <label>Outreach message<textarea rows="4" value={words.outreach} onChange={(e) => setWords({ ...words, outreach: e.target.value })} /></label>
+          <button disabled={busy}>Approve these words</button>{' '}
+          <button type="button" className="quiet" onClick={() => setWords(null)}>Cancel</button>
+        </form>
+      ) : advert ? (
+        <>
+          <p>Apply link: <span className="box">{window.location.origin + advert.apply_path}</span></p>
+          {advert.rules_version < latest && <p className="warning">This advert was written from rules version {advert.rules_version}.</p>}
+          <details>
+            <summary>The advert and outreach message, approved by {advert.approved_by}</summary>
+            <p className="pasted box">{advert.advert}</p>
+            <p className="pasted box">{`${advert.outreach}\n\nApply here: ${window.location.origin + advert.apply_path}`}</p>
+          </details>
+          <p>
+            <button className="quiet" disabled={busy} onClick={() => setWords({ advert: advert.advert, outreach: advert.outreach })}>Edit</button>{' '}
+            <button className="quiet" disabled={busy} onClick={draft}>Draft again</button>{' '}
+            <button className="quiet" disabled={busy} onClick={() => close(!job.closed)}>{job.closed ? 'Reopen this job' : 'Close this job'}</button>
+          </p>
+        </>
+      ) : (
+        <p>
+          <button className="quiet" disabled={busy} onClick={draft}>{busy ? 'Writing…' : 'Draft the advert'}</button>{' '}
+          <span className="hint">Written from the approved rules. Nothing is public until you approve it.</span>
+        </p>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <Refused items={refused} />
+    </section>
+  )
+}
+
 export default function Job({ id }) {
   const [job, setJob] = useState(null)
   const [rules, setRules] = useState(null) // null when the rules are not being edited
@@ -301,6 +373,8 @@ export default function Job({ id }) {
           <button className="quiet" onClick={() => setRules(job.draft)}>Change rules</button>
         </section>
       )}
+
+      {!rules && <Advert job={job} id={id} latest={latest.number} reload={load} />}
 
       {!rules && <Candidates jobId={id} latest={latest.number} />}
 

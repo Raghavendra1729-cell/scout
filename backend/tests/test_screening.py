@@ -275,3 +275,7 @@ def test_an_interview_only_rule_is_not_checked_in_the_cv(manager, model):
     assert seen["to_ask"] == [{"kind": "must", "rule": ASK["text"], "question": ASK["question"]}]
     [listed] = manager.get(f"/api/jobs/{seen['job_id']}/candidates").json()["candidates"]
     assert listed["unclear"] == 3
+
+
+def job_of(manager, job_id):
+    return manager.get(f"/api/jobs/{job_id}").json()

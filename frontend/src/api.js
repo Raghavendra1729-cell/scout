@@ -42,6 +42,17 @@ export const getJob = (id) => call('GET', `/api/jobs/${id}`)
 export const saveRules = (id, rules) => call('PUT', `/api/jobs/${id}/rules`, { rules })
 export const approveRules = (id, rules, baseVersion) =>
   call('POST', `/api/jobs/${id}/approve`, { rules, base_version: baseVersion })
+export const draftAdvert = (id) => call('POST', `/api/jobs/${id}/advert`)
+export const approveAdvert = (id, words) => call('POST', `/api/jobs/${id}/advert/approve`, words)
+export const closeJob = (id, closed) => call('POST', `/api/jobs/${id}/close`, { closed })
+export const getApplyPage = (token) => call('GET', `/api/apply/${token}`)
+export function sendApplication(token, name, contact, file) {
+  const form = new FormData()
+  form.append('name', name)
+  form.append('contact', contact)
+  form.append('file', file)
+  return call('POST', `/api/apply/${token}`, form)
+}
 export const getCandidates = (jobId) => call('GET', `/api/jobs/${jobId}/candidates`)
 export const getCandidate = (id) => call('GET', `/api/candidates/${id}`)
 export const decide = (id, choice, reason, seen, keep) =>

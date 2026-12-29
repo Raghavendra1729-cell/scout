@@ -73,7 +73,7 @@ def reset_interrupted(database_url, keep=()):
 def _check(database_url, screening_id, candidate_id, version_id, model):
     with db.connect(database_url) as connection:
         candidate = connection.execute(
-            "select c.job_id, c.text, c.read_warning, j.title from candidates c join jobs j on j.id = c.job_id"
+            "select c.job_id, c.text, c.read_warning, c.applicant_name, j.title from candidates c join jobs j on j.id = c.job_id"
             " where c.id = %s", [candidate_id]).fetchone()
         rules = connection.execute(
             "select id, kind, text from rules where rule_version_id = %s and not ask_only order by id", [version_id]).fetchall()
@@ -140,6 +140,8 @@ def _hide(candidate, text, model):
     # The model saw look-alike angle brackets, so its finds are also tried as the CV really writes them.
     personal = {key: [form for value in values for form in {value.translate(prompts.WRITTEN), value}]
                 for key, values in personal.items()}
+    if candidate["applicant_name"]:  # what they typed when applying is hidden too
+        personal["names"] = personal["names"] + [candidate["applicant_name"]]
     hidden, markers = hide.hide(text, personal)
 
     names = [name.strip() for name in personal["names"] if name.strip() and name.strip().lower() in text.lower()]

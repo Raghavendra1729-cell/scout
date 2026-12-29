@@ -44,7 +44,7 @@ def _said(connection, interview_id):
            group by res.id, r.id order by r.id""", [interview_id]).fetchall()
 
 
-def _add(state, job_id, actor, file):
+def add_cv(state, job_id, actor, file, applicant=(None, None)):
     """Saves one file as a candidate waiting to be checked. Raises extract.Refused if it is outside the limits."""
     file_name = (file.filename or "cv").replace("\x00", "")[-200:]
     data = file.file.read(extract.MAX_BYTES + 1)
@@ -67,14 +67,15 @@ def _add(state, job_id, actor, file):
         version_id = connection.execute(
             "select id from rule_versions where job_id = %s order by number desc limit 1", [job_id]).fetchone()["id"]
         candidate_id = connection.execute(
-            """insert into candidates (job_id, file_path, file_name, text, text_source, read_warning)
-               values (%s, %s, %s, %s, %s, %s) returning id""",
-            [job_id, path.name, file_name, text, "file" if text else None, warning]).fetchone()["id"]
+            """insert into candidates (job_id, file_path, file_name, text, text_source, read_warning,
+                                       applicant_name, applicant_contact)
+               values (%s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+            [job_id, path.name, file_name, text, "file" if text else None, warning, *applicant]).fetchone()["id"]
         connection.execute(
             """insert into screenings (candidate_id, rule_version_id, status, error, warnings)
                values (%s, %s, %s, %s, %s)""",
             [candidate_id, version_id, "needs text" if unreadable else "waiting", unreadable, Jsonb([])])
-        events.write(connection, actor, "cv uploaded", job_id=job_id, candidate_id=candidate_id,
+        events.write(connection, actor, "applied" if applicant[0] else "cv uploaded", job_id=job_id, candidate_id=candidate_id,
                      details={"file_name": file_name})
         if unreadable:
             events.write(connection, "Scout", "cv unreadable", job_id=job_id, candidate_id=candidate_id,
@@ -295,7 +296,7 @@ def upload_cvs(job_id: int, files: list[UploadFile], name: Manager, request: Req
     added, refused = [], []
     for file in files:
         try:
-            added.append(_add(state, job_id, name, file))
+            added.append(add_cv(state, job_id, name, file))
         except extract.Refused as error:  # one bad file does not stop the others
             refused.append({"file_name": file.filename, "why": str(error)})
     state.wake.set()
@@ -352,7 +353,8 @@ def retry(candidate_id: int, name: Manager, request: Request):
 def get_candidate(candidate_id: int, name: Manager, request: Request):
     with db.connect(request.app.state.database_url) as connection:
         candidate = connection.execute(
-            """select c.id, c.job_id, j.title as job_title, c.name, c.file_name, c.pasted_by
+            """select c.id, c.job_id, j.title as job_title, j.is_sample, coalesce(c.applicant_name, c.name) as name,
+                      c.applicant_contact as applied_contact, c.file_name, c.pasted_by
                from candidates c join jobs j on j.id = c.job_id where c.id = %s""", [candidate_id]).fetchone()
         if candidate is None:
             raise HTTPException(404, "No such candidate")
@@ -382,7 +384,7 @@ def list_candidates(job_id: int, name: Manager, request: Request):
     listed = []
     with db.connect(request.app.state.database_url) as connection:
         for candidate in connection.execute(
-                "select id, name, file_name from candidates where job_id = %s order by id", [job_id]).fetchall():
+                "select id, coalesce(applicant_name, name) as name, file_name from candidates where job_id = %s order by id", [job_id]).fetchall():
             screening = _latest_screening(connection, candidate["id"])
             found, _ = grouping.current(connection, candidate["id"], screening)
             interview = connection.execute(

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import * as api from './api.js'
+import Apply from './pages/Apply.jsx'
 import DemoNotice from './DemoNotice.jsx'
 import Candidate from './pages/Candidate.jsx'
 import Chat from './pages/Chat.jsx'
@@ -9,13 +10,13 @@ import Login from './pages/Login.jsx'
 import NewJob from './pages/NewJob.jsx'
 
 export default function App() {
-  // A candidate's private link: no name, no manager pages.
-  const token = window.location.pathname.match(/^\/chat\/([\w-]+)$/)?.[1]
+  // A candidate's or applicant's link: no name, no manager pages.
+  const [, kind, token] = window.location.pathname.match(/^\/(chat|apply)\/([\w-]+)$/) ?? []
   if (token) {
     return (
       <>
         <DemoNotice />
-        <main><Chat token={token} /></main>
+        <main>{kind === 'chat' ? <Chat token={token} /> : <Apply token={token} />}</main>
       </>
     )
   }

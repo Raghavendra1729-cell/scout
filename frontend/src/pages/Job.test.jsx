@@ -247,3 +247,30 @@ test('a rule can be marked to ask in the interview', async () => {
   await screen.findByText('Draft saved. It is not approved yet.')
   expect(calls.find((c) => c.key === 'PUT /api/jobs/7/rules').body.rules[0].ask).toBe(true)
 })
+
+test('the manager has Scout draft the advert, edits it, approves it and can close the job', async () => {
+  let job = { ...approved, advert: null, closed: false }
+  const calls = fakeServer({
+    ...nobody,
+    'GET /api/jobs/7': () => [200, job],
+    'POST /api/jobs/7/advert': [200, { advert: 'Wanted.', outreach: 'Hello.' }],
+    'POST /api/jobs/7/advert/approve': () => {
+      job = { ...job, advert: { advert: 'Wanted now.', outreach: 'Hello.', approved_by: 'Asha', rules_version: 1, apply_path: '/apply/abc' } }
+      return [201, {}]
+    },
+    'POST /api/jobs/7/close': () => {
+      job = { ...job, closed: true }
+      return [200, {}]
+    },
+  })
+  render(<Job id={7} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Draft the advert' }))
+  fireEvent.change(await screen.findByLabelText('Job advert'), { target: { value: 'Wanted now.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Approve these words' }))
+
+  expect((await screen.findAllByText(/\/apply\/abc/)).length).toBe(2) // on its own and in the outreach message
+  expect(calls.find((c) => c.key === 'POST /api/jobs/7/advert/approve').body).toEqual({ advert: 'Wanted now.', outreach: 'Hello.' })
+  fireEvent.click(screen.getByRole('button', { name: 'Close this job' }))
+  expect(await screen.findByText(/This job is closed/)).toBeTruthy()
+})

@@ -165,7 +165,11 @@ def get_job(job_id: int, name: Manager, request: Request):
         job = _job(connection, job_id)
         approved = rules.versions(connection, job_id)
         draft = rules.draft(connection, job_id)
+        from app.routes.advert import current  # imported here: advert.py builds on this module
+        advert = current(connection, job_id)
+        closed = connection.execute("select closed_at from jobs where id = %s", [job_id]).fetchone()["closed_at"] is not None
     return job | {
+        "advert": advert, "closed": closed,
         "draft": draft,
         "versions": approved,
         "unapproved_changes": rules.has_unapproved_changes(draft, approved),

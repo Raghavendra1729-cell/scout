@@ -18,6 +18,7 @@ class FakeModel:
                                  "question": "Is your registration current?"}], "refused": []}
         self.unfair = ["family plans"]
         self.follow_up = None  # (question, reason) to always ask one
+        self.advert = {"advert": "Sales executive wanted.", "outreach": "Hello, we are hiring."}
         self.asked = (False, True)  # did the candidate ask something, and did they also answer
         self.judged = {}  # rule id -> (outcome, quote), for the chat
         self.differs = set()
@@ -43,6 +44,8 @@ class FakeModel:
                 verdicts.append({"number": int(number), "fair": not unfair,
                                  "why": "It favours some groups." if unfair else ""})
             answer = {"verdicts": verdicts}
+        elif purpose == "advert":
+            answer = self.advert
         elif purpose == "follow up":
             question, reason = self.follow_up or ("", "")
             answer = {"follow_up": bool(self.follow_up), "question": question, "reason": reason,
