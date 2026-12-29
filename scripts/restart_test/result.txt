@@ -1,0 +1,12 @@
+database ready
+check 21 failed: OperationalError
+check 22 failed: OperationalError
+check 23 failed: OperationalError
+check 24 failed: OperationalError
+1. app killed (SIGKILL). In the database: {'waiting': 18, 'in progress': 4, 'done': 8}
+2. app started again: {'waiting': 18, 'in progress': 4, 'done': 8}
+3. database stopped in the middle of the batch
+4. database back: {'waiting': 2, 'in progress': 8, 'done': 20}
+5. 15 seconds later, app not restarted: {'done': 30}
+6. finished: {'done': 30}
+candidates: 30 | checks with exactly one result per rule: 30 | results finished before the kill still there: True

@@ -103,28 +103,56 @@ test('a saved draft is still there after closing and reopening the editor', asyn
   expect(screen.getByLabelText('Rule 1').value).toBe('Current registration')
 })
 
-test('a CV is uploaded and its candidate opened', async () => {
+const progress = (part) => ({ total: 0, checked: 0, pending: 0, needs_text: 0, failed: 0, ...part })
+const person = (part) => ({ status: 'done', version: 1, met: 0, not_met: 0, unclear: 0, group: 'met', good_met: 0, good_total: 0, name: null, ...part })
+
+test('many CVs are uploaded together and progress is shown until they are checked', async () => {
+  let listing = { candidates: [], progress: progress() }
   const calls = fakeServer({
-    ...nobody,
     'GET /api/jobs/7': [200, approved],
-    'POST /api/jobs/7/cvs': [201, { candidate_id: 9 }],
+    'GET /api/jobs/7/candidates': () => [200, listing],
+    'POST /api/jobs/7/cvs': () => {
+      listing = { candidates: [person({ id: 9, file_name: 'a.pdf', status: 'waiting', group: null })], progress: progress({ total: 2, checked: 1, pending: 1 }) }
+      return [201, { added: [{ id: 9 }], refused: [{ file_name: 'virus.exe', why: 'Upload a PDF, Word or text file.' }] }]
+    },
   })
-  const went = []
-  render(<Job id={7} go={(to) => went.push(to)} />)
+  render(<Job id={7} />)
 
-  const file = new File(['pdf'], 'meera.pdf', { type: 'application/pdf' })
-  fireEvent.change(await screen.findByLabelText('CV file (PDF, Word or text, up to 5 MB)'), { target: { files: [file] } })
-  fireEvent.submit(screen.getByRole('button', { name: 'Check this CV' }).closest('form'))
+  const files = [new File(['1'], 'a.pdf'), new File(['2'], 'virus.exe')]
+  fireEvent.change(await screen.findByLabelText('CV files (PDF, Word or text, up to 30, 5 MB each)'), { target: { files } })
+  fireEvent.submit(screen.getByRole('button', { name: 'Upload and check' }).closest('form'))
 
-  await waitFor(() => expect(went).toEqual(['/candidates/9']))
-  expect(calls.find((c) => c.key === 'POST /api/jobs/7/cvs').body.get('file').name).toBe('meera.pdf')
+  expect(await screen.findByText('1 of 2 checked. 1 still to do.')).toBeTruthy()
+  expect(screen.getByText(/virus.exe: Upload a PDF/)).toBeTruthy()
+  expect(calls.find((c) => c.key === 'POST /api/jobs/7/cvs').body.getAll('files').map((f) => f.name)).toEqual(['a.pdf', 'virus.exe'])
+
+  listing = { candidates: [person({ id: 9, file_name: 'a.pdf' })], progress: progress({ total: 2, checked: 2 }) }
+  expect(await screen.findByText('2 of 2 checked.', {}, { timeout: 4000 })).toBeTruthy()
+})
+
+test('candidates are shown in three groups, with the good-to-haves counted', async () => {
+  fakeServer({
+    'GET /api/jobs/7': [200, approved],
+    'GET /api/jobs/7/candidates': [200, { progress: progress({ total: 4 }), candidates: [
+      person({ id: 1, file_name: 'a.pdf', name: 'All Met', good_met: 2, good_total: 3 }),
+      person({ id: 2, file_name: 'b.pdf', name: 'Some Unclear', group: 'check' }),
+      person({ id: 3, file_name: 'c.pdf', name: 'Missing One', group: 'not_met' }),
+      person({ id: 4, file_name: 'scan.pdf', status: 'needs text', group: null }),
+    ] }],
+  })
+  render(<Job id={7} />)
+
+  await screen.findByRole('link', { name: 'All Met' })
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+    'All must-haves met (1)', 'Needs checking (1)', 'A must-have not met (1)', 'Not checked (1)'])
+  expect(screen.getByText(/2 of 3 good-to-haves/)).toBeTruthy()
 })
 
 test('the job lists its candidates with what was found', async () => {
   fakeServer({
     'GET /api/jobs/7': [200, approved],
     'GET /api/jobs/7/candidates': [200, { candidates: [
-      { id: 9, name: 'Meera Nair', file_name: 'meera.pdf', status: 'done', version: 1, met: 3, not_met: 1, unclear: 1 },
+      { id: 9, name: 'Meera Nair', file_name: 'meera.pdf', status: 'done', version: 1, met: 3, not_met: 1, unclear: 1, group: 'not_met' },
       { id: 10, name: null, file_name: 'scan.pdf', status: 'needs text', version: 1, met: 0, not_met: 0, unclear: 0 },
     ] }],
   })
@@ -141,8 +169,8 @@ test('counts from older rules say which version they are for', async () => {
   fakeServer({
     'GET /api/jobs/7': [200, { ...approved, versions: [version2, version1] }],
     'GET /api/jobs/7/candidates': [200, { candidates: [
-      { id: 9, name: 'Meera Nair', file_name: 'm.pdf', status: 'done', version: 1, met: 3, not_met: 1, unclear: 1 },
-      { id: 11, name: 'Asha Rao', file_name: 'a.pdf', status: 'done', version: 2, met: 2, not_met: 0, unclear: 0 },
+      { id: 9, name: 'Meera Nair', file_name: 'm.pdf', status: 'done', version: 1, met: 3, not_met: 1, unclear: 1, group: 'not_met' },
+      { id: 11, name: 'Asha Rao', file_name: 'a.pdf', status: 'done', version: 2, met: 2, not_met: 0, unclear: 0, group: 'met' },
     ] }],
   })
   render(<Job id={7} />)

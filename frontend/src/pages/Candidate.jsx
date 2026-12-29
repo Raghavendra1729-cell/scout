@@ -7,6 +7,7 @@ export default function Candidate({ id }) {
   const [candidate, setCandidate] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pasted, setPasted] = useState('')
 
   const load = () => api.getCandidate(id).then(setCandidate)
 
@@ -14,16 +15,30 @@ export default function Candidate({ id }) {
     load().catch((problem) => setError(problem.message))
   }, [id])
 
-  async function retry() {
+  // While the check is waiting or running, look again every couple of seconds.
+  const pending = candidate?.status === 'waiting' || candidate?.status === 'in progress'
+  useEffect(() => {
+    if (!pending) return
+    const timer = setTimeout(() => load().catch((problem) => setError(problem.message)), 2000)
+    return () => clearTimeout(timer)
+  }, [candidate])
+
+  async function act(action) {
     setBusy(true)
     setError('')
     try {
-      await api.retryCheck(id)
+      await action()
     } catch (problem) {
       setError(problem.message)
     }
     await load().catch((problem) => setError(problem.message))
     setBusy(false)
+  }
+
+  const retry = () => act(() => api.retryCheck(id))
+  const paste = (event) => {
+    event.preventDefault()
+    act(() => api.pasteText(id, pasted))
   }
 
   if (!candidate) return error ? <p role="alert">{error}</p> : <p>Loading…</p>
@@ -34,7 +49,10 @@ export default function Candidate({ id }) {
     <>
       <p><a href={`/jobs/${candidate.job_id}`}>← {candidate.job_title}</a></p>
       <h1>{candidate.name || candidate.file_name}</h1>
-      <p className="hint">{candidate.file_name} · checked against rules version {version}</p>
+      <p className="hint">
+        {candidate.file_name} · rules version {version}
+        {candidate.pasted_by && ` · text pasted by ${candidate.pasted_by}, not read from the file`}
+      </p>
       {latest > version && <p className="warning">The rules are now version {latest}. This result is for version {version}.</p>}
       {error && <p role="alert">{error}</p>}
 
@@ -42,19 +60,25 @@ export default function Candidate({ id }) {
         <div className="warning">
           <p><strong>This CV could not be read, so there is no result.</strong> It has not been judged.</p>
           <p>{candidate.error}</p>
-          <p>Upload a PDF or Word file with selectable text.</p>
+          <form onSubmit={paste}>
+            <label>
+              Paste the text of the CV
+              <textarea rows="10" value={pasted} onChange={(e) => setPasted(e.target.value)} />
+            </label>
+            <button disabled={busy}>Check this text</button>
+          </form>
         </div>
       )}
 
-      {(status === 'failed' || status === 'waiting') && (
+      {status === 'failed' && (
         <div className="warning">
           <p><strong>The check did not finish.</strong> This is not a judgement on the candidate.</p>
           <p>{candidate.error}</p>
-          <button onClick={retry} disabled={busy}>{busy ? 'Checking…' : 'Try again'}</button>
+          <button onClick={retry} disabled={busy}>Try again</button>
         </div>
       )}
 
-      {status === 'in progress' && <p className="next">The check is still running. Reload in a few seconds.</p>}
+      {pending && <p className="next">{status === 'waiting' ? 'This CV is waiting to be checked.' : 'This CV is being checked.'} The page updates by itself.</p>}
 
       {status === 'done' && (
         <>

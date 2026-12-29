@@ -1,9 +1,8 @@
 """One CV from upload to result with proof, with a fake AI."""
 
 import pytest
-from fastapi.testclient import TestClient
 
-from app import db
+from app import db, worker
 from app.ai import prompts
 
 from files import lines, pdf
@@ -32,13 +31,20 @@ def make_job(manager, rules=RULES):
 
 
 def upload(manager, job_id, data=CV, name="meera.pdf"):
-    return manager.post(f"/api/jobs/{job_id}/cvs", files={"file": (name, data)})
+    return manager.post(f"/api/jobs/{job_id}/cvs", files=[("files", (name, data))])
+
+
+def work(manager):
+    """Does what the background worker does, here and now."""
+    worker.drain(manager.app.state)
 
 
 def checked(manager, job_id=None, **changes):
     response = upload(manager, job_id or make_job(manager), **changes)
     assert response.status_code == 201, response.text
-    return detail(manager, response.json()["candidate_id"])
+    [added] = response.json()["added"]
+    work(manager)
+    return detail(manager, added["id"])
 
 
 def detail(manager, candidate_id):
@@ -121,8 +127,8 @@ def test_files_outside_the_limits_are_refused_and_nothing_is_saved(manager, data
     job_id = make_job(manager)
 
     for data, name in ((b"MZ", "cv.exe"), (b"x" * (5 * 1024 * 1024 + 1), "big.pdf")):
-        response = upload(manager, job_id, data, name)
-        assert response.status_code == 422 and response.json()["detail"]
+        answer = upload(manager, job_id, data, name).json()
+        assert answer["added"] == [] and answer["refused"][0]["why"]
     assert rows(database, "select * from candidates") == []
 
 
@@ -143,6 +149,7 @@ def test_when_the_ai_fails_nothing_counts_against_the_person_and_it_can_be_retri
     model.fail = None
     model.answers = {"R1": ("met", TARGET)}
     assert manager.post(f"/api/candidates/{seen['id']}/check").status_code == 200
+    work(manager)
 
     again = detail(manager, seen["id"])
     assert (again["status"], again["error"], again["results"][0]["outcome"]) == ("done", None, "met")
@@ -160,17 +167,6 @@ def test_an_unexpected_error_does_not_leave_a_check_stuck(manager, model):
     model.fail = "crash"
 
     assert checked(manager)["status"] == "failed"
-
-
-def test_a_check_cut_off_by_a_restart_can_be_retried(manager, app, database):
-    seen = checked(manager)
-    with db.connect(database["app"]) as connection:
-        connection.execute("update screenings set status = 'in progress'")
-
-    with TestClient(app):  # starting the app again
-        pass
-
-    assert detail(manager, seen["id"])["status"] == "failed"
 
 
 def test_the_same_cv_again_gives_the_saved_result_without_new_ai_calls(manager, model, database):
@@ -205,7 +201,8 @@ def test_the_job_lists_its_candidates(manager, model):
     [candidate] = manager.get(f"/api/jobs/{job_id}/candidates").json()["candidates"]
 
     assert candidate == {"id": seen["id"], "name": "Meera Nair", "file_name": "meera.pdf", "status": "done",
-                         "version": 1, "met": 1, "not_met": 0, "unclear": 2}
+                         "version": 1, "met": 1, "not_met": 0, "unclear": 2,
+                         "group": "check", "good_met": 0, "good_total": 1}
 
 
 def test_the_file_is_kept_under_a_safe_name(manager, tmp_path):
@@ -216,7 +213,7 @@ def test_the_file_is_kept_under_a_safe_name(manager, tmp_path):
 
 
 def test_candidates_need_a_login(visitor):
-    assert visitor.post("/api/jobs/1/cvs", files={"file": ("a.pdf", b"x")}).status_code == 401
+    assert visitor.post("/api/jobs/1/cvs", files=[("files", ("a.pdf", b"x"))]).status_code == 401
     assert visitor.get("/api/candidates/1").status_code == 401
     assert visitor.get("/api/jobs/1/candidates").status_code == 401
     assert visitor.post("/api/candidates/1/check").status_code == 401

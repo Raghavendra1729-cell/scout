@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, BaseModel, Field
 
-from app import auth, db, events, extract, fairness, intake, rules
+from app import auth, db, events, extract, fairness, intake, rules, screen
 from app.ai.client import ModelError
 
 
@@ -257,4 +257,7 @@ def approve_rules(job_id: int, body: Approval, name: Manager, request: Request):
     with _connect(request) as connection:
         _job(connection, job_id, lock=True)  # one approval at a time for a job
         number = rules.approve(connection, job_id, listed, body.base_version, name)
+        version_id = connection.execute(
+            "select id from rule_versions where job_id = %s and number = %s", [job_id, number]).fetchone()["id"]
+        screen.queue_again(connection, job_id, version_id)  # in the same transaction as the new version
     return {"version": number}

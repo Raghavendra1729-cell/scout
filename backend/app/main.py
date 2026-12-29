@@ -9,7 +9,7 @@ import psycopg
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 
-from app import config, rules, screen
+from app import config, rules, screen, worker
 from app.ai.client import Model, ModelError
 from app.routes import candidates, manager, public
 
@@ -21,7 +21,9 @@ def create_app(database_url=None, static_dir=None, session_secret=None, model=No
             screen.reset_interrupted(app.state.database_url)
         except psycopg.Error:
             logging.getLogger("scout").error("could not reset interrupted checks: database not reachable")
+        stop_worker = worker.start(app.state)
         yield
+        stop_worker()
 
     app = FastAPI(title="Scout", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.database_url = database_url or config.database_url()

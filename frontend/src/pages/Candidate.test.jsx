@@ -72,3 +72,24 @@ test('interview-only rules are listed as still to be asked', async () => {
   expect(await screen.findByText('To be asked in the interview')).toBeTruthy()
   expect(screen.getByText('Works until 2 am')).toBeTruthy()
 })
+
+test('text can be pasted for a CV that could not be read', async () => {
+  let candidate = { ...done, name: null, status: 'needs text', error: 'It may be a scan.', results: [], hidden_text: null }
+  const calls = fakeServer({
+    'GET /api/candidates/9': () => [200, candidate],
+    'PUT /api/candidates/9/text': () => {
+      candidate = { ...done, status: 'waiting', results: [] }
+      return [200, {}]
+    },
+  })
+  render(<Candidate id={9} />)
+
+  fireEvent.change(await screen.findByLabelText('Paste the text of the CV'), { target: { value: 'Meera Nair, sales' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Check this text' }))
+
+  expect(await screen.findByText(/waiting to be checked/)).toBeTruthy()
+  expect(calls.find((c) => c.key === 'PUT /api/candidates/9/text').body).toEqual({ text: 'Meera Nair, sales' })
+
+  candidate = done
+  expect(await screen.findByRole('table', {}, { timeout: 4000 })).toBeTruthy()
+})

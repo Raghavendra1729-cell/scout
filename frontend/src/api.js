@@ -45,9 +45,10 @@ export const approveRules = (id, rules, baseVersion) =>
 export const getCandidates = (jobId) => call('GET', `/api/jobs/${jobId}/candidates`)
 export const getCandidate = (id) => call('GET', `/api/candidates/${id}`)
 export const retryCheck = (id) => call('POST', `/api/candidates/${id}/check`)
-export function uploadCv(jobId, file) {
+export const pasteText = (id, text) => call('PUT', `/api/candidates/${id}/text`, { text })
+export function uploadCvs(jobId, files) {
   const form = new FormData()
-  form.append('file', file)
+  files.forEach((file) => form.append('files', file))
   return call('POST', `/api/jobs/${jobId}/cvs`, form)
 }
 export const askQuestions = (id) => call('POST', `/api/jobs/${id}/questions`)

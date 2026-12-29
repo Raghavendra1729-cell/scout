@@ -19,58 +19,108 @@ function RuleList({ rules }) {
   )
 }
 
+const GROUPS = [['met', 'All must-haves met'], ['check', 'Needs checking'], ['not_met', 'A must-have not met'], [null, 'Not checked']]
+
 function Summary({ candidate, latest }) {
   if (candidate.status === 'needs text') return 'Could not be read. Not judged.'
-  if (candidate.status === 'failed' || candidate.status === 'waiting') return 'Check not finished. Not judged.'
+  if (candidate.status === 'failed') return 'Check failed. Not judged.'
+  if (candidate.status === 'waiting') return 'Waiting to be checked.'
   if (candidate.status === 'in progress') return 'Being checked…'
-  const counts = `${candidate.met} met, ${candidate.not_met} not met, ${candidate.unclear} unclear`
-  if (candidate.version >= latest) return counts
-  return `${counts} (for rules version ${candidate.version}; the rules are now version ${latest})`
+  const counts = [`${candidate.met} met, ${candidate.not_met} not met, ${candidate.unclear} unclear`]
+  if (candidate.good_total) counts.push(`${candidate.good_met} of ${candidate.good_total} good-to-haves`)
+  const older = candidate.version < latest ? ` (for rules version ${candidate.version}; the rules are now version ${latest})` : ''
+  return counts.join(' · ') + older
 }
 
-function Candidates({ jobId, latest, go }) {
-  const [candidates, setCandidates] = useState([])
-  const [file, setFile] = useState(null)
+function summary({ total, checked, pending, needs_text: unread, failed }) {
+  const parts = [`${checked} of ${total} checked.`]
+  if (pending) parts.push(`${pending} still to do.`)
+  if (unread) parts.push(`${unread} could not be read.`)
+  if (failed) parts.push(`${failed} failed.`)
+  return parts.join(' ')
+}
+
+function Candidates({ jobId, latest }) {
+  const [listing, setListing] = useState(null)
+  const [files, setFiles] = useState([])
+  const [refused, setRefused] = useState([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const load = () => api.getCandidates(jobId).then(setListing).catch((problem) => setError(problem.message))
+
   useEffect(() => {
-    api.getCandidates(jobId).then((answer) => setCandidates(answer.candidates)).catch((problem) => setError(problem.message))
-  }, [jobId])
+    load()
+  }, [jobId, latest])
+
+  // While anything is waiting, look again every couple of seconds.
+  useEffect(() => {
+    if (!listing?.progress?.pending) return
+    const timer = setTimeout(load, 2000)
+    return () => clearTimeout(timer)
+  }, [listing])
 
   async function upload(event) {
     event.preventDefault()
-    if (!file) return setError('Choose a file first.')
+    const form = event.target
+    if (!files.length) return setError('Choose at least one file first.')
+    if (files.length > 30) return setError('Upload at most 30 CVs at a time.')
     setBusy(true)
     setError('')
+    setRefused([])
     try {
-      const answer = await api.uploadCv(jobId, file)
-      go(`/candidates/${answer.candidate_id}`)
+      setRefused((await api.uploadCvs(jobId, files)).refused)
+      setFiles([])
+      form.reset()
+      await load()
     } catch (problem) {
       setError(problem.message)
-      setBusy(false)
     }
+    setBusy(false)
   }
+
+  const candidates = listing?.candidates ?? []
+  const progress = listing?.progress
 
   return (
     <section>
       <h2>Candidates</h2>
       <form onSubmit={upload}>
         <label>
-          CV file (PDF, Word or text, up to 5 MB)
-          <input type="file" accept=".pdf,.docx,.txt" onChange={(e) => setFile(e.target.files[0])} />
+          CV files (PDF, Word or text, up to 30, 5 MB each)
+          <input type="file" multiple accept=".pdf,.docx,.txt" onChange={(e) => setFiles([...e.target.files])} />
         </label>
         {error && <p role="alert">{error}</p>}
-        <button disabled={busy}>{busy ? 'Checking… this can take half a minute' : 'Check this CV'}</button>
+        <button disabled={busy}>{busy ? 'Uploading…' : 'Upload and check'}</button>
       </form>
-      <ul>
-        {candidates.map((candidate) => (
-          <li key={candidate.id}>
-            <a href={`/candidates/${candidate.id}`}>{candidate.name || candidate.file_name}</a>{' '}
-            <span className="hint"><Summary candidate={candidate} latest={latest} /></span>
-          </li>
-        ))}
-      </ul>
+      {refused.length > 0 && (
+        <div className="warning">
+          <strong>Not added:</strong>
+          <ul>{refused.map((item) => <li key={item.file_name}>{item.file_name}: {item.why}</li>)}</ul>
+        </div>
+      )}
+      {progress?.total > 0 && (
+        <>
+          <progress max={progress.total} value={progress.checked} />
+          <p role="status">{summary(progress)}</p>
+        </>
+      )}
+      {GROUPS.map(([group, title]) => {
+        const members = candidates.filter((c) => (c.group ?? null) === group)
+        return members.length > 0 && (
+          <div key={title}>
+            <h3>{title} ({members.length})</h3>
+            <ul>
+              {members.map((candidate) => (
+                <li key={candidate.id}>
+                  <a href={`/candidates/${candidate.id}`}>{candidate.name || candidate.file_name}</a>{' '}
+                  <span className="hint"><Summary candidate={candidate} latest={latest} /></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
     </section>
   )
 }
@@ -133,7 +183,7 @@ function Intake({ id, known, onDrafted, onManual }) {
   )
 }
 
-export default function Job({ id, go }) {
+export default function Job({ id }) {
   const [job, setJob] = useState(null)
   const [rules, setRules] = useState(null) // null when the rules are not being edited
   const [error, setError] = useState('')
@@ -248,7 +298,7 @@ export default function Job({ id, go }) {
         </section>
       )}
 
-      {!rules && <Candidates jobId={id} latest={latest.number} go={go} />}
+      {!rules && <Candidates jobId={id} latest={latest.number} />}
 
       {earlier.length > 0 && (
         <section>

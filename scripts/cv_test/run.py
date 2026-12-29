@@ -30,9 +30,12 @@ def call(path, body=None, content_type="application/json"):
 
 def upload(job_id, path):
     boundary = uuid.uuid4().hex
-    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{path.name}"\r\n'
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="files"; filename="{path.name}"\r\n'
             f"Content-Type: application/pdf\r\n\r\n").encode() + path.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
-    return call(f"/api/jobs/{job_id}/cvs", body, f"multipart/form-data; boundary={boundary}")["candidate_id"]
+    added = call(f"/api/jobs/{job_id}/cvs", body, f"multipart/form-data; boundary={boundary}")["added"][0]["id"]
+    while call(f"/api/candidates/{added}")["status"] in ("waiting", "in progress"):
+        time.sleep(1)
+    return added
 
 
 def main():

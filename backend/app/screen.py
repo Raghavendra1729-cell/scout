@@ -12,20 +12,21 @@ from app.ai import prompts
 from app.ai.client import ModelError
 
 log = logging.getLogger("scout")
+MAX_TRIES = 3
 
 
-def run(database_url, screening_id, model):
-    """Takes a waiting or failed check to done or failed."""
+def claim(database_url, screening_id):
+    """Marks a waiting check as ours. None if someone else has it."""
     with db.connect(database_url) as connection:
-        # Claiming it in one statement means two clicks cannot run the same check twice.
-        task = connection.execute(
+        return connection.execute(
             """update screenings set status = 'in progress', tries = tries + 1, error = null
-               where id = %s and status in ('waiting', 'failed') returning candidate_id, rule_version_id""",
+               where id = %s and status = 'waiting' returning candidate_id, rule_version_id""",
             [screening_id],
         ).fetchone()
-    if task is None:
-        return
 
+
+def process(database_url, screening_id, task, model):
+    """Takes a claimed check to done or failed."""
     try:
         _check(database_url, screening_id, task["candidate_id"], task["rule_version_id"], model)
     except ModelError as error:
@@ -35,6 +36,16 @@ def run(database_url, screening_id, model):
         _failed(database_url, screening_id, task["candidate_id"], "Something went wrong during the check. Try again.")
 
 
+def queue_again(connection, job_id, version_id):
+    """New rules: a new check for every candidate. Earlier checks and their results are left as they are."""
+    connection.execute(
+        """insert into screenings (candidate_id, rule_version_id, status, error, warnings)
+           select c.id, %s, case when c.text is null then 'needs text' else 'waiting' end,
+                  case when c.text is null then 'No readable text was found. Paste the text of the CV.' end, '[]'::jsonb
+           from candidates c where c.job_id = %s order by c.id""",
+        [version_id, job_id])
+
+
 def _failed(database_url, screening_id, candidate_id, message):
     with db.connect(database_url) as connection:
         job_id = connection.execute("select job_id from candidates where id = %s", [candidate_id]).fetchone()["job_id"]
@@ -42,13 +53,20 @@ def _failed(database_url, screening_id, candidate_id, message):
         events.write(connection, "Scout", "cv check failed", job_id=job_id, candidate_id=candidate_id, why=message)
 
 
-def reset_interrupted(database_url):
-    """At start-up: with one app process, anything still 'in progress' was cut off."""
+def reset_interrupted(database_url, keep=()):
+    """With one app process, anything 'in progress' that is not in `keep` was cut off. It goes back in the queue."""
     with db.connect(database_url) as connection:
-        connection.execute(
-            "update screenings set status = 'failed', error = 'The server restarted during the check. Try again.'"
-            " where status = 'in progress'"
-        )
+        cut_off = connection.execute(
+            """update screenings set
+                   status = case when tries >= %s then 'failed' else 'waiting' end,
+                   error = case when tries >= %s then 'The check was cut off too many times. Try again.' end
+               where status = 'in progress' and not (id = any(%s::bigint[])) returning candidate_id, status""",
+            [MAX_TRIES, MAX_TRIES, list(keep)]).fetchall()
+        for row in cut_off:
+            job_id = connection.execute(
+                "select job_id from candidates where id = %s", [row["candidate_id"]]).fetchone()["job_id"]
+            events.write(connection, "Scout", "check interrupted", job_id=job_id, candidate_id=row["candidate_id"],
+                         why=f"The check was cut off (a restart, or the database was unreachable). It is now {row['status']}.")
 
 
 def _check(database_url, screening_id, candidate_id, version_id, model):
@@ -112,7 +130,7 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
                 [candidate_id, result["rule_id"], result["outcome"], result["quote"], result["hidden_quote"],
                  result["reason"], result["flag"], screening_id])
         events.write(connection, "Scout", "cv checked", job_id=candidate["job_id"], candidate_id=candidate_id,
-                     details={"model": model.name, "results": [
+                     details={"model": model.name, "screening_id": screening_id, "results": [
                          {"rule_id": r["rule_id"], "outcome": r["outcome"], "ai_said": r["ai_said"]} for r in results]})
 
 
@@ -155,4 +173,4 @@ def _reuse(database_url, screening_id, candidate_id, job_id, earlier):
                from results where screening_id = %s order by id""",
             [candidate_id, screening_id, earlier["id"]])
         events.write(connection, "Scout", "cv checked", job_id=job_id, candidate_id=candidate_id,
-                     details={"reused_from_screening": earlier["id"]})
+                     details={"reused_from_screening": earlier["id"], "screening_id": screening_id})
