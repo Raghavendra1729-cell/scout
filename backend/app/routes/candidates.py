@@ -98,9 +98,11 @@ class Decision(BaseModel):
 
 
 def _seen(connection, candidate_id, screening):
-    """Changes whenever the results on the candidate's page change."""
-    last = connection.execute("select max(id) as id from results where candidate_id = %s", [candidate_id]).fetchone()
-    return f"{screening['id']}-{last['id'] or 0}"
+    """Changes whenever the results or the decisions on the candidate's page change."""
+    last = connection.execute(
+        """select (select max(id) from results where candidate_id = %(id)s) as result,
+                  (select max(id) from decisions where candidate_id = %(id)s) as decision""", {"id": candidate_id}).fetchone()
+    return f"{screening['id']}-{last['result'] or 0}-{last['decision'] or 0}"
 
 
 @router.post("/candidates/{candidate_id}/decision", status_code=201)
@@ -143,8 +145,16 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
         if job is None:
             raise HTTPException(404, "No such candidate")
         job_id, screening = job["id"], latest_screening(connection, candidate_id)
+        repeated = connection.execute(
+            """select 1 from (select choice, reason, decided_by, created_at from decisions
+                              where candidate_id = %s order by id desc limit 1) d
+               where d.choice = %s and d.reason = %s and d.decided_by = %s and d.created_at > now() - interval '30 seconds'""",
+            [candidate_id, body.choice, body.reason, name]).fetchone()
+        if repeated:  # a double click: it is already saved
+            return {}
         if _seen(connection, candidate_id, screening) != body.seen:
-            raise HTTPException(409, "The results changed since you opened this page. Reload it, then decide.")
+            raise HTTPException(409, "There are new results or another decision since you opened this page. "
+                                     "Reload it, then decide.")
         connection.execute(
             """insert into decisions (candidate_id, rule_version_id, choice, reason, decided_by)
                values (%s, %s, %s, %s, %s)""",

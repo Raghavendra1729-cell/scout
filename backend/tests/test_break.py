@@ -94,6 +94,17 @@ def test_clicking_add_job_twice_adds_one_job(manager, database):
     assert count(database, "jobs") == 1
 
 
+def test_clicking_decide_twice_records_one_decision(manager, database):
+    seen = checked(manager)
+    body = {"choice": "no", "reason": "No software sales.", "seen": seen["seen"]}
+    path = f"/api/candidates/{seen['id']}/decision"
+
+    answers = together(lambda: manager.post(path, json=body), lambda: manager.post(path, json=body))
+
+    assert [a.status_code for a in answers] == [201, 201]
+    assert count(database, "decisions") == 1
+
+
 def test_clicking_approve_rules_invite_and_answer_twice_does_each_once(manager, visitor, model, database):
     job_id = make_job(manager, RULES)
     changed = {"rules": [{"kind": "must", "text": "Has sold software"}], "base_version": 1}
@@ -110,6 +121,19 @@ def test_clicking_approve_rules_invite_and_answer_twice_does_each_once(manager, 
 
     assert count(database, "interviews") == 1
     assert count(database, "messages", "sender = 'candidate'") == 1
+
+
+# ---- two people on one job
+
+def test_a_second_person_cannot_decide_without_seeing_the_first_decision(manager, database):
+    seen = checked(manager)
+    decide(manager, seen["id"], "yes", "Strong sales record.")
+
+    stale = manager.post(f"/api/candidates/{seen['id']}/decision",
+                         json={"choice": "no", "reason": "No software sales.", "seen": seen["seen"]})
+
+    assert stale.status_code == 409
+    assert count(database, "decisions") == 1
 
 
 # ---- the AI down in the middle
