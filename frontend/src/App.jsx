@@ -2,12 +2,27 @@ import { useEffect, useState } from 'react'
 import * as api from './api.js'
 import DemoNotice from './DemoNotice.jsx'
 import Candidate from './pages/Candidate.jsx'
+import Chat from './pages/Chat.jsx'
 import Home from './pages/Home.jsx'
 import Job from './pages/Job.jsx'
 import Login from './pages/Login.jsx'
 import NewJob from './pages/NewJob.jsx'
 
 export default function App() {
+  // A candidate's private link: no name, no manager pages.
+  const token = window.location.pathname.match(/^\/chat\/([\w-]+)$/)?.[1]
+  if (token) {
+    return (
+      <>
+        <DemoNotice />
+        <main><Chat token={token} /></main>
+      </>
+    )
+  }
+  return <ManagerApp />
+}
+
+function ManagerApp() {
   const [name, setName] = useState(undefined) // undefined: not known yet, null: logged out
   const [path, setPath] = useState(window.location.pathname)
 

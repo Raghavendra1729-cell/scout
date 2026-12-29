@@ -3,6 +3,14 @@ import * as api from '../api.js'
 
 const OUTCOMES = { met: 'Met', 'not met': 'Not met', unclear: 'Unclear' }
 const CHOICES = { yes: 'Yes', no: 'No' }
+const SOURCES = { cv: 'From the CV', chat: 'Said in chat', manager: 'Settled by the manager' }
+const CHAT = {
+  invited: 'Invited. The candidate has not started yet.',
+  started: 'The candidate has started and not finished.',
+  finished: 'Finished. The answers have not been assessed yet.',
+  assessed: 'Finished. The answers are in the results above.',
+  'wants person': 'The candidate asked for a person instead. Please contact them.',
+}
 const when = (value) => new Date(value).toLocaleString()
 const WHAT = {
   'job added': () => 'added the job',
@@ -15,6 +23,12 @@ const WHAT = {
   'check interrupted': () => 'was cut off while checking',
   'retry requested': () => 'asked for the check to be tried again',
   decided: (e) => `decided ${CHOICES[e.choice]}`,
+  'invited to chat': () => 'made a chat invitation',
+  'chat started': () => 'started the chat',
+  'chat finished': () => 'finished the chat',
+  'asked for a person': () => 'asked for a person instead of the chat',
+  'chat assessed': () => 'assessed the chat answers',
+  'conflict settled': () => 'settled a difference between the CV and the chat',
 }
 
 function Decision({ decisions = [], latest, onSave }) {
@@ -81,6 +95,78 @@ function Decision({ decisions = [], latest, onSave }) {
           <button disabled={busy}>Save decision</button>
         )}
       </form>
+    </section>
+  )
+}
+
+function Line({ quote }) {
+  return quote ? <q className="pasted">{quote}</q> : <span className="hint">No line</span>
+}
+
+function Settle({ onSave }) {
+  const [outcome, setOutcome] = useState('')
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+
+  async function save(event) {
+    event.preventDefault()
+    if (!outcome || !reason.trim()) return setError('Choose one and say why.')
+    try {
+      await onSave(outcome, reason)
+    } catch (problem) {
+      setError(problem.message)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="warning">
+      {[['met', 'It is met'], ['not met', 'It is not met']].map(([value, label]) => (
+        <label className="check" key={value}>
+          <input type="radio" name="settle" checked={outcome === value} onChange={() => setOutcome(value)} /> {label}
+        </label>
+      ))}
+      <label>
+        Why
+        <input value={reason} maxLength={2000} onChange={(e) => setReason(e.target.value)} />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <button>Settle it</button>
+    </form>
+  )
+}
+
+function Interview({ chat, busy, onInvite, onAssess }) {
+  const link = chat && window.location.origin + chat.path
+  return (
+    <section>
+      <h2>Chat interview</h2>
+      {chat && <p>{CHAT[chat.status]}</p>}
+      {chat?.warning && <p className="warning">{chat.warning}</p>}
+      {chat && ['invited', 'started'].includes(chat.status) && (
+        <p className="box">
+          Send this private link to the candidate:<br />
+          <a href={chat.path} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{link}</a>
+          <br /><span className="hint">On this public demo, anyone who can see this page can see the link.</span>
+        </p>
+      )}
+      {chat?.status === 'finished' && <button disabled={busy} onClick={onAssess}>Assess the answers</button>}
+      {(!chat || ['assessed', 'wants person'].includes(chat.status)) && (
+        <button className={chat ? 'quiet' : undefined} disabled={busy} onClick={onInvite}>
+          {chat ? 'Invite again (new questions only)' : 'Invite to chat'}
+        </button>
+      )}
+      {chat?.messages.length > 0 && (
+        <details>
+          <summary>The full chat</summary>
+          {chat.messages.map((message, index) => (
+            <p key={index} className="box">
+              <span className="hint">{message.from === 'scout' ? 'Scout' : 'Candidate'}</span><br />
+              <span className="pasted">{message.text}</span>
+              {message.reason && <><br /><span className="hint">Why this follow-up: {message.reason}</span></>}
+            </p>
+          ))}
+        </details>
+      )}
     </section>
   )
 }
@@ -196,11 +282,11 @@ export default function Candidate({ id }) {
           {candidate.warnings.map((warning) => <p className="warning" key={warning}>{warning}</p>)}
           <table>
             <thead>
-              <tr><th>Rule</th><th>Result and reason</th><th>Line from the CV</th></tr>
+              <tr><th>Rule</th><th>Result and reason</th><th>Their words</th></tr>
             </thead>
             <tbody>
               {candidate.results.map((result, index) => (
-                <tr key={index}>
+                <tr key={result.rule_id ?? index}>
                   <td>
                     {result.rule}
                     <div className="hint">{result.kind === 'must' ? 'Must have' : 'Good to have'}</div>
@@ -210,8 +296,28 @@ export default function Candidate({ id }) {
                     <div>{result.reason}</div>
                     {result.flag && <div className="flag">⚠ {result.flag}</div>}
                     {result.kept_from && <div className="hint">Kept from the check for rules version {result.kept_from}: the rule did not change.</div>}
+                    {result.conflict && (
+                      <Settle onSave={async (outcome, reason) => {
+                        await api.resolve(id, result.rule_id, outcome, reason, candidate.seen)
+                        await load()
+                      }} />
+                    )}
                   </td>
-                  <td>{result.quote ? <q className="pasted">{result.quote}</q> : <span className="hint">No line</span>}</td>
+                  <td>
+                    {result.conflict ? (
+                      ['cv', 'chat'].map((source) => (
+                        <p key={source}>
+                          <strong>{SOURCES[source]}: {OUTCOMES[result[source].outcome]}</strong><br />
+                          <Line quote={result[source].quote} />
+                        </p>
+                      ))
+                    ) : (
+                      <>
+                        <div className="hint">{SOURCES[result.source ?? 'cv']}</div>
+                        <Line quote={result.quote} />
+                      </>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -227,9 +333,14 @@ export default function Candidate({ id }) {
             </>
           )}
           <p className="next">
-            Every line shown was found in the CV. Whether it proves the rule is for you to judge.
+            Every line shown is really in the CV or the chat. Whether it proves the rule is for you to judge.
           </p>
         </>
+      )}
+
+      {status === 'done' && (
+        <Interview chat={candidate.chat} busy={busy}
+          onInvite={() => act(() => api.invite(id))} onAssess={() => act(() => api.assessChat(id))} />
       )}
 
       <Decision decisions={candidate.decisions} latest={latest}

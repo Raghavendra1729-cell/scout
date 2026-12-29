@@ -19,6 +19,7 @@ function RuleList({ rules }) {
   )
 }
 
+const CHATS = { invited: 'Invited to chat', started: 'Chat started', finished: 'Chat to assess', assessed: 'Chat done', 'wants person': 'Asked for a person' }
 const GROUPS = [['met', 'All CV must-haves met'], ['check', 'Needs checking'], ['not_met', 'A must-have not met'], [null, 'Not checked']]
 
 function Summary({ candidate, latest }) {
@@ -116,6 +117,8 @@ function Candidates({ jobId, latest }) {
                   <a href={`/candidates/${candidate.id}`}>{candidate.name || candidate.file_name}</a>{' '}
                   {candidate.decision && <strong>Decided {candidate.decision === 'yes' ? 'Yes' : 'No'} </strong>}
                   <span className="hint"><Summary candidate={candidate} latest={latest} /></span>
+                  {candidate.chat && <span className="badge">{CHATS[candidate.chat]}</span>}
+                  {candidate.said_in_chat > 0 && <span className="hint"> · {candidate.said_in_chat} said in chat</span>}
                 </li>
               ))}
             </ul>

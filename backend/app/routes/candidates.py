@@ -1,5 +1,6 @@
 """Uploading CVs and seeing what was found. All need the manager's name."""
 
+import secrets
 import uuid
 from typing import Annotated, Literal
 
@@ -7,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from pydantic import AfterValidator, BaseModel, Field
 from psycopg.types.json import Jsonb
 
-from app import db, events, extract, fairness, results as grouping
+from app import chat, db, events, extract, fairness, results as grouping
 from app.ai.client import ModelError
 from app.routes.manager import Manager
 
@@ -25,17 +26,21 @@ def _latest_screening(connection, candidate_id):
            where s.candidate_id = %s order by s.id desc limit 1""", [candidate_id]).fetchone()
 
 
-def _results(connection, screening):
+def _found(connection, screening_id):
+    """What one CV check found, as shown in the history."""
+    return [{key: row[key] for key in ("kind", "rule", "outcome", "reason", "quote", "flag", "kept_from")}
+            for row in grouping.cv_results(connection, screening_id)]
+
+
+def _said(connection, interview_id):
+    """What one assessed chat found."""
     return connection.execute(
-        """select r.kind, r.text as rule, res.outcome, res.reason, res.quote, res.flag,
-                  case when v.number < current.number then v.number end as kept_from
-           from rules r join results res on res.rule_id = r.id and res.screening_id = %s and res.source = 'cv'
-           join rule_versions current on current.id = r.rule_version_id
-           left join results first on first.id = res.carried_from
-           left join screenings s on s.id = first.screening_id
-           left join rule_versions v on v.id = s.rule_version_id
-           order by r.id""",
-        [screening["id"]]).fetchall()
+        """select r.kind, r.text as rule, res.outcome, res.reason, res.quote, res.flag
+           from messages m join results res on res.message_id = m.id or (res.message_id is null and res.rule_id = m.rule_id
+                and res.candidate_id = (select candidate_id from interviews where id = m.interview_id))
+           join rules r on r.id = res.rule_id
+           where m.interview_id = %s and res.source = 'chat'
+           group by res.id, r.id order by r.id""", [interview_id]).fetchall()
 
 
 def _add(state, job_id, actor, file):
@@ -103,7 +108,8 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
     A reason that looks unfair is pointed out once. The manager can change it or keep it: never blocked."""
     state = request.app.state
     with db.connect(state.database_url) as connection:
-        found = connection.execute("select job_id from candidates where id = %s", [candidate_id]).fetchone()
+        found = connection.execute(
+            "select job_id, name, markers from candidates where id = %s", [candidate_id]).fetchone()
         if found is None:
             raise HTTPException(404, "No such candidate")
         warned = connection.execute(
@@ -114,7 +120,7 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
     warning = warned["why"] if warned else None
     if not (body.keep and warned):
         try:
-            warning = fairness.check_reason(state.model, body.reason)
+            warning = fairness.check_reason(state.model, body.reason, chat.mask(found, body.reason)[0])
         except ModelError:
             warning, record = None, {"fairness_check": "could not run"}
     if warning and not body.keep:
@@ -167,9 +173,110 @@ def _history(connection, job_id, candidate_id):
             # Records made before the id was saved: a candidate had only one check then.
             screening_id = details.get("screening_id") or (checks[0]["id"] if len(checks) == 1 else None)
             if screening_id in versions:
-                entry.update(version=versions[screening_id], results=_results(connection, {"id": screening_id}))
+                entry.update(version=versions[screening_id], results=_found(connection, screening_id))
+        elif entry["action"] == "chat assessed":
+            entry.update(results=_said(connection, details["interview_id"]))
         history.append(entry)
     return history
+
+
+def _chat(connection, candidate_id):
+    """The latest invitation's state, with every message of every chat with this candidate."""
+    latest = connection.execute(
+        """select i.id, i.status, i.warning, c.invite_token from interviews i
+           join candidates c on c.id = i.candidate_id where i.candidate_id = %s order by i.id desc limit 1""",
+        [candidate_id]).fetchone()
+    if latest is None:
+        return None
+    said = connection.execute(
+        """select m.sender as "from", m.text, m.follow_up_reason as reason, m.created_at as at
+           from messages m join interviews i on i.id = m.interview_id where i.candidate_id = %s order by m.id""",
+        [candidate_id]).fetchall()
+    return {"status": latest["status"], "warning": latest["warning"],
+            "path": f"/chat/{latest['invite_token']}", "messages": said}
+
+
+def _locked(connection, candidate_id):
+    """The candidate with their job locked, so rules cannot be approved while we look and save."""
+    found = connection.execute(
+        """select c.id, c.job_id, c.invite_token from candidates c join jobs j on j.id = c.job_id
+           where c.id = %s for update of j""", [candidate_id]).fetchone()
+    if found is None:
+        raise HTTPException(404, "No such candidate")
+    return found
+
+
+@router.post("/candidates/{candidate_id}/invite", status_code=201)
+def invite(candidate_id: int, name: Manager, request: Request):
+    """A private chat link. The questions are the approved main questions not yet put to this person."""
+    with db.connect(request.app.state.database_url) as connection:
+        candidate = _locked(connection, candidate_id)
+        screening = _latest_screening(connection, candidate_id)
+        if screening["status"] != "done":
+            raise HTTPException(409, "The CV has to be checked before inviting.")
+        latest = connection.execute(
+            "select status from interviews where candidate_id = %s order by id desc limit 1", [candidate_id]).fetchone()
+        if latest and latest["status"] in ("invited", "started"):
+            return {"path": f"/chat/{candidate['invite_token']}"}
+        if latest and latest["status"] == "finished":
+            raise HTTPException(409, "Assess the answers from the last chat first.")
+
+        rule_ids = [row["id"] for row in connection.execute(
+            """select r.id from rules r where r.rule_version_id = %s and r.main_question is not null
+                 and not exists (select 1 from results res join rules asked on asked.id = res.rule_id
+                                 where res.candidate_id = %s and res.source = 'chat' and asked.text = r.text)
+               order by r.id""", [screening["rule_version_id"], candidate_id])]
+        if not rule_ids:
+            raise HTTPException(409, "There is nothing to ask. Add interview questions to the rules.")
+
+        token = candidate["invite_token"] or secrets.token_urlsafe(24)
+        connection.execute("update candidates set invite_token = %s where id = %s", [token, candidate_id])
+        connection.execute(
+            "insert into interviews (candidate_id, rule_version_id, status, rule_ids) values (%s, %s, 'invited', %s)",
+            [candidate_id, screening["rule_version_id"], rule_ids])
+        events.write(connection, name, "invited to chat", job_id=candidate["job_id"], candidate_id=candidate_id,
+                     details={"questions": len(rule_ids)})
+    return {"path": f"/chat/{token}"}
+
+
+@router.post("/candidates/{candidate_id}/assess")
+def assess(candidate_id: int, name: Manager, request: Request):
+    """For a finished chat whose answers could not be assessed at the time."""
+    state = request.app.state
+    with db.connect(state.database_url) as connection:
+        latest = connection.execute(
+            "select id from interviews where candidate_id = %s order by id desc limit 1", [candidate_id]).fetchone()
+    if latest is None or not chat.assess(state.database_url, latest["id"], state.model):
+        raise HTTPException(409, "There are no answers waiting to be assessed.")
+    return {}
+
+
+class Resolution(BaseModel):
+    rule_id: int
+    outcome: Literal["met", "not met"]
+    reason: Annotated[str, Field(max_length=2000), AfterValidator(_reason)]
+    seen: str
+
+
+@router.post("/candidates/{candidate_id}/resolve", status_code=201)
+def resolve(candidate_id: int, body: Resolution, name: Manager, request: Request):
+    """The CV and the chat disagree: the manager says which is right. Both stay on record."""
+    with db.connect(request.app.state.database_url) as connection:
+        candidate = _locked(connection, candidate_id)
+        screening = _latest_screening(connection, candidate_id)
+        if _seen(connection, candidate_id, screening) != body.seen:
+            raise HTTPException(409, "The results changed since you opened this page. Reload it, then settle it.")
+        results, _ = grouping.current(connection, candidate_id, screening)
+        entry = next((r for r in results if r["rule_id"] == body.rule_id), None)
+        if entry is None or not entry["conflict"]:
+            raise HTTPException(409, "There is no conflict to settle for that rule.")
+        connection.execute(
+            """insert into results (candidate_id, rule_id, outcome, reason, source, screening_id, set_by)
+               values (%s, %s, %s, %s, 'manager', %s, %s)""",
+            [candidate_id, body.rule_id, body.outcome, body.reason, screening["id"], name])
+        events.write(connection, name, "conflict settled", job_id=candidate["job_id"], candidate_id=candidate_id,
+                     why=body.reason, details={"rule": entry["rule"], "outcome": body.outcome})
+    return {}
 
 
 @router.post("/jobs/{job_id}/cvs", status_code=201)
@@ -248,11 +355,8 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
         screening = _latest_screening(connection, candidate_id)
         latest = connection.execute(
             "select max(number) as number from rule_versions where job_id = %s", [candidate["job_id"]]).fetchone()
-        results = _results(connection, screening)
-        to_ask = connection.execute(
-            """select r.kind, r.text as rule, r.main_question as question from rules r
-               join screenings s on s.rule_version_id = r.rule_version_id
-               where s.id = %s and r.ask_only order by r.id""", [screening["id"]]).fetchall()
+        results, to_ask = grouping.current(connection, candidate_id, screening)
+        interview = _chat(connection, candidate_id)
         decisions = connection.execute(
             """select d.choice, d.reason, d.decided_by, d.created_at as decided_at, v.number as version
                from decisions d join rule_versions v on v.id = d.rule_version_id
@@ -264,7 +368,7 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
         "seen": seen, "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
         "hidden_text": screening["hidden_text"], "model": screening["model"], "results": results, "to_ask": to_ask,
-        "decisions": decisions, "history": history,
+        "decisions": decisions, "history": history, "chat": interview,
     }
 
 
@@ -275,7 +379,10 @@ def list_candidates(job_id: int, name: Manager, request: Request):
         for candidate in connection.execute(
                 "select id, name, file_name from candidates where job_id = %s order by id", [job_id]).fetchall():
             screening = _latest_screening(connection, candidate["id"])
-            found = _results(connection, screening)
+            found, _ = grouping.current(connection, candidate["id"], screening)
+            interview = connection.execute(
+                "select status from interviews where candidate_id = %s order by id desc limit 1",
+                [candidate["id"]]).fetchone()
             outcomes = [result["outcome"] for result in found]
             grouped = grouping.group(found) if screening["status"] == "done" else {"group": None, "good_met": 0, "good_total": 0}
             decision = connection.execute(
@@ -283,6 +390,8 @@ def list_candidates(job_id: int, name: Manager, request: Request):
                 [candidate["id"]]).fetchone()
             listed.append(candidate | grouped | {
                 "decision": decision["choice"] if decision else None,
+                "chat": interview["status"] if interview else None,
+                "said_in_chat": sum(result["source"] == "chat" for result in found),
                 "status": screening["status"], "version": screening["version"], "met": outcomes.count("met"),
                 "not_met": outcomes.count("not met"), "unclear": outcomes.count("unclear"),
             })

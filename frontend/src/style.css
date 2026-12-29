@@ -34,3 +34,5 @@ td:last-child { width: 34%; }
 progress { width: 100%; }
 label.check { display: inline-block; margin-right: 1rem; }
 label.check input { display: inline; width: auto; }
+.mine { margin-left: 2rem; }
+.badge { margin-left: 0.5rem; padding: 0 0.4rem; border: 1px solid currentColor; border-radius: 4px; font-size: 0.85rem; }

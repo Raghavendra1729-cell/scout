@@ -135,7 +135,7 @@ test('candidates are shown in three groups, with the good-to-haves counted', asy
     'GET /api/jobs/7': [200, approved],
     'GET /api/jobs/7/candidates': [200, { progress: progress({ total: 4 }), candidates: [
       person({ id: 1, file_name: 'a.pdf', name: 'All Met', good_met: 2, good_total: 3 }),
-      person({ id: 2, file_name: 'b.pdf', name: 'Some Unclear', group: 'check' }),
+      person({ id: 2, file_name: 'b.pdf', name: 'Some Unclear', group: 'check', chat: 'wants person' }),
       person({ id: 3, file_name: 'c.pdf', name: 'Missing One', group: 'not_met' }),
       person({ id: 4, file_name: 'scan.pdf', status: 'needs text', group: null }),
     ] }],
@@ -146,6 +146,7 @@ test('candidates are shown in three groups, with the good-to-haves counted', asy
   expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
     'All CV must-haves met (1)', 'Needs checking (1)', 'A must-have not met (1)', 'Not checked (1)'])
   expect(screen.getByText(/2 of 3 good-to-haves/)).toBeTruthy()
+  expect(screen.getByText('Asked for a person')).toBeTruthy()
 })
 
 test('the job lists its candidates with what was found', async () => {

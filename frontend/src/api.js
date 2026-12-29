@@ -46,6 +46,14 @@ export const getCandidates = (jobId) => call('GET', `/api/jobs/${jobId}/candidat
 export const getCandidate = (id) => call('GET', `/api/candidates/${id}`)
 export const decide = (id, choice, reason, seen, keep) =>
   call('POST', `/api/candidates/${id}/decision`, { choice, reason, seen, keep })
+export const invite = (id) => call('POST', `/api/candidates/${id}/invite`)
+export const assessChat = (id) => call('POST', `/api/candidates/${id}/assess`)
+export const resolve = (id, ruleId, outcome, reason, seen) =>
+  call('POST', `/api/candidates/${id}/resolve`, { rule_id: ruleId, outcome, reason, seen })
+export const getChat = (token) => call('GET', `/api/chat/${token}`)
+export const startChat = (token) => call('POST', `/api/chat/${token}/start`)
+export const sendAnswer = (token, text, replyTo) => call('POST', `/api/chat/${token}/answer`, { text, reply_to: replyTo })
+export const askForPerson = (token) => call('POST', `/api/chat/${token}/person`)
 export const retryCheck = (id) => call('POST', `/api/candidates/${id}/check`)
 export const pasteText = (id, text) => call('PUT', `/api/candidates/${id}/text`, { text })
 export function uploadCvs(jobId, files) {

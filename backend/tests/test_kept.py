@@ -94,3 +94,14 @@ def test_a_decision_is_not_blocked_when_the_check_cannot_run(manager, model, dat
     assert decide(manager, seen["id"], "no", "No software sales.").status_code == 201
     [event] = rows(database, "select details from events where action = 'decided'")
     assert event["details"]["fairness_check"] == "could not run"
+
+
+def test_the_name_and_phone_are_hidden_before_a_reason_is_checked(manager, model, database):
+    seen = checked(manager)
+
+    decide(manager, seen["id"], "no", "Meera Nair did not answer on +91 98765 43210.")
+
+    [shown] = model.shown("check reason")
+    assert "Meera" not in shown and "43210" not in shown
+    [decision] = rows(database, "select reason from decisions")
+    assert decision["reason"].startswith("Meera Nair")  # the record keeps what was written

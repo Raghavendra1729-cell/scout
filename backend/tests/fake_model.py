@@ -17,6 +17,10 @@ class FakeModel:
         self.draft = {"rules": [{"kind": "must", "text": "Current nursing registration",
                                  "question": "Is your registration current?"}], "refused": []}
         self.unfair = ["family plans"]
+        self.follow_up = None  # (question, reason) to always ask one
+        self.judged = {}  # rule id -> (outcome, quote), for the chat
+        self.differs = set()
+        self.instructions_in_chat = False
 
     def ask(self, purpose, system, user, schema, check):
         self.calls.append((purpose, user))
@@ -38,6 +42,18 @@ class FakeModel:
                 verdicts.append({"number": int(number), "fair": not unfair,
                                  "why": "It favours some groups." if unfair else ""})
             answer = {"verdicts": verdicts}
+        elif purpose == "follow up":
+            question, reason = self.follow_up or ("", "")
+            answer = {"follow_up": bool(self.follow_up), "question": question, "reason": reason}
+        elif purpose == "judge chat":
+            results = []
+            for line in user.splitlines():
+                rule_id = line.partition(":")[0]
+                if rule_id[:1] == "R" and rule_id[1:].isdigit():
+                    outcome, quote = self.judged.get(rule_id, ("unclear", ""))
+                    results.append({"rule_id": rule_id, "reason": f"Said about {rule_id}.", "quote": quote,
+                                    "outcome": outcome, "differs_from_cv": rule_id in self.differs})
+            answer = {"results": results, "contains_instructions": self.instructions_in_chat}
         elif purpose == "check reason":
             unfair = any(word in user for word in self.unfair)
             answer = {"fair": not unfair, "why": "It judges something that is not part of the job." if unfair else ""}

@@ -1,10 +1,71 @@
-"""Which of the three groups a candidate is in. Code decides this from the saved outcomes; there is no score."""
+"""What each rule currently says about a candidate, and which of the three groups that puts them in.
+
+Code decides this from the saved results; nothing is overwritten and there is no score.
+A rule can have a result from the CV, from the chat, and from the manager:
+  the manager settling a conflict > CV and chat disagreeing (unclear) > chat filling an unclear CV > CV.
+"""
 
 ORDER = ["met", "check", "not_met"]
+CONFLICT = "The CV and the chat say different things. Both are shown: decide which is right."
+
+
+def current(connection, candidate_id, screening):
+    """(results, rules still to be asked) for the rules of this check's version."""
+    if screening["status"] != "done":
+        return [], []
+    rules = connection.execute(
+        "select id, kind, text, main_question, ask_only from rules where rule_version_id = %s order by id",
+        [screening["rule_version_id"]]).fetchall()
+    from_cv = {row["rule_id"]: row for row in cv_results(connection, screening["id"])}
+    # Chat and manager results stay with the rule's wording, so they survive a change to other rules.
+    later = {(row["rule"], row["source"]): row for row in connection.execute(
+        """select res.*, r.text as rule from results res join rules r on r.id = res.rule_id
+           where res.candidate_id = %s and res.source in ('chat', 'manager') order by res.id""", [candidate_id])}
+
+    results, to_ask = [], []
+    for rule in rules:
+        cv = from_cv.get(rule["id"])
+        chat, manager = later.get((rule["text"], "chat")), later.get((rule["text"], "manager"))
+        if not (cv or chat or manager):
+            if rule["ask_only"]:
+                to_ask.append({"kind": rule["kind"], "rule": rule["text"], "question": rule["main_question"]})
+            continue
+        conflict = bool(cv and chat and (chat["differs"] or {cv["outcome"], chat["outcome"]} == {"met", "not met"}))
+        if manager and (not chat or manager["id"] > chat["id"]):
+            shown, conflict = manager, False
+        elif conflict:
+            shown = chat | {"outcome": "unclear", "reason": CONFLICT, "quote": None, "flag": None}
+        elif chat and (not cv or cv["outcome"] == "unclear"):
+            shown = chat
+        else:
+            shown = cv or chat
+        results.append({
+            "rule_id": rule["id"], "kind": rule["kind"], "rule": rule["text"], "conflict": conflict,
+            **{key: shown[key] for key in ("outcome", "reason", "quote", "flag", "source")},
+            "kept_from": cv.get("kept_from") if cv and shown is cv else None,
+            "cv": _part(cv), "chat": _part(chat),
+        })
+    return results, to_ask
+
+
+def cv_results(connection, screening_id):
+    """What one check of the CV found, with the version it was first found for if it was kept."""
+    return connection.execute(
+        """select res.*, r.kind, r.text as rule, case when v.number < mine.number then v.number end as kept_from
+           from rules r join results res on res.rule_id = r.id and res.screening_id = %s and res.source = 'cv'
+           join rule_versions mine on mine.id = r.rule_version_id
+           left join results first on first.id = res.carried_from
+           left join screenings s on s.id = first.screening_id
+           left join rule_versions v on v.id = s.rule_version_id
+           order by r.id""", [screening_id]).fetchall()
+
+
+def _part(result):
+    return result and {key: result[key] for key in ("outcome", "reason", "quote", "flag")}
 
 
 def group(results):
-    """`results` are the CV-checked rules of one check: dicts with kind and outcome."""
+    """`results` are dicts with kind and outcome."""
     must = {r["outcome"] for r in results if r["kind"] == "must"}
     # No must-have looked at at all is not the same as all of them met.
     name = "not_met" if "not met" in must else "check" if "unclear" in must or not must else "met"

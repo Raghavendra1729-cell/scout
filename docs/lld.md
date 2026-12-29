@@ -23,7 +23,8 @@ backend/
     extract.py         text from PDF, Word or plain text; size limits
     hide.py            replace personal details with markers, and restore
     quotes.py          is this quote really in the text?
-    results.py         which of the three groups a candidate is in
+    results.py         each rule's current result (CV, chat, manager) and the candidate's group
+    chat.py            the interview: main questions, follow-ups, assessing the answers
     screen.py          one CV: hide, ask, check, save
     worker.py          picks waiting screenings; recovers after a restart
     results.py         current result, conflicts, groups

@@ -46,3 +46,13 @@ test('pasting a job takes the manager to Scout\'s questions', async () => {
   expect(window.location.pathname).toBe('/jobs/7')
   expect(calls.find((c) => c.key === 'POST /api/jobs').body).toEqual({ title: 'Ward nurse', description: 'Ward' })
 })
+
+test('a candidate with a private link is not asked for a name', async () => {
+  window.history.pushState({}, '', '/chat/abc')
+  const calls = fakeServer({ 'GET /api/chat/abc': [200, { job_title: 'Sales', status: 'invited', messages: [] }] })
+  render(<App />)
+
+  expect(await screen.findByRole('heading', { name: 'Interview for Sales' })).toBeTruthy()
+  expect(calls.map((c) => c.key)).toEqual(['GET /api/chat/abc'])
+  window.history.pushState({}, '', '/')
+})

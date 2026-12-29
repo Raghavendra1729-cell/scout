@@ -22,7 +22,7 @@ _NOT_WORK = r"(?!\s*(?:patients?|wards?|residents?|students?|customers?|clients?
 _FAITH = r"(?:christian|hindu|muslim|sikh|jewish|buddhist|jain|catholic)"
 
 PATTERNS = [
-    (AGE, r"\b(?:under|below|younger than|not older than)\s+[1-6]\d\b(?=\s*(?:$|[.,;)]|only\b|years? (?:old|of age)|in age))"),
+    (AGE, r"\b(?:under|below|younger than|not older than)\s+[1-6]\d\b(?=\s*(?:$|[.,;?)]|only\b|years? (?:old|of age)|in age))"),
     (AGE, r"\baged?\b\s*:?\s*[1-6]\d\s*(?:-|–|to|and)\s*[1-6]\d\b"),
     (AGE, r"\b[1-6]\d\s*(?:-|–|to|and)\s*[1-6]\d\s*(?:years|yrs) (?:old|of age)"),
     (AGE, r"\b(?:max(?:imum)?\.? age|age limit|upper age)\b"),
@@ -80,11 +80,12 @@ def record(database_url, actor, job_id, refused):
                          details={"text": item["text"]}, why=item["why"])
 
 
-def check_reason(model, reason):
+def check_reason(model, reason, hidden):
     """Why a decision reason looks unfair, or None. Raises ModelError if the AI cannot be asked."""
     why = code_check(reason)
     if why:
         return why
-    answer = model.ask("check reason", prompts.CHECK_REASON, prompts.reason_text(reason),
+    # Only the text with names and contact details hidden is sent out.
+    answer = model.ask("check reason", prompts.CHECK_REASON, prompts.reason_text(hidden),
                        prompts.REASON_SHAPE, prompts.reason_ok)
     return None if answer["fair"] else answer["why"].strip()

@@ -172,3 +172,61 @@ test('a kept result says which version it was checked for', async () => {
 
   expect(await screen.findByText(/Kept from the check for rules version 1/)).toBeTruthy()
 })
+
+test('the manager invites and gets the private link', async () => {
+  let candidate = { ...done, seen: '4-9', chat: null }
+  fakeServer({
+    'GET /api/candidates/9': () => [200, candidate],
+    'POST /api/candidates/9/invite': () => {
+      candidate = { ...candidate, chat: { status: 'invited', warning: null, path: '/chat/abc', messages: [] } }
+      return [201, { path: '/chat/abc' }]
+    },
+  })
+  render(<Candidate id={9} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Invite to chat' }))
+
+  expect((await screen.findByRole('link', { name: /\/chat\/abc/ })).getAttribute('href')).toContain('/chat/abc')
+})
+
+const conflict = {
+  rule_id: 11, kind: 'must', rule: 'Met a target', outcome: 'unclear', source: 'chat', conflict: true,
+  reason: 'The CV and the chat say different things.', quote: null, flag: null,
+  cv: { outcome: 'met', reason: 'Above target.', quote: 'Closed 118% of target', flag: null },
+  chat: { outcome: 'not met', reason: 'Denies it.', quote: 'I never had a target.', flag: null },
+}
+
+test('what was said in chat is marked, and a conflict shows both and can be settled', async () => {
+  let candidate = {
+    ...done, seen: '4-9',
+    results: [conflict, { ...done.results[1], rule_id: 12, source: 'chat', quote: 'I used HubSpot.', outcome: 'met', cv: null, chat: null }],
+    chat: { status: 'assessed', warning: 'The candidate wrote instructions aimed at an AI.', path: '/chat/abc', messages: [
+      { from: 'scout', text: 'Which CRM?', reason: null }, { from: 'candidate', text: 'I used HubSpot.', reason: null },
+      { from: 'scout', text: 'For how long?', reason: 'No length of time given.' }] },
+  }
+  const calls = fakeServer({
+    'GET /api/candidates/9': () => [200, candidate],
+    'POST /api/candidates/9/resolve': () => {
+      candidate = { ...candidate, results: [{ ...conflict, conflict: false, outcome: 'met', source: 'manager', reason: 'Checked by phone.' }] }
+      return [201, {}]
+    },
+  })
+  render(<Candidate id={9} />)
+
+  const [first, second] = (await screen.findAllByRole('row')).slice(1).map((row) => row.textContent)
+  expect(first).toContain('From the CV')
+  expect(first).toContain('Closed 118% of target')
+  expect(first).toContain('Said in chat')
+  expect(first).toContain('I never had a target.')
+  expect(second).toContain('Said in chat')
+  expect(screen.getByText(/instructions aimed at an AI/)).toBeTruthy()
+  expect(screen.getByText(/No length of time given/)).toBeTruthy()
+
+  fireEvent.click(screen.getByLabelText('It is met'))
+  fireEvent.change(screen.getByLabelText('Why'), { target: { value: 'Checked by phone.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Settle it' }))
+
+  expect(await screen.findByText(/Settled by the manager/)).toBeTruthy()
+  expect(calls.find((c) => c.key === 'POST /api/candidates/9/resolve').body).toEqual(
+    { rule_id: 11, outcome: 'met', reason: 'Checked by phone.', seen: '4-9' })
+})

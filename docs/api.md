@@ -30,7 +30,9 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | `GET /candidates/{id}` | Full record: rules, proof, reasons, chat, decisions, events |
 | `PUT /candidates/{id}/text` | Paste text for an unreadable CV |
 | `POST /candidates/{id}/check` | Retry a failure, or re-run on request |
-| `POST /candidates/{id}/resolve` | Settle a conflict, with a reason |
+| `POST /candidates/{id}/resolve` | Settle a CV and chat conflict, with a reason |
+| `POST /candidates/{id}/assess` | Assess a finished chat again if the AI failed |
+| `GET /chat/{token}`, `POST /chat/{token}/start`, `/answer`, `/person` | The candidate's side; the token is the key |
 | `POST /candidates/{id}/invite` | Create the chat link |
 | `POST /candidates/{id}/decision` | Yes or no; a reason is required |
 | `POST /candidates/{id}/drafts` | Draft an offer (with the manager's terms) or a message |

@@ -1,0 +1,58 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import { fakeServer } from '../test/server.js'
+import Chat from './Chat.jsx'
+
+const invited = { job_title: 'Sales executive', status: 'invited', messages: [] }
+const asked = { ...invited, status: 'started', messages: [{ id: 1, from: 'scout', text: 'Which CRM have you used?' }] }
+
+test('before anything is asked the candidate is told what happens', async () => {
+  const calls = fakeServer({ 'GET /api/chat/abc': [200, invited], 'POST /api/chat/abc/start': [200, asked] })
+  render(<Chat token="abc" />)
+
+  expect(await screen.findByText(/You are talking to an AI, not a person/)).toBeTruthy()
+  expect(screen.getByText(/saved word for word/)).toBeTruthy()
+  expect(screen.getByText(/A person decides/)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Ask for a person instead' })).toBeTruthy()
+  expect(calls.map((c) => c.key)).toEqual(['GET /api/chat/abc'])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+  expect(await screen.findByText('Which CRM have you used?')).toBeTruthy()
+})
+
+test('an answer is sent for the question on screen, and the next one appears', async () => {
+  const next = { ...asked, messages: [...asked.messages, { id: 2, from: 'candidate', text: 'Salesforce.' }, { id: 3, from: 'scout', text: 'Can you work nights?' }] }
+  const calls = fakeServer({ 'GET /api/chat/abc': [200, asked], 'POST /api/chat/abc/answer': [200, next] })
+  render(<Chat token="abc" />)
+
+  fireEvent.change(await screen.findByLabelText('Your answer'), { target: { value: 'Salesforce.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+  expect(await screen.findByText('Can you work nights?')).toBeTruthy()
+  expect(screen.getByLabelText('Your answer').value).toBe('')
+  expect(calls.at(-1).body).toEqual({ text: 'Salesforce.', reply_to: 1 })
+})
+
+test('asking for a person closes the chat', async () => {
+  fakeServer({ 'GET /api/chat/abc': [200, asked], 'POST /api/chat/abc/person': [200, { ...asked, status: 'wants person' }] })
+  render(<Chat token="abc" />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Ask for a person instead' }))
+
+  expect(await screen.findByText(/A person from the hiring team will get in touch/)).toBeTruthy()
+  expect(screen.queryByLabelText('Your answer')).toBeNull()
+})
+
+test('a finished chat says what happens next', async () => {
+  fakeServer({ 'GET /api/chat/abc': [200, { ...asked, status: 'finished' }] })
+  render(<Chat token="abc" />)
+
+  expect(await screen.findByText(/That was the last question/)).toBeTruthy()
+})
+
+test('a wrong link says so', async () => {
+  fakeServer({ 'GET /api/chat/nope': [404, { detail: 'This link does not work.' }] })
+  render(<Chat token="nope" />)
+
+  expect(await screen.findByText('This link does not work.')).toBeTruthy()
+})

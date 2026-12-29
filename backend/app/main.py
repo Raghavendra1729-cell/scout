@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from app import config, rules, screen, worker
 from app.ai.client import Model, ModelError
-from app.routes import candidates, manager, public
+from app.routes import candidates, chat, manager, public
 
 
 def create_app(database_url=None, static_dir=None, session_secret=None, model=None, files_dir=None):
@@ -35,6 +35,7 @@ def create_app(database_url=None, static_dir=None, session_secret=None, model=No
     app.include_router(public.router)
     app.include_router(manager.router)
     app.include_router(candidates.router)
+    app.include_router(chat.router)
 
     @app.exception_handler(ModelError)
     def model_failed(request, error):

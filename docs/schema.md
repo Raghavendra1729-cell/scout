@@ -47,3 +47,5 @@ A CV with the same text reuses its saved markers. The same hidden text, rule ver
 - **Limit:** whoever administers the database or server can still change anything. This protects against bugs and app misuse, not against an admin.
 
 So nothing is wiped: resetting the sample job archives it and makes a fresh copy.
+
+Added while building: `results.carried_from` (kept because the rule did not change), `results.differs` (chat contradicts CV), `interviews.rule_ids` (the questions this chat asks) and `interviews.warning`.
