@@ -33,11 +33,13 @@ test('an answer is sent for the question on screen, and the next one appears', a
   expect(calls.at(-1).body).toEqual({ text: 'Salesforce.', reply_to: 1 })
 })
 
-test('asking for a person closes the chat', async () => {
-  fakeServer({ 'GET /api/chat/abc': [200, asked], 'POST /api/chat/abc/person': [200, { ...asked, status: 'wants person' }] })
+test('asking for a person is confirmed once, then closes the chat', async () => {
+  const calls = fakeServer({ 'GET /api/chat/abc': [200, asked], 'POST /api/chat/abc/person': [200, { ...asked, status: 'wants person' }] })
   render(<Chat token="abc" />)
 
   fireEvent.click(await screen.findByRole('button', { name: 'Ask for a person instead' }))
+  expect(calls.map((c) => c.key)).toEqual(['GET /api/chat/abc']) // one stray tap closes nothing
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, ask for a person' }))
 
   expect(await screen.findByText(/A person from the hiring team will get in touch/)).toBeTruthy()
   expect(screen.queryByLabelText('Your answer')).toBeNull()
@@ -48,6 +50,17 @@ test('a finished chat says what happens next', async () => {
   render(<Chat token="abc" />)
 
   expect(await screen.findByText(/That was the last question/)).toBeTruthy()
+})
+
+test('a half typed answer is still there after a reload', async () => {
+  fakeServer({ 'GET /api/chat/xyz': [200, asked] })
+  const first = render(<Chat token="xyz" />)
+  fireEvent.change(await screen.findByLabelText('Your answer'), { target: { value: 'Salesfor' } })
+  first.unmount()
+
+  render(<Chat token="xyz" />)
+
+  expect((await screen.findByLabelText('Your answer')).value).toBe('Salesfor')
 })
 
 test('a wrong link says so', async () => {

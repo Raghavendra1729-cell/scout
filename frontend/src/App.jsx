@@ -16,7 +16,7 @@ export default function App() {
     return (
       <>
         <DemoNotice />
-        <main>{kind === 'chat' ? <Chat token={token} /> : <Apply token={token} />}</main>
+        <main className="narrow">{kind === 'chat' ? <Chat token={token} /> : <Apply token={token} />}</main>
       </>
     )
   }
@@ -64,8 +64,8 @@ function ManagerApp() {
       <header>
         <a href="/" className="brand">Scout</a>
         <span>
-          {name} (name not verified){' '}
-          <button className="quiet" onClick={() => api.logout().finally(() => setName(null))}>Change name</button>
+          {name} (name not verified)
+          <button className="plain" onClick={() => api.logout().finally(() => setName(null))}>Change name</button>
         </span>
       </header>
       <main>

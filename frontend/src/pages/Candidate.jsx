@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as api from '../api.js'
+import { Action, Button, Copy, GROUPS, OUTCOMES, Outcome, Problem, Tally, cap, when } from '../ui.jsx'
 
-const OUTCOMES = { met: 'Met', 'not met': 'Not met', unclear: 'Unclear' }
 const CHOICES = { yes: 'Yes', no: 'No' }
 const SOURCES = { cv: 'From the CV', chat: 'Said in chat', manager: 'Settled by the manager' }
 const CHAT = {
@@ -11,7 +11,6 @@ const CHAT = {
   assessed: 'Finished. The answers are in the results above.',
   'wants person': 'The candidate asked for a person instead. Please contact them.',
 }
-const when = (value) => new Date(value).toLocaleString()
 const WHAT = {
   'job added': () => 'added the job',
   'rules approved': (e) => `approved rules version ${e.version}`,
@@ -38,6 +37,181 @@ const WHAT = {
   'asked for a person': () => 'asked for a person instead of the chat',
   'chat assessed': () => 'assessed the chat answers',
   'conflict settled': () => 'settled a difference between the CV and the chat',
+  'reason warned': () => 'warned that a decision reason may be unfair',
+}
+const css = (outcome) => outcome.replace(' ', '-')
+
+// Which part of the page the next step is in.
+function place(next) {
+  if (/differ/.test(next)) return '#results'
+  if (/chat|person/.test(next)) return '#chat'
+  if (/decision/.test(next)) return '#decision'
+  if (/offer|rejection/.test(next)) return '#letter'
+  return '#check'
+}
+
+/** The short answer, before any detail. */
+function Verdict({ candidate }) {
+  const { group, results, decisions, next, to_ask: toAsk = [] } = candidate
+  if (!group) return null
+  const count = (outcome) => results.filter((r) => r.outcome === outcome).length
+  return (
+    <div className={`verdict ${group}`}>
+      <p>{GROUPS[group]}</p>
+      <p>
+        <Tally outcomes={results.map((r) => r.outcome)} />
+        {`${count('met')} met, ${count('not met')} not met, ${count('unclear')} unclear`}
+        {candidate.good_total > 0 && `. ${candidate.good_met} of ${candidate.good_total} good-to-haves met`}
+      </p>
+      {toAsk.length > 0 && <p>{toAsk.length === 1 ? '1 rule is' : `${toAsk.length} rules are`} still to be asked in the interview.</p>}
+      {decisions?.length > 0 && <p><strong>Decision: {CHOICES[decisions[0].choice]}</strong></p>}
+      {next && <p>Next: {candidate.next_is_yours ? <a href={place(next)}>{cap(next)}</a> : cap(next)}</p>}
+    </div>
+  )
+}
+
+function Line({ quote, outcome }) {
+  return quote ? <q className={`pasted ${css(outcome)}`}>{quote}</q> : <span className="hint">No line proves it.</span>
+}
+
+function Settle({ onSave }) {
+  const [outcome, setOutcome] = useState('')
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function save(event) {
+    event.preventDefault()
+    if (!outcome || !reason.trim()) return setError('Choose one and say why.')
+    setBusy(true)
+    setError('')
+    try {
+      await onSave(outcome, reason)
+    } catch (problem) {
+      setError(problem.message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <form onSubmit={save} className="warning">
+      {[['met', 'It is met'], ['not met', 'It is not met']].map(([value, label]) => (
+        <label className="check" key={value}>
+          <input type="radio" name="settle" checked={outcome === value} onChange={() => setOutcome(value)} /> {label}
+        </label>
+      ))}
+      <label>
+        Why
+        <input value={reason} maxLength={2000} onChange={(e) => setReason(e.target.value)} />
+      </label>
+      <Problem>{error}</Problem>
+      <Button busy={busy} working="Saving…">Settle it</Button>
+    </form>
+  )
+}
+
+function Results({ candidate, onSettle }) {
+  return (
+    <section id="results">
+      <h2>Each rule, and the proof</h2>
+      <table>
+        <thead>
+          <tr><th>Result and rule</th><th>Why</th><th>Their words</th></tr>
+        </thead>
+        <tbody>
+          {candidate.results.map((result, index) => (
+            <tr key={result.rule_id ?? index}>
+              <td>
+                <Outcome value={result.outcome} />
+                <span className="rule-text">{result.rule}</span>
+                <span className="hint">{result.kind === 'must' ? 'Must have' : 'Good to have'}</span>
+              </td>
+              <td>
+                {result.reason}
+                {result.flag && <div className="flag">⚠ {result.flag}</div>}
+                {result.kept_from && <div className="hint">Kept from the check for rules version {result.kept_from}: the rule did not change.</div>}
+                {result.conflict && <Settle onSave={(outcome, reason) => onSettle(result.rule_id, outcome, reason)} />}
+              </td>
+              <td>
+                {result.conflict ? (
+                  ['cv', 'chat'].map((source) => (
+                    <p key={source}>
+                      <strong>{SOURCES[source]}: {OUTCOMES[result[source].outcome]}</strong><br />
+                      <Line quote={result[source].quote} outcome={result[source].outcome} />
+                    </p>
+                  ))
+                ) : (
+                  <>
+                    <div className="hint">{SOURCES[result.source ?? 'cv']}</div>
+                    <Line quote={result.quote} outcome={result.outcome} />
+                    {result.differs && (
+                      <p className="hint">
+                        Details differ a little in the chat. {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}
+                      </p>
+                    )}
+                  </>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="hint">Every line shown is really in the CV or the chat. Whether it proves the rule is for you to judge.</p>
+      {candidate.to_ask?.length > 0 && (
+        <>
+          <h3>To be asked in the interview</h3>
+          <ul>
+            {candidate.to_ask.map((item) => (
+              <li key={item.rule}><span>{item.rule}</span> <span className="hint">{item.question}</span></li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+function Interview({ chat, sample, onInvite, onAssess }) {
+  const link = chat && window.location.origin + chat.path
+  const open = chat && ['invited', 'started'].includes(chat.status)
+  return (
+    <section id="chat">
+      <h2>Chat interview</h2>
+      {chat ? <p>{CHAT[chat.status]}</p> : <p className="hint">Scout asks the approved questions by chat. You get their answers in their own words.</p>}
+      {chat?.warning && <p className="warning">{chat.warning}</p>}
+      {open && (sample ? (
+        <div className="panel">
+          <p>This is the sample job, so you can answer as the candidate. It opens in a new tab: come back here and reload when you finish.</p>
+          <a href={chat.path} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Try the chat as this candidate</a>
+        </div>
+      ) : (
+        <div className="panel">
+          <p>Send this private link to the candidate. Scout does not send it for you.</p>
+          <p><span>{link}</span></p>
+          <Copy text={link}>Copy chat link</Copy>
+          <p className="hint">On this public demo, anyone who can see this page can see the link.</p>
+        </div>
+      ))}
+      {chat?.status === 'finished' && <Action working="Reading the answers…" run={onAssess}>Assess the answers</Action>}
+      {(!chat || ['assessed', 'wants person'].includes(chat.status)) && (
+        <Action className={chat ? 'quiet' : undefined} working="Making the link…" run={onInvite}>
+          {chat ? 'Invite again (new questions only)' : 'Invite to chat'}
+        </Action>
+      )}
+      {chat?.messages.length > 0 && (
+        <details>
+          <summary>The full chat</summary>
+          {chat.messages.map((message, index) => (
+            <div key={index} className={message.from === 'scout' ? 'bubble' : 'bubble mine'}>
+              <span className="who">{message.from === 'scout' ? 'Scout' : 'Candidate'}</span>
+              <span className="pasted">{message.text}</span>
+              {message.reason && <div className="hint">Why this follow-up: {message.reason}</div>}
+            </div>
+          ))}
+        </details>
+      )}
+    </section>
+  )
 }
 
 function Decision({ decisions = [], latest, onSave }) {
@@ -46,6 +220,7 @@ function Decision({ decisions = [], latest, onSave }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [warning, setWarning] = useState('')
+  const [saved, setSaved] = useState(false)
   const [current, ...earlier] = decisions
 
   async function save(event, keep = false) {
@@ -54,12 +229,14 @@ function Decision({ decisions = [], latest, onSave }) {
     if (!reason.trim()) return setError('Write the reason for your decision.')
     setBusy(true)
     setError('')
+    setSaved(false)
     try {
       const found = await onSave(choice, reason, keep)
       setWarning(found ?? '')
       if (!found) {
         setChoice('')
         setReason('')
+        setSaved(true)
       }
     } catch (problem) {
       setError(problem.message)
@@ -68,14 +245,15 @@ function Decision({ decisions = [], latest, onSave }) {
   }
 
   return (
-    <section>
+    <section id="decision">
       <h2>Your decision</h2>
       {current && (
-        <p className="box">
-          <strong>Decided {CHOICES[current.choice]} by {current.decided_by}</strong> on {when(current.decided_at)}.
+        <p className="panel">
+          <strong>Decided {CHOICES[current.choice]} by {current.decided_by}</strong> on {when(current.decided_at)}, on rules version {current.version}.
           <br />{current.reason}
         </p>
       )}
+      {saved && <p role="status">Decision saved. The letter is below.</p>}
       {current && latest > current.version && (
         <p className="warning">The rules changed after this decision. It was made on version {current.version}.</p>
       )}
@@ -91,110 +269,38 @@ function Decision({ decisions = [], latest, onSave }) {
         ))}
         <label>
           Reason
-          <textarea rows="2" maxLength={2000} value={reason} onChange={(e) => { setReason(e.target.value); setWarning('') }} />
+          <textarea rows="2" maxLength={2000} placeholder="What in the results made you decide this?" value={reason}
+            onChange={(e) => { setReason(e.target.value); setWarning('') }} />
         </label>
-        {error && <p role="alert">{error}</p>}
+        <Problem>{error}</Problem>
         {warning ? (
           <div className="warning">
             <p><strong>This reason may be unfair, so it is not saved yet.</strong> {warning}</p>
             <p>Change the reason above, or keep it. Either way the warning stays in the record.</p>
-            <button type="button" className="quiet" disabled={busy} onClick={(e) => save(e, true)}>Keep this reason and save</button>
+            <Button type="button" className="quiet" busy={busy} working="Saving…" onClick={(e) => save(e, true)}>Keep this reason and save</Button>
           </div>
         ) : (
-          <button disabled={busy}>Save decision</button>
+          <Button busy={busy} working="Checking the reason…">Save decision</Button>
         )}
       </form>
     </section>
   )
 }
 
-function Line({ quote }) {
-  return quote ? <q className="pasted">{quote}</q> : <span className="hint">No line</span>
-}
-
-function Settle({ onSave }) {
-  const [outcome, setOutcome] = useState('')
-  const [reason, setReason] = useState('')
-  const [error, setError] = useState('')
-
-  async function save(event) {
-    event.preventDefault()
-    if (!outcome || !reason.trim()) return setError('Choose one and say why.')
-    try {
-      await onSave(outcome, reason)
-    } catch (problem) {
-      setError(problem.message)
-    }
-  }
-
-  return (
-    <form onSubmit={save} className="warning">
-      {[['met', 'It is met'], ['not met', 'It is not met']].map(([value, label]) => (
-        <label className="check" key={value}>
-          <input type="radio" name="settle" checked={outcome === value} onChange={() => setOutcome(value)} /> {label}
-        </label>
-      ))}
-      <label>
-        Why
-        <input value={reason} maxLength={2000} onChange={(e) => setReason(e.target.value)} />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <button>Settle it</button>
-    </form>
-  )
-}
-
-function Interview({ chat, sample, busy, onInvite, onAssess }) {
-  const link = chat && window.location.origin + chat.path
-  return (
-    <section>
-      <h2>Chat interview</h2>
-      {chat && <p>{CHAT[chat.status]}</p>}
-      {chat?.warning && <p className="warning">{chat.warning}</p>}
-      {chat && ['invited', 'started'].includes(chat.status) && (
-        <p className="box">
-          {sample ? 'This is the sample job, so you can answer as the candidate.' : 'Send this private link to the candidate:'}<br />
-          {sample
-            ? <a href={chat.path} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Try the chat as this candidate</a>
-            : <span>{link}</span>}
-          {!sample && <><br /><span className="hint">On this public demo, anyone who can see this page can see the link.</span></>}
-        </p>
-      )}
-      {chat?.status === 'finished' && <button disabled={busy} onClick={onAssess}>Assess the answers</button>}
-      {(!chat || ['assessed', 'wants person'].includes(chat.status)) && (
-        <button className={chat ? 'quiet' : undefined} disabled={busy} onClick={onInvite}>
-          {chat ? 'Invite again (new questions only)' : 'Invite to chat'}
-        </button>
-      )}
-      {chat?.messages.length > 0 && (
-        <details>
-          <summary>The full chat</summary>
-          {chat.messages.map((message, index) => (
-            <p key={index} className="box">
-              <span className="hint">{message.from === 'scout' ? 'Scout' : 'Candidate'}</span><br />
-              <span className="pasted">{message.text}</span>
-              {message.reason && <><br /><span className="hint">Why this follow-up: {message.reason}</span></>}
-            </p>
-          ))}
-        </details>
-      )}
-    </section>
-  )
-}
-
 const LETTERS = { offer: 'offer', rejection: 'rejection letter' }
+const TERMS = [['company', 'Company name'], ['salary', 'Salary'], ['start_date', 'Start date'], ['terms', 'Other terms']]
 
 function Letter({ candidateId, choice, letter, reload }) {
   const [terms, setTerms] = useState({ company: '', salary: '', start_date: '', terms: '' })
   const [text, setText] = useState(letter?.text ?? '')
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState('')
   const kind = choice === 'yes' ? 'offer' : 'rejection'
 
   useEffect(() => setText(letter?.text ?? ''), [letter?.id, letter?.text])
 
-  async function act(action) {
-    setBusy(true)
+  async function act(name, action) {
+    setBusy(name)
     setError('')
     try {
       await action()
@@ -202,30 +308,32 @@ function Letter({ candidateId, choice, letter, reload }) {
     } catch (problem) {
       setError(problem.message)
     }
-    setBusy(false)
+    setBusy('')
   }
 
   // What is on screen is saved first, so what is approved is what the manager sees.
-  const approve = () => act(async () => {
+  const approve = () => act('approve', async () => {
     if (text !== letter.text) await api.editLetter(letter.id, text)
     await api.approveLetter(letter.id, text)
   })
 
   return (
-    <section>
+    <section id="letter">
       <h2>{kind === 'offer' ? 'Offer' : 'Rejection letter'}</h2>
       {(!letter || letter.out_of_date || letter.sent_by) && (
         <>
           {letter?.out_of_date && <p className="warning">The decision changed, so the earlier {LETTERS[letter.kind]} cannot be used.</p>}
-          {kind === 'offer' && [['company', 'Company name'], ['salary', 'Salary'], ['start_date', 'Start date'], ['terms', 'Other terms']].map(([key, label]) => (
+          {kind === 'offer' && <p className="hint">Anything you leave empty shows as a blank in the letter.</p>}
+          {kind === 'offer' && TERMS.map(([key, label]) => (
             <label key={key}>
               {label}
               <input value={terms[key]} onChange={(e) => setTerms({ ...terms, [key]: e.target.value })} />
             </label>
           ))}
-          <button className={letter?.sent_by ? 'quiet' : undefined} disabled={busy} onClick={() => act(() => api.draftLetter(candidateId, terms))}>
+          <Button type="button" className={letter?.sent_by ? 'quiet' : undefined} busy={busy === 'draft'} working="Drafting…"
+            onClick={() => act('draft', () => api.draftLetter(candidateId, terms))}>
             {kind === 'offer' ? 'Draft the offer' : 'Draft the rejection'}
-          </button>
+          </Button>
         </>
       )}
       {letter && !letter.out_of_date && (
@@ -235,20 +343,27 @@ function Letter({ candidateId, choice, letter, reload }) {
             <textarea rows="12" value={text} readOnly={!!letter.sent_by} onChange={(e) => setText(e.target.value)} />
           </label>
           {letter.sent_by ? (
-            <p>Marked as sent by {letter.sent_by}.</p>
+            <p role="status">Marked as sent by {letter.sent_by}.</p>
           ) : (
-            <p>
-              <button disabled={busy} onClick={approve}>Approve</button>{' '}
-              {letter.approved_by && text === letter.text && (
-                <button disabled={busy} onClick={() => act(() => api.letterSent(letter.id))}>I have sent it</button>
-              )}
-              {letter.approved_by && <span className="hint"> Approved by {letter.approved_by}. </span>}
-              <span className="hint">Scout does not send anything: copy the letter into your own email.</span>
-            </p>
+            <>
+              <p className="hint">
+                {letter.approved_by ? `Approved by ${letter.approved_by}. Copy it into your own email, send it, then press I have sent it.`
+                  : 'Read it, change what you like, then approve. Scout does not send anything.'}
+              </p>
+              <div className="buttons">
+                <Button type="button" className={letter.approved_by ? 'quiet' : undefined} busy={busy === 'approve'} working="Approving…" onClick={approve}>Approve</Button>
+                {letter.approved_by && text === letter.text && (
+                  <>
+                    <Copy text={text}>Copy letter</Copy>
+                    <Button type="button" busy={busy === 'sent'} working="Saving…" onClick={() => act('sent', () => api.letterSent(letter.id))}>I have sent it</Button>
+                  </>
+                )}
+              </div>
+            </>
           )}
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      <Problem>{error}</Problem>
     </section>
   )
 }
@@ -274,16 +389,16 @@ function AskWhy({ candidateId }) {
   }
 
   return (
-    <section>
+    <section id="ask">
       <h2>Ask why</h2>
+      <p className="hint">Answered only from the saved record, with the entries it used. For example: who decided, and why?</p>
       <form onSubmit={ask}>
         <label>Your question<input value={question} maxLength={500} onChange={(e) => setQuestion(e.target.value)} /></label>
-        <button className="quiet" disabled={busy}>{busy ? 'Reading the record…' : 'Ask'}</button>
+        <Button className="quiet" busy={busy} working="Reading the record…">Ask</Button>
       </form>
-      <p className="hint">Answered only from the saved record. Check the entries it points to.</p>
-      {error && <p role="alert">{error}</p>}
+      <Problem>{error}</Problem>
       {found && (
-        <div className="box">
+        <div className="panel">
           {found.warning && <p className="warning">{found.warning}</p>}
           <p>{found.answer}</p>
           {found.entries.length > 0 && (
@@ -299,28 +414,30 @@ function History({ entries = [] }) {
   if (!entries.length) return null
   return (
     <section>
-      <h2>History</h2>
-      <ol aria-label="History">
-        {entries.map((entry, index) => (
-          <li key={index}>
-            <span className="hint">{when(entry.at)}</span> {entry.actor} {(WHAT[entry.action] ?? (() => entry.action))(entry)}
-            {entry.question && <div><q>{entry.question}</q></div>}
-            {entry.why && <div>{entry.why}</div>}
-            {entry.results && (
-              <details>
-                <summary>What that check found</summary>
-                <ul>
-                  {entry.results.map((r) => (
-                    <li key={r.rule}>
-                      {r.rule}: <strong>{OUTCOMES[r.outcome]}</strong>. {r.reason} {r.quote && <q>{r.quote}</q>} {r.flag && <span className="flag">⚠ {r.flag}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </li>
-        ))}
-      </ol>
+      <details>
+        <summary>History: who did what, when and why</summary>
+        <ol aria-label="History" className="history">
+          {entries.map((entry, index) => (
+            <li key={index}>
+              <span className="hint">{when(entry.at)}</span> {entry.actor} {(WHAT[entry.action] ?? (() => entry.action))(entry)}
+              {entry.question && <div><q>{entry.question}</q></div>}
+              {entry.why && <div>{entry.why}</div>}
+              {entry.results && (
+                <details>
+                  <summary>What that check found</summary>
+                  <ul>
+                    {entry.results.map((r) => (
+                      <li key={r.rule}>
+                        {r.rule}: <strong>{OUTCOMES[r.outcome]}</strong>. {r.reason} {r.quote && <q>{r.quote}</q>} {r.flag && <span className="flag">⚠ {r.flag}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </li>
+          ))}
+        </ol>
+      </details>
     </section>
   )
 }
@@ -328,42 +445,46 @@ function History({ entries = [] }) {
 export default function Candidate({ id }) {
   const [candidate, setCandidate] = useState(null)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
   const [pasted, setPasted] = useState('')
+  const [pasting, setPasting] = useState(false)
 
   const load = () => api.getCandidate(id).then(setCandidate)
+  const reloadOrSay = () => load().catch((problem) => setError(`${problem.message} Reload the page to try again.`))
 
   useEffect(() => {
-    load().catch((problem) => setError(problem.message))
+    reloadOrSay()
   }, [id])
 
   // While the check is waiting or running, look again every couple of seconds.
   const pending = candidate?.status === 'waiting' || candidate?.status === 'in progress'
   useEffect(() => {
     if (!pending) return
-    const timer = setTimeout(() => load().catch((problem) => setError(problem.message)), 2000)
+    const timer = setTimeout(reloadOrSay, 2000)
     return () => clearTimeout(timer)
   }, [candidate])
 
-  async function act(action) {
-    setBusy(true)
-    setError('')
+  // Does something on the server, then shows the page as it now is, whether it worked or not.
+  const then = (action) => async () => {
     try {
       await action()
+    } finally {
+      await load()
+    }
+  }
+
+  async function paste(event) {
+    event.preventDefault()
+    setPasting(true)
+    setError('')
+    try {
+      await then(() => api.pasteText(id, pasted))()
     } catch (problem) {
       setError(problem.message)
     }
-    await load().catch((problem) => setError(problem.message))
-    setBusy(false)
+    setPasting(false)
   }
 
-  const retry = () => act(() => api.retryCheck(id))
-  const paste = (event) => {
-    event.preventDefault()
-    act(() => api.pasteText(id, pasted))
-  }
-
-  if (!candidate) return error ? <p role="alert">{error}</p> : <p>Loading…</p>
+  if (!candidate) return error ? <Problem>{error}</Problem> : <p>Loading…</p>
 
   const { status, version, latest_version: latest } = candidate
 
@@ -372,106 +493,48 @@ export default function Candidate({ id }) {
       <p><a href={`/jobs/${candidate.job_id}`}>← {candidate.job_title}</a></p>
       <h1>{candidate.name || candidate.file_name}</h1>
       <p className="hint">
-        {candidate.file_name} · rules version {version}
-        {candidate.pasted_by && ` · text pasted by ${candidate.pasted_by}, not read from the file`}
-        {candidate.applied_contact && ` · applied through the link · contact: ${candidate.applied_contact}`}
+        From {candidate.file_name}, checked against rules version {version}.
+        {candidate.pasted_by && ` The text was pasted by ${candidate.pasted_by}, not read from the file.`}
+        {candidate.applied_contact && ` Applied through the link. Contact: ${candidate.applied_contact}`}
       </p>
       {latest > version && <p className="warning">The rules are now version {latest}. This result is for version {version}.</p>}
-      {error && <p role="alert">{error}</p>}
+      <Problem>{error}</Problem>
 
       {status === 'needs text' && (
-        <div className="warning">
+        <div className="warning" id="check">
           <p><strong>This CV could not be read, so there is no result.</strong> It has not been judged.</p>
-          <p>{candidate.error}</p>
+          <p>{candidate.error} Open the file yourself and paste its text here.</p>
           <form onSubmit={paste}>
             <label>
               Paste the text of the CV
               <textarea rows="10" value={pasted} onChange={(e) => setPasted(e.target.value)} />
             </label>
-            <button disabled={busy}>Check this text</button>
+            <Button busy={pasting} working="Saving…">Check this text</Button>
           </form>
         </div>
       )}
 
       {status === 'failed' && (
-        <div className="warning">
+        <div className="warning" id="check">
           <p><strong>The check did not finish.</strong> This is not a judgement on the candidate.</p>
           <p>{candidate.error}</p>
-          <button onClick={retry} disabled={busy}>Try again</button>
+          <Action working="Trying again…" run={then(() => api.retryCheck(id))}>Try again</Action>
         </div>
       )}
 
-      {pending && <p className="next">{status === 'waiting' ? 'This CV is waiting to be checked.' : 'This CV is being checked.'} The page updates by itself.</p>}
+      {pending && <p className="panel" role="status">{status === 'waiting' ? 'This CV is waiting to be checked.' : 'This CV is being checked.'} The page updates by itself.</p>}
 
       {status === 'done' && (
         <>
           {candidate.warnings.map((warning) => <p className="warning" key={warning}>{warning}</p>)}
-          <table>
-            <thead>
-              <tr><th>Rule</th><th>Result and reason</th><th>Their words</th></tr>
-            </thead>
-            <tbody>
-              {candidate.results.map((result, index) => (
-                <tr key={result.rule_id ?? index}>
-                  <td>
-                    {result.rule}
-                    <div className="hint">{result.kind === 'must' ? 'Must have' : 'Good to have'}</div>
-                  </td>
-                  <td>
-                    <span className={`outcome ${result.outcome.replace(' ', '-')}`}>{OUTCOMES[result.outcome]}</span>
-                    <div>{result.reason}</div>
-                    {result.flag && <div className="flag">⚠ {result.flag}</div>}
-                    {result.kept_from && <div className="hint">Kept from the check for rules version {result.kept_from}: the rule did not change.</div>}
-                    {result.conflict && (
-                      <Settle onSave={async (outcome, reason) => {
-                        await api.resolve(id, result.rule_id, outcome, reason, candidate.seen)
-                        await load()
-                      }} />
-                    )}
-                  </td>
-                  <td>
-                    {result.conflict ? (
-                      ['cv', 'chat'].map((source) => (
-                        <p key={source}>
-                          <strong>{SOURCES[source]}: {OUTCOMES[result[source].outcome]}</strong><br />
-                          <Line quote={result[source].quote} />
-                        </p>
-                      ))
-                    ) : (
-                      <>
-                        <div className="hint">{SOURCES[result.source ?? 'cv']}</div>
-                        <Line quote={result.quote} />
-                        {result.differs && (
-                          <p className="hint">
-                            Details differ a little in the chat. {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}
-                          </p>
-                        )}
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {candidate.to_ask?.length > 0 && (
-            <>
-              <h2>To be asked in the interview</h2>
-              <ul>
-                {candidate.to_ask.map((item) => (
-                  <li key={item.rule}><span>{item.rule}</span> <span className="hint">{item.question}</span></li>
-                ))}
-              </ul>
-            </>
-          )}
-          <p className="next">
-            Every line shown is really in the CV or the chat. Whether it proves the rule is for you to judge.
-          </p>
+          <Verdict candidate={candidate} />
+          <Results candidate={candidate} onSettle={async (ruleId, outcome, reason) => {
+            await api.resolve(id, ruleId, outcome, reason, candidate.seen)
+            await load()
+          }} />
+          <Interview chat={candidate.chat} sample={candidate.is_sample}
+            onInvite={then(() => api.invite(id))} onAssess={then(() => api.assessChat(id))} />
         </>
-      )}
-
-      {status === 'done' && (
-        <Interview chat={candidate.chat} sample={candidate.is_sample} busy={busy}
-          onInvite={() => act(() => api.invite(id))} onAssess={() => act(() => api.assessChat(id))} />
       )}
 
       <Decision decisions={candidate.decisions} latest={latest}
@@ -489,12 +552,23 @@ export default function Candidate({ id }) {
 
       <History entries={candidate.history} />
 
-      {candidate.hidden_text && (
-        <details>
-          <summary>What the AI saw</summary>
-          <p className="hint">Personal details are replaced by markers such as [NAME_1]. Check that nothing was missed.</p>
-          <p className="pasted box">{candidate.hidden_text}</p>
-        </details>
+      {(candidate.cv_text || candidate.hidden_text) && (
+        <section>
+          {candidate.cv_text && (
+            <details>
+              <summary>The CV as read</summary>
+              <p className="hint">The text Scout took from the file. Check any quoted line against it.</p>
+              <p className="pasted panel">{candidate.cv_text}</p>
+            </details>
+          )}
+          {candidate.hidden_text && (
+            <details>
+              <summary>What the AI saw</summary>
+              <p className="hint">Personal details are replaced by markers such as [NAME_1]. Check that nothing was missed.</p>
+              <p className="pasted panel">{candidate.hidden_text}</p>
+            </details>
+          )}
+        </section>
       )}
     </>
   )

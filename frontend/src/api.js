@@ -7,6 +7,13 @@ export class ApiError extends Error {
   }
 }
 
+// What to say when the server sent no words of its own.
+function unexplained(status) {
+  if (status === 413) return 'That is too large to send. Each CV can be up to 5 MB.'
+  if (status >= 500) return 'Something went wrong on our side. Wait a moment and try again.'
+  return 'Something in the form was not accepted. Check what you typed and try again.'
+}
+
 async function call(method, path, body) {
   let response
   try {
@@ -25,7 +32,7 @@ async function call(method, path, body) {
     if (response.status === 401 && path !== '/api/login' && path !== '/api/me') {
       window.dispatchEvent(new Event('logged-out'))
     }
-    const message = typeof answer.detail === 'string' ? answer.detail : 'Please check what you typed.'
+    const message = typeof answer.detail === 'string' ? answer.detail : unexplained(response.status)
     const error = new ApiError(response.status, message)
     error.refused = answer.refused
     throw error

@@ -1,42 +1,63 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as api from '../api.js'
+import { Button, Problem } from '../ui.jsx'
 
 /** The candidate's page. No name or login: the link itself is the key. */
 export default function Chat({ token }) {
+  const saved = `answer ${token}` // what is half typed survives a reload
   const [chat, setChat] = useState(null)
-  const [answer, setAnswer] = useState('')
+  const [answer, setAnswer] = useState(() => sessionStorage.getItem(saved) ?? '')
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState('') // '', 'start', 'send' or 'person'
+  const [leaving, setLeaving] = useState(false) // asked for a person, not yet confirmed
+  const end = useRef(null)
 
   useEffect(() => {
     api.getChat(token).then(setChat).catch((problem) => setError(problem.message))
   }, [token])
 
-  async function act(action) {
-    setBusy(true)
+  useEffect(() => sessionStorage.setItem(saved, answer), [answer])
+
+  // Keep the newest question in sight.
+  useEffect(() => {
+    if (chat?.messages.length > 1) end.current?.scrollIntoView?.({ block: 'end' })
+  }, [chat?.messages.length])
+
+  async function act(name, action) {
+    setBusy(name)
     setError('')
     try {
       setChat(await action())
-      setAnswer('')
+      if (name === 'send') setAnswer('')
+      setLeaving(false)
     } catch (problem) {
       setError(problem.message) // the typed answer stays
       if (problem.status === 409) await api.getChat(token).then(setChat).catch(() => {})
     }
-    setBusy(false)
+    setBusy('')
   }
 
   function send(event) {
     event.preventDefault()
     if (!answer.trim()) return setError('Write an answer first.')
-    act(() => api.sendAnswer(token, answer, chat.messages.at(-1).id))
+    act('send', () => api.sendAnswer(token, answer, chat.messages.at(-1).id))
   }
 
-  if (!chat) return error ? <p role="alert">{error}</p> : <p>Loading…</p>
+  if (!chat) return error ? <Problem>{error}</Problem> : <p>Loading…</p>
 
-  const person = (
-    <button type="button" className="quiet" disabled={busy} onClick={() => act(() => api.askForPerson(token))}>
-      Ask for a person instead
-    </button>
+  // It closes the chat for good, so it is asked twice.
+  const person = leaving ? (
+    <div className="panel">
+      <p>This closes the chat. A person from the hiring team will get in touch instead.</p>
+      <div className="buttons">
+        <Button type="button" busy={busy === 'person'} onClick={() => act('person', () => api.askForPerson(token))}>Yes, ask for a person</Button>
+        <button type="button" className="quiet" onClick={() => setLeaving(false)}>Keep chatting</button>
+      </div>
+    </div>
+  ) : (
+    <p>
+      <button type="button" className="plain" disabled={!!busy} onClick={() => setLeaving(true)}>Ask for a person instead</button>
+    </p>
   )
 
   return (
@@ -46,6 +67,10 @@ export default function Chat({ token }) {
       {chat.status === 'invited' && (
         <section>
           <p><strong>You are talking to an AI, not a person.</strong></p>
+          <p>
+            {chat.questions ? `There are ${chat.questions} questions` : 'There are a few questions'}, and sometimes a short follow-up.
+            Answer in your own words.
+          </p>
           <ul>
             <li>Your answers are saved word for word, with the time, and shown to the hiring team.</li>
             <li>They are sent to an AI model service to be read.</li>
@@ -53,17 +78,19 @@ export default function Chat({ token }) {
             <li>You can ask for a person instead, now or at any point.</li>
             <li>You can close this page and come back: it continues from where you stopped.</li>
           </ul>
-          <button disabled={busy} onClick={() => act(() => api.startChat(token))}>Start</button>{' '}
+          <Problem>{error}</Problem>
+          <div className="buttons">
+            <Button type="button" className="wide" busy={busy === 'start'} working="Starting…" onClick={() => act('start', () => api.startChat(token))}>Start</Button>
+          </div>
           {person}
         </section>
       )}
 
       {chat.messages.map((message) => (
-        <p key={message.id} className={message.from === 'scout' ? 'box' : 'box mine'}>
-          <span className="hint">{message.from === 'scout' ? 'AI interviewer' : 'You'}</span>
-          <br />
+        <div key={message.id} className={message.from === 'scout' ? 'bubble' : 'bubble mine'}>
+          <span className="who">{message.from === 'scout' ? 'AI interviewer' : 'You'}</span>
           <span className="pasted">{message.text}</span>
-        </p>
+        </div>
       ))}
 
       {chat.status === 'started' && (
@@ -72,14 +99,18 @@ export default function Chat({ token }) {
             Your answer
             <textarea rows="3" maxLength={2000} value={answer} onChange={(e) => setAnswer(e.target.value)} />
           </label>
-          <button disabled={busy}>{busy ? 'Sending…' : 'Send'}</button>{' '}
+          <Problem>{error}</Problem>
+          <div className="buttons">
+            <Button busy={busy === 'send'} working="Sending…">Send</Button>
+          </div>
           {person}
         </form>
       )}
+      <div ref={end} />
 
-      {chat.status === 'finished' && <p className="next">That was the last question. Thank you. A person from the hiring team will read your answers.</p>}
-      {chat.status === 'wants person' && <p className="next">Understood. A person from the hiring team will get in touch. The chat is closed.</p>}
-      {error && <p role="alert">{error}</p>}
+      {chat.status === 'finished' && <p className="verdict met">That was the last question. Thank you. A person from the hiring team will read your answers. You can close this page.</p>}
+      {chat.status === 'wants person' && <p className="verdict met">Understood. A person from the hiring team will get in touch. The chat is closed.</p>}
+      {chat.status !== 'invited' && chat.status !== 'started' && <Problem>{error}</Problem>}
     </>
   )
 }

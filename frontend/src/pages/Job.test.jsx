@@ -105,6 +105,7 @@ test('a saved draft is still there after closing and reopening the editor', asyn
 
 const progress = (part) => ({ total: 0, checked: 0, pending: 0, needs_text: 0, failed: 0, ...part })
 const person = (part) => ({ status: 'done', version: 1, met: 0, not_met: 0, unclear: 0, group: 'met', good_met: 0, good_total: 0, name: null, ...part })
+const row = (name) => screen.getByRole('link', { name }).closest('li').textContent
 
 test('many CVs are uploaded together and progress is shown until they are checked', async () => {
   let listing = { candidates: [], progress: progress() }
@@ -135,8 +136,8 @@ test('candidates are shown in three groups, with the good-to-haves counted', asy
     'GET /api/jobs/7': [200, approved],
     'GET /api/jobs/7/candidates': [200, { progress: progress({ total: 4 }), candidates: [
       person({ id: 1, file_name: 'a.pdf', name: 'All Met', good_met: 2, good_total: 3 }),
-      person({ id: 2, file_name: 'b.pdf', name: 'Some Unclear', group: 'check', chat: 'wants person' }),
-      person({ id: 3, file_name: 'c.pdf', name: 'Missing One', group: 'not_met' }),
+      person({ id: 2, file_name: 'b.pdf', name: 'Some Unclear', group: 'check', next: 'invite to chat', next_is_yours: true }),
+      person({ id: 3, file_name: 'c.pdf', name: 'Missing One', group: 'not_met', next: 'waiting for them to chat', next_is_yours: false }),
       person({ id: 4, file_name: 'scan.pdf', status: 'needs text', group: null }),
     ] }],
   })
@@ -145,8 +146,25 @@ test('candidates are shown in three groups, with the good-to-haves counted', asy
   await screen.findByRole('link', { name: 'All Met' })
   expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
     'All CV must-haves met (1)', 'Needs checking (1)', 'A must-have not met (1)', 'Not checked (1)'])
-  expect(screen.getByText(/2 of 3 good-to-haves/)).toBeTruthy()
-  expect(screen.getByText('Asked for a person')).toBeTruthy()
+  expect(row('All Met')).toContain('2 of 3 good-to-haves')
+  expect(screen.getByRole('link', { name: 'Invite to chat' }).getAttribute('href')).toBe('/candidates/2')
+  expect(row('Missing One')).toContain('Waiting for them to chat')
+  expect(screen.queryByRole('link', { name: 'Waiting for them to chat' })).toBeNull()
+  expect(screen.getByText('1 person is waiting for you below.')).toBeTruthy()
+})
+
+test('the three steps show what is done and which is next', async () => {
+  const stepsNow = () => screen.getAllByRole('listitem').slice(0, 3).map((li) => li.textContent)
+  fakeServer({ ...nobody, 'GET /api/jobs/7': [200, blank] })
+  const first = render(<Job id={7} />)
+  await screen.findByLabelText('Rule 1')
+  expect(stepsNow()).toEqual(['RulesNext', 'AdvertLater', 'CandidatesLater'])
+  first.unmount()
+
+  fakeServer({ ...nobody, 'GET /api/jobs/7': [200, { ...approved, advert: null }] })
+  render(<Job id={7} />)
+  await screen.findByText(/Version 1 approved by Asha/)
+  expect(stepsNow()).toEqual(['RulesDone', 'AdvertNext', 'CandidatesReady'])
 })
 
 test('the job lists its candidates with what was found', async () => {
@@ -162,6 +180,8 @@ test('the job lists its candidates with what was found', async () => {
   expect(await screen.findByRole('link', { name: 'Meera Nair' })).toBeTruthy()
   expect(screen.getByText('3 met, 1 not met, 1 unclear')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'scan.pdf' })).toBeTruthy()
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+    'All CV must-haves met (0)', 'Needs checking (0)', 'A must-have not met (1)', 'Not checked (1)'])
   expect(screen.getByText('Could not be read. Not judged.')).toBeTruthy()
 })
 
@@ -176,8 +196,10 @@ test('counts from older rules say which version they are for', async () => {
   })
   render(<Job id={7} />)
 
-  expect(await screen.findByText('3 met, 1 not met, 1 unclear (for rules version 1; the rules are now version 2)')).toBeTruthy()
-  expect(screen.getByText('2 met, 0 not met, 0 unclear')).toBeTruthy()
+  await screen.findByRole('link', { name: 'Meera Nair' })
+  expect(row('Meera Nair')).toContain('3 met, 1 not met, 1 unclear (for rules version 1; the rules are now version 2)')
+  expect(row('Asha Rao')).toContain('2 met, 0 not met, 0 unclear')
+  expect(row('Asha Rao')).not.toContain('rules version')
 })
 
 test('Scout asks, the manager answers, and the draft is theirs to edit and approve', async () => {
