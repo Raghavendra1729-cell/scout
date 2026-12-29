@@ -441,6 +441,11 @@ export default function Candidate({ id }) {
                       <>
                         <div className="hint">{SOURCES[result.source ?? 'cv']}</div>
                         <Line quote={result.quote} />
+                        {result.differs && (
+                          <p className="hint">
+                            Details differ a little in the chat. {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}
+                          </p>
+                        )}
                       </>
                     )}
                   </td>

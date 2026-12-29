@@ -30,7 +30,7 @@ Rules drafted but not yet approved are kept in `drafts`; `rule_versions` and `ru
 Code works this out per candidate and rule. It is not simply the newest row.
 
 1. A manager's resolution wins.
-2. If CV and chat say met and not met, it is a **conflict**, grouped as "needs checking".
+2. If one of CV and chat says met and the other not met, it is a **conflict**, grouped as "needs checking". Different details alone (another year or count) keep the result and add a small note.
 3. If the CV was unclear, the chat result is used.
 4. Otherwise the CV result stands. A vague chat answer does not undo it.
 
@@ -48,4 +48,4 @@ A CV with the same text reuses its saved markers. The same hidden text, rule ver
 
 So nothing is wiped: resetting the sample job archives it and makes a fresh copy.
 
-Added while building: `results.carried_from` (kept because the rule did not change), `results.differs` (chat contradicts CV), `interviews.rule_ids` (the questions this chat asks) and `interviews.warning`.
+Added while building: `results.carried_from` (kept because the rule did not change), `results.differs` (the chat gave different details from the CV), `interviews.rule_ids` (the questions this chat asks) and `interviews.warning`.

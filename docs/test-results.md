@@ -22,6 +22,8 @@ AI spend for these runs: about $0.05.
 
 All 13 came from 8 chat answers that Scout marked as differing from the CV. In each, **the answer we scripted really did differ**: "since 2020" against a CV saying 2021, a licence expiry of 2029 against 2028, "four firms" against "five clients". Scout was right and our expected results were wrong. A difference shows as "unclear" until the manager settles it, which also moved 5 candidates to "Needs checking".
 
+**Changed after this run.** The numbers above are as they were measured. Now only met against not met is a conflict: when both are met, the rule stays met with a small note that details differ. The chat prompts are also told today's date, after a CV saying "June 2023 to present" was wrongly read as differing from "three and a half years". The full run was not repeated.
+
 ## Fixed
 
 Found by break tests, each with a test and its own commit:
@@ -40,7 +42,7 @@ Found by automated security review, each with a test:
 
 - **No login and no rate limits.** Anyone can see every CV and chat link, and can spend AI credits.
 - **Follow-ups:** 15 of 36 in the full run would have given away the bar and were replaced by a plain "tell me more". Some that passed still lead, such as "Have you closed any software sale, even a small one?"
-- **Differences are strict:** any different year or count counts.
+- **Differences:** a different year or count is only noted, not flagged. The manager has to read the note. (Before this change any difference made the rule unclear.)
 - **Drafted rules** sometimes add what the description does not say (a driving licence for a sales job) or are vague ("has worked on a busy ward"). The manager has to read them.
 - **Two people editing draft rules:** the last save wins, with no warning. Approved versions are safe.
 - **Hiding:** a one-word contact is hidden from free text even if it is an ordinary word; a plain handle typed among other words is not hidden.

@@ -1,6 +1,7 @@
 """The chat interview. Everyone gets the same main questions; the AI may only add up to two follow-ups
 for one item. Every message is saved as it happens, so closing the page loses nothing."""
 
+import datetime
 import re
 
 from app import db, events, fairness, hide, quotes
@@ -163,9 +164,9 @@ def advance(database_url, interview_id, model):
 def _read_reply(model, interview, rule, cv, asked):
     """What the AI makes of the latest answer, or None if it did not answer."""
     hidden = [(question, mask(interview, reply)[0]) for question, reply in asked]
+    text = prompts.follow_up_text(datetime.date.today().isoformat(), rule, cv, hidden)
     try:
-        return model.ask("follow up", prompts.FOLLOW_UP, prompts.follow_up_text(rule, cv, hidden),
-                         prompts.FOLLOW_UP_SHAPE, prompts.follow_up_ok)
+        return model.ask("follow up", prompts.FOLLOW_UP, text, prompts.FOLLOW_UP_SHAPE, prompts.follow_up_ok)
     except ModelError:
         return None
 
@@ -271,8 +272,8 @@ def assess(database_url, interview_id, model):
 
     shown = [(rule["text"], hidden_cv(interview, cv), [(q, mask(interview, a)[0]) for q, a in pairs(item)])
              for rule, cv, item in items]
-    found = model.ask("judge chat", prompts.JUDGE, prompts.judge_text(shown), prompts.JUDGE_SHAPE,
-                      prompts.judge_ok(len(items)))
+    found = model.ask("judge chat", prompts.JUDGE, prompts.judge_text(datetime.date.today().isoformat(), shown),
+                      prompts.JUDGE_SHAPE, prompts.judge_ok(len(items)))
     by_id = {result["rule_id"]: result for result in found["results"]}
     results = [_verify(by_id[f"R{number}"], interview, item) | {
         "rule_id": rule["id"], "differs": bool(cv) and cv["outcome"] != "unclear" and by_id[f"R{number}"]["differs_from_cv"]}

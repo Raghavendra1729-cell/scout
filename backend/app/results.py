@@ -2,11 +2,12 @@
 
 Code decides this from the saved results; nothing is overwritten and there is no score.
 A rule can have a result from the CV, from the chat, and from the manager:
-  the manager settling a conflict > CV and chat disagreeing (unclear) > chat filling an unclear CV > CV.
+  the manager settling a conflict > one met and the other not met (unclear) > chat filling an unclear CV > CV.
+Different details alone, such as another year, change nothing: they are only noted.
 """
 
 ORDER = ["met", "check", "not_met"]
-CONFLICT = "The CV and the chat say different things. Both are shown: decide which is right."
+CONFLICT = "One of the CV and the chat says this is met, the other that it is not. Both are shown: choose which is right."
 
 
 def current(connection, candidate_id, screening):
@@ -30,7 +31,7 @@ def current(connection, candidate_id, screening):
             if rule["ask_only"]:
                 to_ask.append({"kind": rule["kind"], "rule": rule["text"], "question": rule["main_question"]})
             continue
-        conflict = bool(cv and chat and (chat["differs"] or {cv["outcome"], chat["outcome"]} == {"met", "not met"}))
+        conflict = bool(cv and chat and {cv["outcome"], chat["outcome"]} == {"met", "not met"})
         if manager and (not chat or manager["id"] > chat["id"]):
             shown, conflict = manager, False
         elif conflict:
@@ -41,6 +42,7 @@ def current(connection, candidate_id, screening):
             shown = cv or chat
         results.append({
             "rule_id": rule["id"], "kind": rule["kind"], "rule": rule["text"], "conflict": conflict,
+            "differs": bool(cv and chat and chat["differs"]) and not conflict and shown is not manager,
             **{key: shown[key] for key in ("outcome", "reason", "quote", "flag", "source")},
             "kept_from": cv.get("kept_from") if cv and shown is cv else None,
             "cv": _part(cv), "chat": _part(chat),

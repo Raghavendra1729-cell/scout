@@ -279,3 +279,17 @@ test('asking why shows the answer and the record entries it rests on', async () 
   expect(screen.getByText('Asha decided no')).toBeTruthy()
   expect(calls.at(-1).body).toEqual({ question: 'Why not?' })
 })
+
+test('both met with different details stays met, with a small note and the chat line', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, results: [{
+    ...done.results[0], source: 'cv', conflict: false, differs: true,
+    chat: { outcome: 'met', reason: 'Gives a longer period.', quote: 'Three and a half years there.', flag: null },
+  }] }] })
+  render(<Candidate id={9} />)
+
+  const row = (await screen.findAllByRole('row'))[1].textContent
+  expect(row).toContain('Met')
+  expect(row).toContain('Details differ a little')
+  expect(row).toContain('Three and a half years there.')
+  expect(screen.queryByRole('button', { name: 'Settle it' })).toBeNull()
+})
