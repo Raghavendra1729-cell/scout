@@ -1,10 +1,15 @@
 """Text from a CV file (PDF, Word or plain text), within size limits."""
 
 import io
+import json
+import resource
+import subprocess
+import sys
 import unicodedata
 import zipfile
 from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
 
 import pdfplumber
 from docx import Document
@@ -15,6 +20,10 @@ MAX_PAGES = 10
 MAX_CHARS = 40_000
 MIN_CHARS = 50  # fewer than this and there is nothing to judge
 TYPES = (".pdf", ".docx", ".txt")
+# A crafted PDF can be tiny and unpack into gigabytes, so each one is read by a separate process.
+MEMORY = 700 * 1024 * 1024
+SECONDS = 30
+READER = "from app import extract; extract.child()"
 
 
 class Refused(Exception):
@@ -46,8 +55,36 @@ def check_size(data):
         raise Refused("The file is larger than 5 MB.")
 
 
+def child():
+    """Runs in the separate process: PDF bytes in, the result out as JSON."""
+    try:
+        resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
+    except (ValueError, OSError):
+        pass  # macOS does not allow it; the time limit still applies
+    try:
+        text, warning = _pdf(sys.stdin.buffer.read())
+        answer = {"text": text, "warning": warning}
+    except Refused as error:
+        answer = {"refused": str(error)}
+    json.dump(answer, sys.stdout)
+
+
+def _pdf_apart(data):
+    try:
+        done = subprocess.run([sys.executable, "-c", READER], input=data, capture_output=True,
+                              timeout=SECONDS, cwd=Path(__file__).parent.parent)
+    except subprocess.TimeoutExpired:
+        raise Unreadable("This file took too long or too much memory to read.")
+    if done.returncode != 0:
+        raise Unreadable("The file could not be opened. It may be damaged, locked, or too much to read.")
+    answer = json.loads(done.stdout)
+    if "refused" in answer:
+        raise Refused(answer["refused"])
+    return answer["text"], answer["warning"]
+
+
 def read(data, file_name):
-    reader = {".pdf": _pdf, ".docx": _word, ".txt": _plain}[kind(file_name)]
+    reader = {".pdf": _pdf_apart, ".docx": _word, ".txt": _plain}[kind(file_name)]
     check_size(data)
     try:
         text, warning = reader(data)

@@ -112,5 +112,19 @@ def test_reading_stops_as_soon_as_the_cv_is_too_long(monkeypatch):
     monkeypatch.setattr(extract, "_page", huge)
 
     with pytest.raises(extract.Refused, match="too long"):
-        extract.read(pdf(*[lines(SENTENCE)] * 5), "cv.pdf")
+        extract._pdf(pdf(*[lines(SENTENCE)] * 5))  # what runs inside the reading process
     assert len(read) == 1
+
+
+def test_a_pdf_is_read_in_its_own_process_with_a_time_limit(monkeypatch):
+    monkeypatch.setattr(extract, "SECONDS", 0.01)
+
+    with pytest.raises(extract.Unreadable, match="too long or too much memory"):
+        extract.read(pdf(lines("Meera Nair", "She closed 118% of the annual sales target in 2025.")), "cv.pdf")
+
+
+def test_if_the_reading_process_dies_the_app_carries_on(monkeypatch):
+    monkeypatch.setattr(extract, "READER", "import os; os.kill(os.getpid(), 9)")
+
+    with pytest.raises(extract.Unreadable, match="could not be opened"):
+        extract.read(pdf(lines("Meera Nair")), "cv.pdf")
