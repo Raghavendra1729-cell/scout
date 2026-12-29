@@ -33,7 +33,7 @@ PRONOUN = re.compile(r"(?i)\b(?:he|she|him|his|her|hers|himself|herself)\b")
 
 
 # Contact lines such as "email | phone | Male | 29 years". A line is cut into pieces at these and at markers.
-SEPARATOR = re.compile(r"(\s*[|;,•·●]\s*|\s+[-–—]\s+|\t)")
+SEPARATOR = re.compile(r"([|;,•·●\t]|(?<=\s)[-–—](?=\s))")
 _GENDER = r"(?P<gender>(?i:male|female)|M|F)"
 _AGE = r"(?P<age>(?:1[6-9]|[2-6]\d)\s*(?i:years?|yrs?)(?:\s+(?i:old))?)"
 PERSONAL_PIECE = re.compile(rf"\s*(?:{_GENDER}(?:\s+{_AGE.replace('age>', 'age1>')})?|{_AGE}(?:\s+{_GENDER.replace('gender>', 'gender2>')})?)\s*")
@@ -47,7 +47,7 @@ def _hide_in_contact_lines(text, marker):
         found = {i: PERSONAL_PIECE.fullmatch(part) for i, part in enumerate(parts) if not MARKER.fullmatch(part)}
         found = {i: match for i, match in found.items() if match}
 
-        has_gender = any(m["gender"] or m["gender2"] for m in found.values())
+        has_gender = "[GENDER_" in line or any(m["gender"] or m["gender2"] for m in found.values())
         # "About the person": the line holds contact details, or both a gender and an age.
         has_age = any(m["age"] or m["age1"] for m in found.values())
         if has_gender and (MARKER.search(line) or has_age):

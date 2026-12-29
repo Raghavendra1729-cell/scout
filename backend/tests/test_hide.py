@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from app import hide
@@ -131,3 +133,19 @@ def test_gender_in_a_contact_line_is_hidden_so_both_genders_read_the_same(line):
 ])
 def test_work_words_and_experience_in_such_lines_are_kept(keep):
     assert hidden(keep) == keep.replace("x@example.com", "[EMAIL_1]")
+
+
+@pytest.mark.parametrize("line", [
+    "Gender: Female | 29 years",
+    "x@example.com | Gender: F | 29 years",
+])
+def test_age_beside_a_labelled_gender_is_hidden(line):
+    assert "29" not in hidden(line)
+
+
+def test_a_line_full_of_spaces_does_not_stall():
+    started = time.time()
+
+    hidden("x" + " " * 40_000 + "y")
+
+    assert time.time() - started < 1
