@@ -27,3 +27,4 @@ td:last-child { width: 34%; }
 .flag { color: #92400e; font-size: 0.9rem; margin-top: 0.25rem; }
 .warning { background: #fef3c7; padding: 0.75rem; border-radius: 4px; }
 .box { border: 1px solid #ddd; padding: 0.75rem; }
+.demo { background: #fef3c7; color: #92400e; font-size: 0.85rem; padding: 0.25rem 0.75rem; border-radius: 4px; margin: 0 0 0.5rem; }

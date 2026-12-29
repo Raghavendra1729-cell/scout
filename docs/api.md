@@ -6,7 +6,7 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 
 | Who | How |
 |---|---|
-| Manager | `POST /login` with passcode and name, then a signed cookie. **The name is not verified.** |
+| Manager | `POST /login` with a name only, then a signed cookie. **No password, and the name is not verified.** |
 | Applicant | The job's apply token in the address |
 | Candidate | Their private invite token in the address; sees only their own chat |
 

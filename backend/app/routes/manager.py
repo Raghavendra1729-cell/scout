@@ -1,4 +1,4 @@
-"""Manager endpoints. Everything except login needs the session cookie."""
+"""Manager endpoints. Everything except login needs the cookie that holds the typed name."""
 
 import secrets
 from typing import Annotated, Literal
@@ -24,7 +24,6 @@ def clean(max_length):
 
 
 class Login(BaseModel):
-    passcode: str
     name: clean(80)
 
 
@@ -67,18 +66,8 @@ def _job(connection, job_id, lock=False):
 @router.post("/login")
 def login(body: Login, request: Request, response: Response):
     state = request.app.state
-    if not state.passcode:
-        raise HTTPException(503, "Login is off until MANAGER_PASSCODE is set on the server.")
-
     if not state.session_secret:
         raise HTTPException(503, "Login is off until SESSION_SECRET is set on the server.")
-
-    address = auth.client_address(request)
-    if state.failures.blocked(address):
-        raise HTTPException(429, "Too many wrong passcodes. Wait a minute and try again.")
-    if not auth.hmac.compare_digest(body.passcode.encode(), state.passcode.encode()):
-        state.failures.add(address)
-        raise HTTPException(401, "Wrong passcode")
 
     with _connect(request) as connection:
         events.write(connection, body.name, "logged in")

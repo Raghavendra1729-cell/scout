@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import * as api from './api.js'
+import DemoNotice from './DemoNotice.jsx'
 import Candidate from './pages/Candidate.jsx'
 import Home from './pages/Home.jsx'
 import Job from './pages/Job.jsx'
@@ -43,11 +44,12 @@ export default function App() {
 
   return (
     <div onClick={link}>
+      <DemoNotice />
       <header>
         <a href="/" className="brand">Scout</a>
         <span>
           {name} (name not verified){' '}
-          <button className="quiet" onClick={() => api.logout().finally(() => setName(null))}>Log out</button>
+          <button className="quiet" onClick={() => api.logout().finally(() => setName(null))}>Change name</button>
         </span>
       </header>
       <main>

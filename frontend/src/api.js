@@ -32,7 +32,7 @@ async function call(method, path, body) {
 }
 
 export const me = () => call('GET', '/api/me')
-export const login = (passcode, name) => call('POST', '/api/login', { passcode, name })
+export const login = (name) => call('POST', '/api/login', { name })
 export const logout = () => call('POST', '/api/logout')
 export const getHome = () => call('GET', '/api/home')
 export const addJob = (title, description) => call('POST', '/api/jobs', { title, description })

@@ -1,6 +1,6 @@
 """Uploads the two test CVs to a running Scout and compares the results with expected.json.
 
-    SCOUT_URL=http://127.0.0.1:8765 SCOUT_PASSCODE=... python3 scripts/cv_test/run.py
+    SCOUT_URL=http://127.0.0.1:8765 python3 scripts/cv_test/run.py
 """
 
 import http.cookiejar
@@ -38,7 +38,7 @@ def upload(job_id, path):
 def main():
     expected = json.loads((HERE / "expected.json").read_text())
     (HERE / "out").mkdir(exist_ok=True)
-    call("/api/login", {"name": "Test run", "passcode": os.environ.get("SCOUT_PASSCODE", "")})
+    call("/api/login", {"name": "Test run"})
     job_id = call("/api/jobs", expected["job"])["id"]
     call(f"/api/jobs/{job_id}/approve", {"rules": expected["rules"], "base_version": 0})
 

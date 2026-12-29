@@ -12,7 +12,7 @@ backend/
     db.py              Postgres connection and small query helpers
     schema.sql         tables and add-only triggers
     setup.py           run at deploy as the owner: tables and the restricted app user
-    auth.py            passcode and name cookie, candidate links, rate limits
+    auth.py            typed name in a signed cookie (no password), candidate links, rate limits
     routes/
       manager.py       login, jobs and rules
       candidates.py    upload, results, retry
@@ -90,7 +90,7 @@ Each piece ends with its tests passing and the app deployed.
 |---|---|---|
 | 1 | **Empty app live on the VM** | HTTPS page and `/health` show app and database up; other apps unaffected |
 | 2 | Database and record | Tables made; tests show edit and delete are refused |
-| 3 | Login, job, rules typed by hand and approved | A version is saved with who and when |
+| 3 | Name entry, job, rules typed by hand and approved | A version is saved with who and when |
 | 4 | **One real PDF CV, upload to result with proof** | On the live site: each rule, quote and reason |
 | 5 | Scout asks questions and drafts rules; unfair rules refused | A pasted or uploaded job gives approvable rules |
 | 6 | Many CVs: worker, groups, paste text, retry | A restart halfway loses nothing |

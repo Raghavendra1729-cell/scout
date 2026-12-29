@@ -9,12 +9,12 @@ import psycopg
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 
-from app import auth, config, rules, screen
+from app import config, rules, screen
 from app.ai.client import Model
 from app.routes import candidates, manager, public
 
 
-def create_app(database_url=None, static_dir=None, passcode=None, session_secret=None, model=None, files_dir=None):
+def create_app(database_url=None, static_dir=None, session_secret=None, model=None, files_dir=None):
     @asynccontextmanager
     async def lifespan(app):
         try:
@@ -25,9 +25,7 @@ def create_app(database_url=None, static_dir=None, passcode=None, session_secret
 
     app = FastAPI(title="Scout", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.database_url = database_url or config.database_url()
-    app.state.passcode = config.manager_passcode() if passcode is None else passcode
     app.state.session_secret = session_secret or config.session_secret()
-    app.state.failures = auth.FailureLimit()
     app.state.files_dir = Path(files_dir or config.files_dir())
     app.state.model = model or Model(*config.model_settings(), app.state.database_url)
     site = Path(static_dir or config.static_dir()).resolve()

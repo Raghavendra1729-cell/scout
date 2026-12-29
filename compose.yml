@@ -27,8 +27,6 @@ services:
       # The restricted user: it cannot edit or delete the record. The owner's password is not given to the app.
       DATABASE_URL: postgresql://scout_app:${APP_DB_PASSWORD:?set it in .env}@scout-db:5432/scout
       SESSION_SECRET: ${SESSION_SECRET:?set it in .env}
-      # Typed into .env by hand. Login stays off while the passcode is empty.
-      MANAGER_PASSCODE: ${MANAGER_PASSCODE:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}

@@ -13,7 +13,6 @@ add APP_DB_PASSWORD "$(openssl rand -hex 24)"     # restricted user the app runs
 add SESSION_SECRET "$(openssl rand -hex 32)"      # signs the login cookie
 
 # Yours to fill in on the server. Avoid the $ character: Docker Compose would read it as a variable.
-add MANAGER_PASSCODE ""
 add LLM_BASE_URL "https://router.huggingface.co/v1"
 add LLM_MODEL "deepseek-ai/DeepSeek-V4.1-Flash-1214:together"
 add LLM_API_KEY ""

@@ -5,7 +5,9 @@ import { fakeServer } from './test/server.js'
 
 const emptyHome = [200, { waiting: [], jobs: [] }]
 
-test('a visitor logs in with a passcode and name, then sees the home page', async () => {
+const banner = /This is a public demo: anyone with the site can see what is uploaded here/
+
+test('a visitor types only a name and is in', async () => {
   const calls = fakeServer({
     'GET /api/me': [401, { detail: 'Please log in' }],
     'POST /api/login': [200, { name: 'Asha' }],
@@ -14,25 +16,15 @@ test('a visitor logs in with a passcode and name, then sees the home page', asyn
   render(<App />)
 
   fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Asha' } })
-  fireEvent.change(screen.getByLabelText('Passcode'), { target: { value: 'open' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+  expect(screen.queryByLabelText('Passcode')).toBeNull()
+  expect(screen.getByText(banner)).toBeTruthy()
+  expect(screen.getByText(/It is not verified/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }))
 
   expect(await screen.findByRole('button', { name: 'Add a job' })).toBeTruthy()
-  expect(calls.find((c) => c.key === 'POST /api/login').body).toEqual({ passcode: 'open', name: 'Asha' })
-})
-
-test('a wrong passcode says so', async () => {
-  fakeServer({
-    'GET /api/me': [401, {}],
-    'POST /api/login': [401, { detail: 'Wrong passcode' }],
-  })
-  render(<App />)
-
-  fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Asha' } })
-  fireEvent.change(screen.getByLabelText('Passcode'), { target: { value: 'guess' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
-
-  expect(await screen.findByText('Wrong passcode')).toBeTruthy()
+  expect(screen.getByText(banner)).toBeTruthy()
+  expect(screen.getByText(/name not verified/)).toBeTruthy()
+  expect(calls.find((c) => c.key === 'POST /api/login').body).toEqual({ name: 'Asha' })
 })
 
 test('pasting a job takes the manager to its rules', async () => {

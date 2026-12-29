@@ -42,8 +42,6 @@ def database(template_database):
     _server(f"drop database {name} with (force)")
 
 
-PASSCODE = "open-sesame"
-
 
 @pytest.fixture
 def model():
@@ -57,7 +55,7 @@ def app(database, tmp_path, model):
     from app.main import create_app
 
     return create_app(
-        database_url=database["app"], static_dir=tmp_path / "site", passcode=PASSCODE, session_secret="test-secret",
+        database_url=database["app"], static_dir=tmp_path / "site", session_secret="test-secret",
         model=model, files_dir=tmp_path / "files",
     )
 
@@ -71,5 +69,5 @@ def visitor(app):
 @pytest.fixture
 def manager(app):
     client = TestClient(app, base_url="https://testserver")
-    assert client.post("/api/login", json={"passcode": PASSCODE, "name": "Asha"}).status_code == 200
+    assert client.post("/api/login", json={"name": "Asha"}).status_code == 200
     return client
