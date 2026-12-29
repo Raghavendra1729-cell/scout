@@ -54,6 +54,9 @@ def draft(candidate_id: int, body: Terms, name: Manager, request: Request):
         typed = {key: value.strip() for key, value in body.model_dump().items()}
         text = (letters.offer(candidate["title"], to, name, **typed) if kind == "offer"
                 else letters.rejection(candidate["title"], to, name))
+        before = latest(connection, candidate_id)
+        if before and not before["sent_by"] and (before["kind"], before["text"]) == (kind, text):
+            return {}  # the same draft is already there, as after a double click
         connection.execute(
             "insert into drafts (job_id, candidate_id, kind, text) values (%s, %s, %s, %s)",
             [candidate["job_id"], candidate_id, kind, text])
@@ -93,9 +96,14 @@ def edit(letter_id: int, body: Text, name: Manager, request: Request):
 
 
 @router.post("/letters/{letter_id}/approve")
-def approve(letter_id: int, name: Manager, request: Request):
+def approve(letter_id: int, name: Manager, request: Request, seen: Text | None = None):
+    """`seen` is the text on the manager's screen: nobody approves words they have not read."""
     with db.connect(request.app.state.database_url) as connection:
         letter = _open_letter(connection, letter_id)
+        if seen and seen.text != letter["text"]:
+            raise HTTPException(409, "Someone else changed this letter. Reload the page and read it again.")
+        if letter["approved_by"]:
+            return {}
         if letters.BLANK in letter["text"]:
             raise HTTPException(409, "Fill in each blank, or delete its line, before approving.")
         connection.execute("update drafts set approved_by = %s, approved_at = now() where id = %s", [name, letter_id])

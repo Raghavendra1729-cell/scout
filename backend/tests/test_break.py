@@ -105,6 +105,21 @@ def test_clicking_decide_twice_records_one_decision(manager, database):
     assert count(database, "decisions") == 1
 
 
+def test_clicking_draft_approve_and_sent_twice_does_each_once(manager, database):
+    seen = checked(manager)
+    decide(manager, seen["id"], "no", "No software sales.")
+    path = f"/api/candidates/{seen['id']}/letter"
+
+    together(lambda: manager.post(path, json={}), lambda: manager.post(path, json={}))
+    letter = detail(manager, seen["id"])["letter"]["id"]
+    together(lambda: manager.post(f"/api/letters/{letter}/approve"), lambda: manager.post(f"/api/letters/{letter}/approve"))
+    together(lambda: manager.post(f"/api/letters/{letter}/sent"), lambda: manager.post(f"/api/letters/{letter}/sent"))
+
+    assert count(database, "drafts", "kind = 'rejection'") == 1
+    for action in ["letter drafted", "letter approved", "letter marked as sent"]:
+        assert count(database, "events", f"action = '{action}'") == 1, action
+
+
 def test_clicking_approve_rules_invite_and_answer_twice_does_each_once(manager, visitor, model, database):
     job_id = make_job(manager, RULES)
     changed = {"rules": [{"kind": "must", "text": "Has sold software"}], "base_version": 1}
@@ -134,6 +149,18 @@ def test_a_second_person_cannot_decide_without_seeing_the_first_decision(manager
 
     assert stale.status_code == 409
     assert count(database, "decisions") == 1
+
+
+def test_a_letter_cannot_be_approved_if_someone_else_changed_it(manager):
+    seen = checked(manager)
+    decide(manager, seen["id"], "no", "No software sales.")
+    manager.post(f"/api/candidates/{seen['id']}/letter", json={})
+    letter = detail(manager, seen["id"])["letter"]
+    manager.put(f"/api/letters/{letter['id']}", json={"text": "Changed by a colleague."})
+
+    response = manager.post(f"/api/letters/{letter['id']}/approve", json={"text": letter["text"]})
+
+    assert response.status_code == 409
 
 
 # ---- the AI down in the middle

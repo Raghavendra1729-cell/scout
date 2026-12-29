@@ -69,7 +69,7 @@ export const sendAnswer = (token, text, replyTo) => call('POST', `/api/chat/${to
 export const askForPerson = (token) => call('POST', `/api/chat/${token}/person`)
 export const draftLetter = (id, terms) => call('POST', `/api/candidates/${id}/letter`, terms)
 export const editLetter = (id, text) => call('PUT', `/api/letters/${id}`, { text })
-export const approveLetter = (id) => call('POST', `/api/letters/${id}/approve`)
+export const approveLetter = (id, text) => call('POST', `/api/letters/${id}/approve`, { text })
 export const letterSent = (id) => call('POST', `/api/letters/${id}/sent`)
 export const askWhy = (id, question) => call('POST', `/api/candidates/${id}/ask`, { question })
 export const retryCheck = (id) => call('POST', `/api/candidates/${id}/check`)

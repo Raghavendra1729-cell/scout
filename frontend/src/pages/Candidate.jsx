@@ -208,7 +208,7 @@ function Letter({ candidateId, choice, letter, reload }) {
   // What is on screen is saved first, so what is approved is what the manager sees.
   const approve = () => act(async () => {
     if (text !== letter.text) await api.editLetter(letter.id, text)
-    await api.approveLetter(letter.id)
+    await api.approveLetter(letter.id, text)
   })
 
   return (
