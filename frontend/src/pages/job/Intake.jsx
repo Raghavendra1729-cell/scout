@@ -40,7 +40,7 @@ export default function Intake({ id, known, onDrafted, onManual }) {
             onChange={(e) => setAnswers(Object.assign([...answers], { [index]: e.target.value }))} />
         </label>
       ))}
-      <Problem>{error}</Problem>
+      <Problem>{error && questions ? `${error} Your answers are still here. You can also write the rules yourself.` : error}</Problem>
       <div className="buttons">
         {questions && <Button busy={busy} working="Drafting, this can take up to a minute…">Draft the rules</Button>}
         <button type="button" className="quiet" disabled={busy} onClick={onManual}>Write the rules myself</button>

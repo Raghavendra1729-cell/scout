@@ -15,7 +15,7 @@ Postgres. Every table has `id` and `created_at`. **Add-only** tables are marked 
 | `decisions` ★ | candidate, rule_version, choice (yes / no), reason, decided_by |
 | `drafts` | job, candidate, kind (rules / advert / outreach / offer / rejection), text, rules, terms, approved_by, approved_at, sent_by, sent_at |
 | `events` ★ | job, candidate, actor, action, details, why |
-| `llm_calls` ★ | purpose, model, provider, input_tokens, output_tokens, ok |
+| `llm_calls` ★ | purpose, model, provider, input_tokens, output_tokens, finish_reason, ok |
 
 Rules drafted but not yet approved are kept in `drafts`; `rule_versions` and `rules` are written on approval.
 

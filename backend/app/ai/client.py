@@ -47,22 +47,31 @@ class Model:
         for attempt in range(ATTEMPTS):
             if attempt:
                 time.sleep(self.pause)
-            usage = {}
+            usage, finish = {}, None
             try:
                 reply = self.send(body)
                 usage = reply.get("usage") or {}
+                finish = self._finish(reply)
                 data = self._read(reply, check)
             except ModelError:
-                self._record(purpose, usage, ok=False)
+                self._record(purpose, usage, finish, ok=False)
                 raise
             except Temporary as error:
                 problem, data = str(error), None
-            self._record(purpose, usage, ok=data is not None)
+            self._record(purpose, usage, finish, ok=data is not None)
             if data is not None:
                 return data
             if usage:  # it answered, but not usably: thinking may have used up the room, so the last try goes without
                 body = body | {"reasoning": {"enabled": False}}
         raise ModelError(f"{problem} Try again.")
+
+    @staticmethod
+    def _finish(reply):
+        """Why the model stopped. "length" means it ran out of room."""
+        try:
+            return reply["choices"][0].get("finish_reason")
+        except (KeyError, IndexError, TypeError, AttributeError):
+            return None
 
     def _read(self, reply, check):
         try:
@@ -72,13 +81,13 @@ class Model:
         except (KeyError, IndexError, TypeError, ValueError):
             return None
 
-    def _record(self, purpose, usage, ok):
+    def _record(self, purpose, usage, finish, ok):
         # Its own transaction, so a call is counted even when the work around it fails.
         with db.connect(self.database_url) as connection:
             connection.execute(
-                "insert into llm_calls (purpose, model, provider, input_tokens, output_tokens, ok)"
-                " values (%s, %s, %s, %s, %s, %s)",
-                [purpose, self.name, self.provider, usage.get("prompt_tokens"), usage.get("completion_tokens"), ok],
+                "insert into llm_calls (purpose, model, provider, input_tokens, output_tokens, finish_reason, ok)"
+                " values (%s, %s, %s, %s, %s, %s, %s)",
+                [purpose, self.name, self.provider, usage.get("prompt_tokens"), usage.get("completion_tokens"), finish, ok],
             )
 
     def _send(self, body):

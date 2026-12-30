@@ -61,6 +61,19 @@ Fixed from what they found, each checked first and given a test:
 
 Now: 425 backend and 58 page tests pass. The full model run above was not repeated after these changes.
 
+## Found by using it, after all of the above
+
+I added a pharmacy assistant job on the live site and **Draft the rules** failed twice: "The AI's answer could not be used." No test had caught it. The model thinks in hidden text before it answers, and on this job the thinking used up all 6,000 tokens a call may take, so the answer came back empty.
+
+| The same job, real model | Rules drafted |
+|---|---|
+| Before | 5 of 12 |
+| After, 8 normal runs | 8 of 8, 1 call each, at most 11,507 tokens |
+| After, first call made to fail | 2 of 2, on the second call |
+| After, on the live server | 3 of 3, 17 to 26 s |
+
+A call may now take 16,000 tokens. If it still fails there is one more try, without the thinking, and then it stops. Why a call ended is now saved with it (`llm_calls.finish_reason`).
+
 ## Fixed
 
 Found by break tests, each with a test and its own commit:

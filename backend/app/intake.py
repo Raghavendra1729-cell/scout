@@ -44,9 +44,24 @@ def draft(model, job, asked, answers):
     return rules, refused, left_out + _missed(job["title"], lines, rules, used, refused + left_out)
 
 
+WRAPPED = 50  # characters. A shorter line was ended on purpose, a longer one may only have run out of paper
+
+
+def _unwrap(description):
+    """Joins a line that a PDF only broke because the page ended there: long, no full stop, and the next goes on in small letters."""
+    joined = []
+    for line in description.splitlines():
+        line = line.strip()
+        if joined and len(joined[-1]) >= WRAPPED and joined[-1][-1] not in ".!?:;" and line[:1].islower():
+            joined[-1] += f" {line}"
+        else:
+            joined.append(line)
+    return "\n".join(joined)
+
+
 def split_lines(description, answered):
     """What the manager wrote, one sentence at a time. An answer keeps its question, or "yes" would mean nothing."""
-    lines = [line.strip(" \t-*•·") for line in re.split(r"(?<=[.!?])\s+|\n+", description)]
+    lines = [line.strip(" \t-*•·") for line in re.split(r"(?<=[.!?])\s+|\n+", _unwrap(description))]
     lines += [f"{question} {' '.join(answer.split())}" for question, answer in answered if answer.strip()]
     return [line for line in lines if any(char.isalnum() for char in line)]
 

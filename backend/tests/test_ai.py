@@ -70,6 +70,8 @@ def test_a_try_lost_to_thinking_is_followed_by_one_without_it(database):
     first, second = sent
     assert first["max_tokens"] == second["max_tokens"] == 16000
     assert "reasoning" not in first and second["reasoning"] == {"enabled": False}
+    with db.connect(database["app"]) as connection:  # so that a cut off answer can be told from a wrong one later
+        assert [row["finish_reason"] for row in connection.execute("select finish_reason from llm_calls order by id")] == ["length", "stop"]
 
 
 def test_a_busy_service_is_asked_the_same_thing_again(database):

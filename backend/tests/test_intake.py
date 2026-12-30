@@ -297,3 +297,20 @@ def test_scraps_that_ask_for_nothing_are_not_listed(manager, model):
     scraps = [{"text": "Nice to have:", "why": "A label."}, {"text": "We need a staff nurse with", "why": "The role."}]
 
     assert left_out(manager, model, "Registration needed.", listed=[*scraps, COLLEGE]) == [COLLEGE]
+
+
+def test_a_line_a_pdf_only_wrapped_is_read_as_one():
+    from app.intake import split_lines
+
+    wrapped = ("- Give out medicines as per the doctor's prescription, keep the stock\n"
+               "in order and make bills on the computer\n- Check expiry dates every week")
+    assert split_lines(wrapped, []) == [
+        "Give out medicines as per the doctor's prescription, keep the stock in order and make bills on the computer",
+        "Check expiry dates every week"]
+
+
+def test_short_notes_typed_one_per_line_stay_apart():
+    from app.intake import split_lines
+
+    assert split_lines("hindi is a must\n1 year in a shop\nown bike is good\nRequirements we will check on the very first day of work:\nown tools", []) == [
+        "hindi is a must", "1 year in a shop", "own bike is good", "Requirements we will check on the very first day of work:", "own tools"]

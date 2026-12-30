@@ -156,6 +156,7 @@ alter table screenings add column if not exists warnings jsonb;
 alter table results add column if not exists hidden_quote text;
 alter table jobs add column if not exists intake jsonb;
 alter table jobs add column if not exists closed_at timestamptz;
+alter table llm_calls add column if not exists finish_reason text; -- "length" means the answer was cut off
 -- typed by someone who applied through the link
 alter table candidates add column if not exists applicant_name text;
 alter table candidates add column if not exists applicant_contact text;
