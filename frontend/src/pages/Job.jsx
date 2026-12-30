@@ -59,7 +59,8 @@ export default function Job({ id, onChange = () => {} }) {
           {job.closed && <strong>Closed, it takes no applications.</strong>}
           <span>{!latest ? 'Next: agree the rules.'
             : !people.length ? 'Next: add CVs, or write the advert to get an apply link.'
-              : waiting ? `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for you.` : 'Nothing needs you right now.'}</span>
+              : listing.progress?.pending ? 'Scout is checking the CVs.'
+                : waiting ? `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for you.` : 'Nothing needs you right now.'}</span>
         </p>
       </header>
       {problem && <Problem>{problem}</Problem>}

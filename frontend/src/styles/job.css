@@ -105,7 +105,8 @@ progress::-moz-progress-bar { background: var(--blue); }
   .job-columns:has(.left-out) > aside { order: -1; } /* what was refused comes first */
   .toolbar { flex-direction: column-reverse; align-items: stretch; }
   .filters { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-  .filters button { padding-inline: 0.6rem; justify-content: flex-start; font-size: 0.9375rem; }
+  .filters button { padding: 0.2rem 0.6rem; justify-content: flex-start; text-align: left; line-height: 1.2; font-size: 0.9375rem; gap: 0.45rem; }
+  .filters .pen { flex: none; }
   .people li { grid-template-columns: minmax(0, 1fr); padding: 0.9rem 1rem; }
   .person-next { justify-content: flex-start; text-align: left; }
   .rule-edit li { padding: 0.4rem 0.75rem; }

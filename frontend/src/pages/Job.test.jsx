@@ -138,6 +138,7 @@ test('many CVs are uploaded together and progress is shown until they are checke
   expect(await screen.findByText('1 of 2 checked. 1 still to do.')).toBeTruthy()
   expect(screen.getByText(/virus.exe: Upload a PDF/)).toBeTruthy()
   expect(screen.getByRole('progressbar', { name: 'CVs checked' }).value).toBe(1)
+  expect(screen.getByText('Scout is checking the CVs.')).toBeTruthy()
   expect(calls.find((c) => c.key === 'POST /api/jobs/7/cvs').body.getAll('files').map((f) => f.name)).toEqual(['a.pdf', 'virus.exe'])
 
   listing = { candidates: [person({ id: 9, file_name: 'a.pdf' })], progress: progress({ total: 2, checked: 2 }) }

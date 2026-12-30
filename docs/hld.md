@@ -54,4 +54,4 @@ A background worker in the app checks a few CVs at a time. **No Redis: the waiti
 
 ## Access and limits
 
-**There is no login in v0:** anyone with the site types a name, which is recorded but not verified, and can see everything uploaded. A real version needs proper accounts. Each candidate will have a private chat link; Postgres is not on the shared network. CV text goes to an outside model provider: once to find names and addresses (contact details already removed by code), then hidden for screening. Hiding details reduces bias but does not remove it. One server, no backups in v0.
+**There is no login in v0:** anyone with the site types a name, which is recorded but not verified, and can see everything uploaded. A real version needs proper accounts. Each candidate will have a private chat link; Postgres is not on the shared network. CV text goes to an outside model provider: once to find name, address, age and gender (emails, phones and links already removed by code), then again with those hidden, to judge it. So one AI call does read the name, and the one that judges does not. Hiding details reduces bias but does not remove it. One server, no backups in v0.

@@ -13,7 +13,7 @@ test('the applicant sees the advert, is told about AI, and sends a CV', async ()
   // What happens to the name is said as it is: one AI step does read it, to hide it from the one that judges.
   expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
     'Code takes out your email, phone number and links.',
-    'One AI step reads your CV only to find your name and address, so they can be hidden too.',
+    'One AI step reads your CV only to find your name, address, age and gender, so they can be hidden too.',
     'Another AI step gets the CV without them, and compares it with what the job needs.'])
   expect(screen.getByText(/A person decides/)).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Meera' } })

@@ -15,14 +15,15 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | Endpoint | Does |
 |---|---|
 | `POST /sample`, `POST /sample/reset` | Open the sample job, or put it aside and make a fresh one |
+| `GET /sample/scan` | The sample's scanned CV, a picture of a made-up page |
 | `POST /login`, `POST /logout` | Start or end a session |
 | `GET /me` | Who is logged in |
-| `GET /home` | What is waiting for the manager (one line per person with their next step), then jobs |
+| `GET /home` | What is waiting for the manager (one line per person with their next step), then jobs with how many CVs each has and how many are done |
 | `POST /jobs` | New job from a title and text |
 | `GET /jobs/{id}` | Job, rules, links, progress |
 | `POST /job-file` | Text of a PDF or Word job description, to check before saving |
 | `POST /jobs/{id}/questions` | Up to 3 questions about what is missing (asked once, then kept) |
-| `POST /jobs/{id}/draft` | From the answers: draft rules and main questions, with anything refused and why |
+| `POST /jobs/{id}/draft` | From the answers: draft rules and main questions, with every line that was refused or left out, and why |
 | `PUT /jobs/{id}/rules` | Save edits to the draft rules; unfair wording is refused and recorded |
 | `POST /jobs/{id}/approve` | New rule version from the rules sent, if nobody approved one meanwhile. Later: queues every candidate |
 | `POST /jobs/{id}/advert`, `/advert/approve` | Draft the advert and outreach from the approved rules; approve after a fairness check |

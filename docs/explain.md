@@ -7,16 +7,16 @@ Scout helps a hiring manager go from a job description to an offer. One rule sha
 
 | Step | What happens | Who | Where |
 |---|---|---|---|
-| 0 | The manager adds a job. Scout asks up to 3 questions and drafts rules. The manager edits and approves them as version 1 | AI drafts, person approves | `intake.py`, `rules.py`, `fairness.py` |
+| 0 | The manager adds a job. Scout asks up to 3 questions and drafts rules. Every line that became no rule is shown with why, and the manager can add it back. The manager edits and approves the rules as version 1 | AI drafts, person approves | `intake.py`, `rules.py`, `fairness.py` |
 | 1 | A CV is uploaded, or sent through the apply link | person | `routes/candidates.py`, `routes/advert.py` |
 | 2 | Text is read from the PDF, Word or text file, in a separate process. A scan is kept and waits for pasted text | code | `extract.py` |
 | 3 | A row is saved with status **waiting** | code | `routes/candidates.py` |
 | 4 | The background worker takes it | code | `worker.py` |
-| 5 | Emails, phones and links are removed by code. The AI finds names and addresses. Code swaps them all for markers like `[NAME_1]` | AI finds, code removes | `hide.py`, `screen.py` |
+| 5 | Code takes out emails, phones and links. Then **one AI call reads the CV, name included, only to find** the name, address, age and gender. Code swaps them all for markers like `[NAME_1]`. The AI call that judges gets only that text | code, AI finds, code removes | `hide.py`, `screen.py` |
 | 6 | The AI judges each rule: met, not met or unclear, with a reason and a quote | AI | `screen.py`, `ai/prompts.py` |
 | 7 | Code looks for the quote in the CV. Not there means **unclear**, with a flag | code | `quotes.py`, `screen.py` |
 | 8 | Results are saved with the rules version and model. The candidate is put in one of three groups | code | `results.py` |
-| 9 | The manager invites them. Same main questions for everyone, at most 2 follow-ups each | person, then AI | `chat.py` |
+| 9 | The manager invites them. If a must-have already failed, the next step is the decision and the chat is a choice. Same main questions for everyone, at most 2 follow-ups each | person, then AI | `chat.py` |
 | 10 | Chat answers become results, with the candidate's own words. Met against not met is a conflict for the manager | AI, checked by code | `chat.py`, `results.py` |
 | 11 | The manager says yes or no, with a reason. An unfair-looking reason is pointed out | **person** | `routes/candidates.py` |
 | 12 | Scout fills an offer template with what the manager typed. The manager edits, approves and sends it | code, then person | `letters.py`, `routes/letters.py` |
@@ -37,7 +37,7 @@ At any time, **Ask why** answers a question using only the saved record (`why.py
 | `auth.py` | Keeps the typed name in a signed cookie |
 | `events.py` | Writes who did what, when and why |
 | `rules.py` | Draft rules and approved versions |
-| `intake.py` | Scout's questions and first draft of the rules |
+| `intake.py` | Scout's questions and first draft of the rules. Code checks that no line of the job description went missing |
 | `fairness.py` | Refuses unfair rules and warns about unfair reasons |
 | `extract.py` | Gets text out of a CV file, within size limits |
 | `hide.py` | Swaps personal details for markers, and back |
@@ -49,7 +49,7 @@ At any time, **Ask why** answers a question using only the saved record (`why.py
 | `waiting.py` | The next step for each person |
 | `letters.py` | The offer and rejection templates |
 | `why.py` | Ask why, answered from the record only |
-| `sample.py` | The made-up sample job and CVs |
+| `sample.py` | The made-up sample job and its five CVs. `scanned-cv.pdf` is the scan |
 | `ai/client.py` | The only file that calls the model |
 | `ai/prompts.py` | Every prompt and the JSON shape expected back |
 | `routes/manager.py` | Login, home, jobs and rules |
@@ -67,16 +67,32 @@ At any time, **Ask why** answers a question using only the saved record (`why.py
 | `main.jsx` | Starts React |
 | `App.jsx` | Picks the page from the address |
 | `api.js` | Every call to the backend |
-| `ui.jsx` | The pieces all pages share: a button that shows it is working, errors, result colours |
-| `DemoNotice.jsx` | The "public demo" banner |
-| `style.css` | All the styling |
-| `pages/Login.jsx` | Type a name |
-| `pages/Home.jsx` | Sample job, what is waiting, jobs |
+| `ui.jsx` | The small pieces all pages share: a button that shows it is working, errors, copy, file drop, advert text, result strokes |
+| `useMedia.js` | Is this a phone? |
+| `DemoNotice.jsx` | The "public demo" words |
+| `shell/Sidebar.jsx`, `shell/Tabs.jsx` | The blue sidebar (a top bar on a phone), and tabs that work with the arrow keys |
+| `pages/Login.jsx`, `pages/Example.jsx` | The first page, and the small marked CV on it |
+| `pages/Home.jsx`, `pages/home.js` | One row per job, and the counting behind its numbers |
 | `pages/NewJob.jsx` | Add a job |
-| `pages/Job.jsx` | Rules, advert and candidate list |
-| `pages/Candidate.jsx` | One person: results, chat, decision, letter, ask why, history |
-| `pages/Apply.jsx` | The public apply form |
-| `pages/Chat.jsx` | The candidate's interview |
+| `pages/Job.jsx` | One job: loads it and shows three tabs |
+| `pages/job/Candidates.jsx`, `AddCvs.jsx` | The list with its filter, and the drop area |
+| `pages/job/Rules.jsx`, `Intake.jsx` | The rules tab, and Scout's questions before it |
+| `pages/job/RuleEditor.jsx`, `RuleRow.jsx` | Change, save and approve rules, one line each |
+| `pages/job/LeftOut.jsx` | Lines refused or left out, and why |
+| `pages/job/Advert.jsx` | The advert, its apply link and the message to send |
+| `pages/Candidate.jsx` | One person: loads them and puts the parts below together |
+| `pages/candidate/steps.js`, `Top.jsx` | What the result line and the next step are, and the top of the page |
+| `pages/candidate/marks.js`, `Marked.jsx`, `Cv.jsx` | Finds the proof lines in the CV, draws the highlighter, shows the paper |
+| `pages/candidate/Rules.jsx`, `Settle.jsx` | The rules with result, reason and proof, and settling a CV against a chat |
+| `pages/candidate/Conversation.jsx`, `Letter.jsx`, `History.jsx` | The other tabs |
+| `pages/candidate/DecisionBar.jsx`, `AskWhy.jsx`, `Unread.jsx` | Yes or no with a reason, the ask why panel, a CV that could not be read |
+| `pages/Apply.jsx` | The public advert and apply form |
+| `pages/Chat.jsx`, `pages/chat/` | The interview: notice, messages, answer box, ask for a person |
+| `styles/` | Plain CSS: `fonts`, `base` (colours, buttons), `shell`, then one file per group of pages |
+| `fonts/` | The two fonts, kept here so nothing loads from Google |
+
+The pages have one idea: a recruiter reads a CV with a pen and three highlighters. Blue is the pen. Green, yellow and pink
+are only ever met, unclear and not met, always with the word.
 
 ### The rest
 
@@ -88,7 +104,7 @@ At any time, **Ask why** answers a question using only the saved record (`why.py
 | `deploy/make-env.sh` | Adds missing secrets on the server, never prints them |
 | `deploy/scout.caddy` | HTTPS for the site, on the server's existing Caddy |
 | `backend/tests/` | One test file per topic, with a stand-in AI |
-| `scripts/` | Runs with the real model, with expected answers written first |
+| `scripts/` | Runs with the real model, with expected answers written first. `sample_test/` checks the five sample CVs |
 
 ## Why each thing
 
@@ -98,7 +114,7 @@ At any time, **Ask why** answers a question using only the saved record (`why.py
 | AI gives a quote, code checks it | Trusting the AI's answer | An invented line cannot become proof |
 | Met / not met / unclear | A fit score | A score cannot be explained. Missing information must not reject anyone |
 | A person decides | Auto reject or hire | It is their call, and they are accountable for it |
-| Hiding personal details | Sending the CV as it is | Less chance for name, age or gender to sway a result |
+| Hiding personal details from the call that judges | Sending the CV as it is | Less chance for name, age or gender to sway a result. Code alone cannot find a name, so a separate call does |
 | FastAPI (Python) | A larger framework | Small, clear, and good at checking what comes in |
 | Plain SQL with psycopg | An ORM | Every query can be read and explained |
 | Postgres | SQLite or a document store | Real locks, and it can refuse edits to the record itself |

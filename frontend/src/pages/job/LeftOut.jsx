@@ -23,7 +23,6 @@ export default function LeftOut({ refused = [], leftOut = [], onAdd }) {
         <section className="left-out refused">
           <h3>Refused as unfair</h3>
           <Lines items={refused} button="Add it in a fair way" onAdd={onAdd} />
-          <p className="hint">The refusal is saved in the record. A rule you add is checked again when you approve.</p>
         </section>
       )}
       {leftOut.length > 0 && (
@@ -32,6 +31,7 @@ export default function LeftOut({ refused = [], leftOut = [], onAdd }) {
           <Lines items={leftOut} button="Add as a rule" onAdd={onAdd} />
         </details>
       )}
+      {onAdd && refused.length + leftOut.length > 0 && <p className="hint">A line you add is checked for fairness again when you approve.</p>}
     </>
   )
 }

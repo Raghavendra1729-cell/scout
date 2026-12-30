@@ -10,7 +10,7 @@ function HowItIsRead() {
       <h3>How your CV is read</h3>
       <ol className="plain-steps">
         <li>Code takes out your email, phone number and links.</li>
-        <li>One AI step reads your CV only to find your name and address, so they can be hidden too.</li>
+        <li>One AI step reads your CV only to find your name, address, age and gender, so they can be hidden too.</li>
         <li>Another AI step gets the CV without them, and compares it with what the job needs.</li>
       </ol>
       <p><strong>A person decides, not the AI.</strong> Your CV and details are saved for the hiring team.</p>
