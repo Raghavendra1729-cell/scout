@@ -68,15 +68,14 @@ function ManagerApp() {
 
   const jobId = Number(path.match(/^\/jobs\/(\d+)$/)?.[1]) || null
   const candidateId = Number(path.match(/^\/candidates\/(\d+)$/)?.[1]) || null
-  const older = jobId || path === '/jobs/new' // not redesigned yet
 
   return (
     <div className="shell" onClick={link}>
       <Sidebar home={home} path={path} jobId={candidateId ? openJob : jobId} name={name} onLogout={() => api.logout().finally(() => setName(null))} />
-      <div className={older ? 'stage old' : 'stage'}>
+      <div className="stage">
         {candidateId ? <Candidate key={candidateId} id={candidateId} onJob={setOpenJob} onChange={refresh} />
-          : jobId ? <main><Job key={jobId} id={jobId} go={go} /></main>
-          : path === '/jobs/new' ? <main><NewJob go={go} /></main>
+          : jobId ? <Job key={jobId} id={jobId} onChange={refresh} />
+          : path === '/jobs/new' ? <NewJob go={go} />
           : <Home home={home} problem={problem} go={go} />}
       </div>
     </div>

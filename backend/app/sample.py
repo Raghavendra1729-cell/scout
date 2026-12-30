@@ -15,8 +15,14 @@ RULES = [
 ]
 ADVERT = """Run the shift in a busy cafe.
 
-What you need: experience in a cafe or restaurant, having led a shift or a team, a food hygiene certificate, and being able to work weekends.
-Nice to have: handling cash and closing a till."""
+What you need:
+- Experience in a cafe or restaurant
+- Having led a shift or a team
+- A food hygiene certificate
+- Being able to work weekends
+
+Nice to have:
+- Handling cash and closing a till"""
 OUTREACH = "Hello, we are looking for a cafe shift supervisor. If you have led a shift in a cafe or restaurant, we would like to hear from you."
 
 # Made-up people. What each should come out as is in scripts/sample_test/expected.json.

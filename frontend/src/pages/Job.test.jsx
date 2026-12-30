@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { fakeServer } from '../test/server.js'
 import Job from './Job.jsx'
@@ -8,6 +8,8 @@ const rule = { key: 'k1', kind: 'must', text: 'Nursing registration', question: 
 const blank = { ...fresh, intake: { questions: [], answers: [] } }
 const version1 = { number: 1, approved_by: 'Asha', approved_at: '2026-12-29T18:00:00Z', rules: [rule] }
 const approved = { ...fresh, draft: [rule], versions: [version1] }
+const tab = async (name) => fireEvent.click(await screen.findByRole('tab', { name }))
+const openRule = async (number) => fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^Edit rule ${number}:`) }))
 const nobody = { 'GET /api/jobs/7/candidates': [200, { candidates: [] }] }
 
 test('rules are typed, marked must or good, and approved', async () => {
@@ -25,9 +27,12 @@ test('rules are typed, marked must or good, and approved', async () => {
   fireEvent.change(await screen.findByLabelText('Rule 1'), { target: { value: 'Nursing registration' } })
   fireEvent.click(screen.getByRole('button', { name: 'Add a rule' }))
   fireEvent.change(screen.getByLabelText('Rule 2'), { target: { value: 'ICU experience' } })
-  fireEvent.change(screen.getByLabelText('Type of rule 2'), { target: { value: 'good' } })
+  fireEvent.click(within(screen.getByRole('group', { name: 'Type of rule 2' })).getByRole('button', { name: 'Good' }))
   fireEvent.click(screen.getByRole('button', { name: 'Approve rules' }))
 
+  // Candidates come first once the rules are approved, and the approved rules are one tab away.
+  expect((await screen.findByRole('tab', { name: 'Candidates', selected: true }))).toBeTruthy()
+  await tab('Rules, version 1')
   expect(await screen.findByText(/Version 1 approved by Asha/)).toBeTruthy()
   expect(calls.find((c) => c.key === 'POST /api/jobs/7/approve').body).toEqual({
     base_version: 0,
@@ -58,10 +63,12 @@ test('approved rules are read only until the manager chooses to change them', as
   })
   render(<Job id={7} />)
 
+  await tab('Rules, version 1')
   expect(await screen.findByText(/Version 1 approved by Asha/)).toBeTruthy()
-  expect(screen.queryByLabelText('Rule 1')).toBeNull()
+  expect(screen.queryByRole('button', { name: /Edit rule/ })).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: 'Change rules' }))
+  await openRule(1)
   fireEvent.change(screen.getByLabelText('Rule 1'), { target: { value: 'Current registration' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
 
@@ -76,6 +83,7 @@ test('earlier versions stay visible', async () => {
   fakeServer({ ...nobody, 'GET /api/jobs/7': [200, { ...approved, draft: version2.rules, versions: [version2, version1] }] })
   render(<Job id={7} />)
 
+  await tab('Rules, version 2')
   expect(await screen.findByText(/Version 2 approved by Asha/)).toBeTruthy()
   expect(screen.getByText(/Version 1, approved by Asha/)).toBeTruthy()
   expect(screen.getByText('Nursing registration')).toBeTruthy()
@@ -93,18 +101,22 @@ test('a saved draft is still there after closing and reopening the editor', asyn
   })
   render(<Job id={7} />)
 
+  await tab('Rules, version 1')
   fireEvent.click(await screen.findByRole('button', { name: 'Change rules' }))
+  await openRule(1)
   fireEvent.change(screen.getByLabelText('Rule 1'), { target: { value: 'Current registration' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
   await screen.findByText('Draft saved. It is not approved yet.')
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Change rules' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Change rules' }))
+  await openRule(1)
 
   expect(screen.getByLabelText('Rule 1').value).toBe('Current registration')
 })
 
 const progress = (part) => ({ total: 0, checked: 0, pending: 0, needs_text: 0, failed: 0, ...part })
 const person = (part) => ({ status: 'done', version: 1, met: 0, not_met: 0, unclear: 0, group: 'met', good_met: 0, good_total: 0, name: null, ...part })
+const filters = () => within(screen.getByRole('group', { name: 'Show' })).getAllByRole('button').map((button) => button.textContent.trim())
 const row = (name) => screen.getByRole('link', { name }).closest('li').textContent
 
 test('many CVs are uploaded together and progress is shown until they are checked', async () => {
@@ -120,18 +132,19 @@ test('many CVs are uploaded together and progress is shown until they are checke
   render(<Job id={7} />)
 
   const files = [new File(['1'], 'a.pdf'), new File(['2'], 'virus.exe')]
-  fireEvent.change(await screen.findByLabelText('CV files (PDF, Word or text, up to 30, 5 MB each)'), { target: { files } })
-  fireEvent.submit(screen.getByRole('button', { name: 'Upload and check' }).closest('form'))
+  fireEvent.change(await screen.findByLabelText('Drop CVs here, or press to choose'), { target: { files } })
+  fireEvent.click(screen.getByRole('button', { name: 'Check 2 CVs' }))
 
   expect(await screen.findByText('1 of 2 checked. 1 still to do.')).toBeTruthy()
   expect(screen.getByText(/virus.exe: Upload a PDF/)).toBeTruthy()
+  expect(screen.getByRole('progressbar', { name: 'CVs checked' }).value).toBe(1)
   expect(calls.find((c) => c.key === 'POST /api/jobs/7/cvs').body.getAll('files').map((f) => f.name)).toEqual(['a.pdf', 'virus.exe'])
 
   listing = { candidates: [person({ id: 9, file_name: 'a.pdf' })], progress: progress({ total: 2, checked: 2 }) }
   expect(await screen.findByText('2 of 2 checked.', {}, { timeout: 4000 })).toBeTruthy()
 })
 
-test('candidates are shown in three groups, with the good-to-haves counted', async () => {
+test('candidates can be shown one group at a time, with the good-to-haves counted', async () => {
   fakeServer({
     'GET /api/jobs/7': [200, approved],
     'GET /api/jobs/7/candidates': [200, { progress: progress({ total: 4 }), candidates: [
@@ -144,27 +157,44 @@ test('candidates are shown in three groups, with the good-to-haves counted', asy
   render(<Job id={7} />)
 
   await screen.findByRole('link', { name: 'All Met' })
-  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-    'All CV must-haves met (1)', 'Needs checking (1)', 'A must-have not met (1)', 'Not checked (1)'])
+  expect(filters()).toEqual(['Everyone 4', 'All must-haves met 1', 'Needs checking 1', 'A must-have not met 1', 'Not judged 1'])
   expect(row('All Met')).toContain('2 of 3 good-to-haves')
   expect(screen.getByRole('link', { name: 'Invite to chat' }).getAttribute('href')).toBe('/candidates/2')
   expect(row('Missing One')).toContain('Waiting for them to chat')
   expect(screen.queryByRole('link', { name: 'Waiting for them to chat' })).toBeNull()
-  expect(screen.getByText('1 person is waiting for you below.')).toBeTruthy()
+  expect(screen.getByText('1 person is waiting for you.')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: /Needs checking/ }))
+  expect(screen.getByRole('link', { name: 'Some Unclear' })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'All Met' })).toBeNull()
 })
 
-test('the three steps show what is done and which is next', async () => {
-  const stepsNow = () => screen.getAllByRole('listitem').slice(0, 3).map((li) => li.textContent)
+test('the page opens where the next step is, and says what it is', async () => {
   fakeServer({ ...nobody, 'GET /api/jobs/7': [200, blank] })
   const first = render(<Job id={7} />)
-  await screen.findByLabelText('Rule 1')
-  expect(stepsNow()).toEqual(['RulesNext', 'AdvertLater', 'CandidatesLater'])
+  expect(await screen.findByRole('tab', { name: 'Rules', selected: true })).toBeTruthy()
+  expect(screen.getByText('Next: agree the rules.')).toBeTruthy()
+  await tab('Candidates')
+  expect(screen.getByRole('tabpanel').textContent).toContain('Approve the rules first')
+  expect(screen.queryByLabelText('Drop CVs here, or press to choose')).toBeNull()
   first.unmount()
 
   fakeServer({ ...nobody, 'GET /api/jobs/7': [200, { ...approved, advert: null }] })
   render(<Job id={7} />)
-  await screen.findByText(/Version 1 approved by Asha/)
-  expect(stepsNow()).toEqual(['RulesDone', 'AdvertNext', 'CandidatesReady'])
+  expect(await screen.findByRole('tab', { name: 'Candidates', selected: true })).toBeTruthy()
+  expect(await screen.findByLabelText('Drop CVs here, or press to choose')).toBeTruthy() // nobody yet, so it is open
+  expect(screen.getByText('Next: add CVs, or write the advert to get an apply link.')).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Advert, not written' })).toBeTruthy()
+})
+
+test('what is typed in the rules is still there after a look at another tab', async () => {
+  fakeServer({ ...nobody, 'GET /api/jobs/7': [200, blank] })
+  render(<Job id={7} />)
+
+  fireEvent.change(await screen.findByLabelText('Rule 1'), { target: { value: 'Half typed' } })
+  await tab('Candidates')
+  await tab('Rules')
+  expect(screen.getByLabelText('Rule 1').value).toBe('Half typed')
 })
 
 test('the job lists its candidates with what was found', async () => {
@@ -178,10 +208,9 @@ test('the job lists its candidates with what was found', async () => {
   render(<Job id={7} />)
 
   expect(await screen.findByRole('link', { name: 'Meera Nair' })).toBeTruthy()
-  expect(screen.getByText('Must-haves: 3 met, 1 not met, 1 unclear')).toBeTruthy()
+  expect(screen.getByText('3 met, 1 not met, 1 unclear')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'scan.pdf' })).toBeTruthy()
-  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-    'All CV must-haves met (0)', 'Needs checking (0)', 'A must-have not met (1)', 'Not checked (1)'])
+  expect(filters()).toEqual(['Everyone 2', 'All must-haves met 0', 'Needs checking 0', 'A must-have not met 1', 'Not judged 1'])
   expect(screen.getByText('Could not be read. Not judged.')).toBeTruthy()
 })
 
@@ -197,8 +226,8 @@ test('counts from older rules say which version they are for', async () => {
   render(<Job id={7} />)
 
   await screen.findByRole('link', { name: 'Meera Nair' })
-  expect(row('Meera Nair')).toContain('3 met, 1 not met, 1 unclear (for rules version 1; the rules are now version 2)')
-  expect(row('Asha Rao')).toContain('2 met, 0 not met, 0 unclear')
+  expect(row('Meera Nair')).toContain('3 met, 1 not met, 1 unclearFor rules version 1, now version 2')
+  expect(row('Asha Rao')).toContain('2 met')
   expect(row('Asha Rao')).not.toContain('rules version')
 })
 
@@ -210,7 +239,8 @@ test('Scout asks, the manager answers, and the draft is theirs to edit and appro
     'POST /api/jobs/7/draft': () => {
       job = {
         ...fresh, unapproved_changes: true,
-        intake: { questions: [], answers: [], refused: [{ text: 'young and energetic', why: 'It shuts out others by age.' }] },
+        intake: { questions: [], answers: [], refused: [{ text: 'young and energetic', why: 'It shuts out others by age.' }],
+          left_out: [{ text: 'from IIT only', why: 'It names one college.' }] },
         draft: [{ kind: 'must', text: 'Two years on a ward', question: 'Where have you worked?' }],
       }
       return [200, {}]
@@ -221,13 +251,20 @@ test('Scout asks, the manager answers, and the draft is theirs to edit and appro
   fireEvent.change(await screen.findByLabelText('How many years are needed?'), { target: { value: 'Two' } })
   fireEvent.click(screen.getByRole('button', { name: 'Draft the rules' }))
 
-  expect((await screen.findByLabelText('Rule 1')).value).toBe('Two years on a ward')
+  expect(await screen.findByRole('button', { name: 'Edit rule 1: Two years on a ward' })).toBeTruthy()
+  await openRule(1)
+  expect(screen.getByLabelText('Rule 1').value).toBe('Two years on a ward')
   expect(screen.getByLabelText('Interview question for rule 1').value).toBe('Where have you worked?')
   expect(screen.getByRole('heading', { name: 'Check the rules Scout drafted' })).toBeTruthy()
   expect(screen.getByText('Interview question')).toBeTruthy() // the second box says what it is, even when filled
   expect(screen.getByText('young and energetic')).toBeTruthy()
   expect(screen.getByText(/It shuts out others by age/)).toBeTruthy()
   expect(calls.find((c) => c.key === 'POST /api/jobs/7/draft').body).toEqual({ answers: ['Two', ''] })
+
+  // A line that became no rule is shown with why, and can be put back.
+  expect(screen.getByText('It names one college.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Add as a rule: from IIT only' }))
+  expect(screen.getByLabelText('Rule 2').value).toBe('from IIT only')
 })
 
 test('the manager can skip Scout and write the rules', async () => {
@@ -265,7 +302,7 @@ test('a rule can be marked to ask in the interview', async () => {
   render(<Job id={7} />)
 
   fireEvent.change(await screen.findByLabelText('Rule 1'), { target: { value: 'Can work nights' } })
-  fireEvent.click(screen.getByLabelText('Ask rule 1 in the interview, do not check the CV'))
+  fireEvent.click(screen.getByLabelText('Ask rule 1 in the chat, do not check the CV'))
   fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
 
   await screen.findByText('Draft saved. It is not approved yet.')
@@ -289,6 +326,7 @@ test('the manager has Scout draft the advert, edits it, approves it and can clos
   })
   render(<Job id={7} />)
 
+  await tab('Advert, not written')
   fireEvent.click(await screen.findByRole('button', { name: 'Draft the advert' }))
   fireEvent.change(await screen.findByLabelText('Job advert'), { target: { value: 'Wanted now.' } })
   fireEvent.click(screen.getByRole('button', { name: 'Approve these words' }))
@@ -297,4 +335,5 @@ test('the manager has Scout draft the advert, edits it, approves it and can clos
   expect(calls.find((c) => c.key === 'POST /api/jobs/7/advert/approve').body).toEqual({ advert: 'Wanted now.', outreach: 'Hello.' })
   fireEvent.click(screen.getByRole('button', { name: 'Close this job' }))
   expect(await screen.findByText(/This job is closed/)).toBeTruthy()
+  expect(screen.getByText('Closed, it takes no applications.')).toBeTruthy()
 })

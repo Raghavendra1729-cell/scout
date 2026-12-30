@@ -1,0 +1,120 @@
+/* One job, and adding one. */
+.job { padding: 2.25rem 2.5rem 4rem; max-width: 90rem; }
+.job h1 { font-size: 3rem; line-height: 1; }
+.job-line { display: flex; flex-wrap: wrap; gap: 0.2rem 0.75rem; margin: 0.6rem 0 1.5rem; font-size: 1.0625rem; }
+.job > .tabs { margin-bottom: 0.75rem; }
+.job [role='tabpanel'] > * + * { margin-top: 1rem; }
+.job-columns { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(18rem, 1fr); gap: 2.5rem; align-items: start; }
+.empty { display: grid; gap: 1rem; justify-items: start; max-width: 38rem; padding: 1rem 0; }
+.section-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; margin-bottom: 1rem; }
+.section-top button { flex: none; }
+
+/* Candidates */
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.filters { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-left: -0.75rem; }
+.filters button, .filters button:hover:not(:disabled) { background: transparent; border-color: transparent; color: var(--ink); font-weight: 400; padding-inline: 0.75rem; min-height: 2.5rem; }
+.filters button:hover:not(:disabled) { text-decoration: underline; }
+.filters button[aria-pressed='true'] { background: var(--paper); border-color: var(--ink); font-weight: 700; }
+.filters .pen { width: 1.3rem; height: 0.85rem; }
+.count-of { font-family: var(--display); font-weight: 700; }
+.progress { display: grid; gap: 0.35rem; }
+progress { appearance: none; width: 100%; height: 6px; border: 0; background: var(--desk-line); }
+progress::-webkit-progress-bar { background: var(--desk-line); }
+progress::-webkit-progress-value { background: var(--blue); transition: width 0.4s; }
+progress::-moz-progress-bar { background: var(--blue); }
+.people { background: var(--paper); }
+.people li { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(0, 1.4fr) 16rem; align-items: center; gap: 0.5rem 1.5rem; padding: 0.6rem 1.5rem; min-height: 3.75rem; border-bottom: 1px solid var(--desk-line); }
+.people li:last-child { border: 0; }
+.person-name { font-family: var(--display); font-weight: 700; font-size: 1.1875rem; line-height: 1.2; color: var(--ink); text-decoration: none; }
+.person-name:hover { color: var(--blue); text-decoration: underline; }
+.person-found { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.9rem; }
+.person-next { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.25rem 0.9rem; text-align: right; }
+.person-next .button { min-height: 2.4rem; }
+.tally { display: inline-flex; gap: 3px; }
+.tally .pen { width: 1.3rem; height: 0.95rem; }
+
+.file-drop { display: grid; justify-items: center; align-content: center; gap: 0.3rem; min-height: 9rem; padding: 1.25rem; text-align: center; font-weight: 400; background: var(--paper); border: 2px dashed var(--blue); border-radius: 5px; cursor: pointer; position: relative; }
+.file-drop > strong { color: var(--blue); font-size: 1.0625rem; }
+.file-drop:hover, .file-drop.over { background: var(--blue-wash); }
+.file-drop:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+.file-drop li { overflow-wrap: anywhere; }
+.add-cvs { display: grid; gap: 0.75rem; }
+
+/* Rules */
+.job aside > * + * { margin-top: 1.5rem; }
+.job h3 { margin-bottom: 0.5rem; }
+.intake, .new-job-words, .advert-edit { display: grid; gap: 1rem; justify-items: start; }
+.intake label, .new-job-words label { width: 100%; }
+.rule-editor > .hint { margin: 0.25rem 0 0.9rem; }
+.rule-edit { margin-bottom: 1rem; background: var(--paper); }
+.rule-edit li { border-bottom: 1px solid var(--desk-line); padding: 0.4rem 1rem; }
+.rule-edit li:last-child { border: 0; }
+.rule-row { display: grid; grid-template-columns: 1.4rem auto minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+.rule-row .number { font-family: var(--display); font-weight: 700; color: var(--blue); }
+.rule-edit li [role='alert'] { margin: 0.3rem 0 0.5rem 2.15rem; }
+.switch { display: inline-flex; }
+.switch button, .switch button:hover:not(:disabled) { min-height: 2rem; padding: 0.1rem 0.7rem; font-size: 0.9375rem; font-weight: 400; background: var(--paper); color: var(--ink); border-color: #7f88a6; border-radius: 5px 0 0 5px; }
+.switch button + button { border-radius: 0 5px 5px 0; border-left: 0; }
+.switch button[aria-pressed='true'], .switch button[aria-pressed='true']:hover { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
+.rule-words, .rule-words:hover:not(:disabled) { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; background: none; border: 0; color: var(--ink); font-weight: 400; text-align: left; padding: 0.3rem 0; min-height: 2.5rem; line-height: 1.35; }
+.rule-words .edit { color: var(--blue); text-decoration: underline; text-underline-offset: 0.18em; flex: none; }
+.rule-edit .open .rule-words > :first-child { font-weight: 700; }
+.rule-boxes { display: grid; gap: 0.75rem; padding: 0.35rem 0 0.75rem 2.15rem; }
+.rule-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
+
+.bar { position: sticky; bottom: 0; z-index: 2; margin-top: 1.5rem; padding: 0.75rem 0; background: var(--desk); border-top: 2px solid var(--ink); display: grid; gap: 0.6rem; }
+.bar-row { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; }
+.bar-row > p { max-width: 24rem; }
+.bar .buttons { flex: none; }
+
+.rule-read { background: var(--paper); margin-bottom: 1.5rem; }
+.rule-read li { border-bottom: 1px solid var(--desk-line); padding: 0.45rem 1rem; }
+.rule-read li:last-child { border: 0; }
+.rule-read summary { color: var(--ink); font-weight: 400; }
+.rule-read p { padding: 0 0 0.35rem 1.1rem; color: var(--ink-soft); }
+.earlier .rule-read { margin-top: 0.5rem; }
+
+.left-out summary { margin-bottom: 0.4rem; }
+.left-out ul { background: var(--paper); }
+.left-out li { padding: 0.6rem 1rem; border-bottom: 1px solid var(--desk-line); font-size: 0.9375rem; }
+.left-out li:last-child { border: 0; }
+.left-out q { font-weight: 700; }
+.left-out .hint { margin-top: 0.5rem; }
+.left-out.refused ul { border: 1.5px solid var(--ink); border-radius: 5px; }
+
+/* Advert */
+.advert-title { font-size: 1.75rem; font-weight: 800; }
+.advert-text > * + * { margin-top: 0.7rem; }
+.advert-text > h2 { font-size: 1.1875rem; margin-top: 1.4rem; }
+.advert-text ul { display: grid; gap: 0.35rem; }
+.advert-text li { padding-left: 1.2rem; position: relative; }
+.advert-text li::before { content: ''; position: absolute; left: 0; top: 0.65em; width: 0.6rem; height: 2.5px; background: var(--blue); }
+.advert-edit .job-columns { width: 100%; }
+.advert-side .pasted { background: var(--paper); padding: 0.75rem 1rem; margin-bottom: 0.6rem; font-size: 0.9375rem; }
+
+.new-job h1 { margin-bottom: 1.5rem; }
+.plain-steps { list-style: decimal; padding-left: 1.25rem; display: grid; gap: 0.4rem; }
+.plain-steps li::marker { color: var(--blue); font-weight: 700; }
+
+@media (max-width: 60rem) {
+  .job { padding: 1.25rem 1rem 2rem; }
+  .job h1 { font-size: 2.125rem; }
+  .job-line { margin: 0.4rem 0 0.75rem; }
+  .job > .tabs { justify-content: flex-start; gap: 1.25rem; overflow-x: auto; white-space: nowrap; }
+  .job-columns { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .job-columns:has(.left-out) > aside { order: -1; } /* what was refused comes first */
+  .toolbar { flex-direction: column-reverse; align-items: stretch; }
+  .filters { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .filters button { padding-inline: 0.6rem; justify-content: flex-start; font-size: 0.9375rem; }
+  .people li { grid-template-columns: minmax(0, 1fr); padding: 0.9rem 1rem; }
+  .person-next { justify-content: flex-start; text-align: left; }
+  .rule-edit li { padding: 0.4rem 0.75rem; }
+  .rule-row { grid-template-columns: 1.1rem minmax(0, 1fr); gap: 0 0.6rem; }
+  .rule-row .rule-words { grid-column: 2; }
+  .rule-boxes, .rule-edit li [role='alert'] { padding-left: 0; margin-left: 0; }
+  .bar { margin-inline: -1rem; padding-inline: 1rem; }
+  .bar-row { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+  .bar .buttons { justify-content: stretch; }
+  .bar .buttons button { flex: 1; padding-inline: 0.4rem; }
+  .section-top { flex-direction: column; gap: 0.75rem; }
+}

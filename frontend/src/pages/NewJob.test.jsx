@@ -8,7 +8,7 @@ test('an uploaded job description fills the box for the manager to check', async
   render(<NewJob go={() => {}} />)
 
   const file = new File(['x'], 'jd.pdf', { type: 'application/pdf' })
-  fireEvent.change(screen.getByLabelText('Or upload it (PDF or Word)'), { target: { files: [file] } })
+  fireEvent.change(screen.getByLabelText('Or upload the description'), { target: { files: [file] } })
 
   await waitFor(() => expect(screen.getByLabelText('Job description').value).toBe('Ward nurse wanted'))
   expect(calls[0].body.get('file').name).toBe('jd.pdf')
