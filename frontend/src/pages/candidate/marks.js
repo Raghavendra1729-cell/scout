@@ -13,12 +13,14 @@ export function locate(quote, text) {
 /** What the CV alone, or the chat alone, said about a rule. */
 export const said = (result, source) => result[source] ?? (result.source === source ? result : null)
 
-/** One mark per rule whose proof is in this text: { rule, outcome, start, end }. `rule` is its place in the list. */
+/** One mark per rule whose proof is in this text: { rule, outcome, settled, start, end }. `rule` is its place in the list.
+    Once the manager settled a rule, its line shows what they settled, not what the CV or the chat alone said. */
 export function marksIn(text, results, source) {
   return results.flatMap((result, rule) => {
     const part = said(result, source)
     const place = part && locate(part.quote, text)
-    return place ? [{ rule, outcome: part.outcome, ...place }] : []
+    const settled = result.source === 'manager'
+    return place ? [{ rule, outcome: settled ? result.outcome : part.outcome, settled, ...place }] : []
   })
 }
 

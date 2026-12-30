@@ -2,8 +2,9 @@
 
 import re
 
+from test_chat import ANSWERS, GOOD, RULES as CHAT_RULES, finish, interviewed
 from test_decisions import decide
-from test_screening import TARGET, checked, detail, rows
+from test_screening import TARGET, checked, detail, make_job, rows
 
 
 def ask(manager, candidate_id, question="Why was this person not moved forward?"):
@@ -95,3 +96,67 @@ def test_the_history_keeps_the_answer_that_was_given(manager, model):
 
     asked = detail(manager, candidate_id)["history"][-1]
     assert (asked["question"], asked["answer"]) == ("Why was this person not moved forward?", "Asha decided no.")
+
+
+def record(manager, model, candidate_id):
+    """The numbered entries the AI is given, without the numbers and the times."""
+    ask(manager, candidate_id)
+    return [line.split("UTC: ", 1)[1] for line in model.shown("ask why")[-1].splitlines() if "UTC: " in line]
+
+
+def without_a_chat(manager, model):
+    """The CV meets the target and says nothing of a CRM. Nights are asked only in the chat."""
+    model.answers = {"R1": ("met", TARGET)}
+    return checked(manager, make_job(manager, CHAT_RULES))["id"]
+
+
+def test_a_rule_that_was_never_asked_is_in_the_record_and_so_is_that_no_chat_happened(manager, model):
+    entries = record(manager, model, without_a_chat(manager, model))
+
+    assert '"Can work nights" (must have) is not proven: never asked. It is asked only in the chat, so the CV was not checked for it.' in " ".join(entries)
+    assert '"Has used a CRM" (must have) is not proven: unclear.' in " ".join(entries)
+    assert not any('"Has met a sales target"' in entry and "not proven" in entry for entry in entries)
+    assert any("No chat happened: the candidate was not invited to one." in entry for entry in entries)
+
+
+def test_what_was_not_proven_when_it_was_decided_stays_in_the_record(manager, visitor, model):
+    seen, chat = interviewed(manager, model)
+    decide(manager, seen["id"], "yes", "Strong sales record.")
+    before = [entry for entry in record(manager, model, seen["id"]) if entry.startswith("When Asha decided yes")]
+
+    assert len(before) == 4  # the chat, the CRM, the good-to-have and nights
+    assert any("The candidate was invited to chat and had not started" in entry for entry in before)
+    assert any('"Can work nights" (must have) was not proven: never asked' in entry for entry in before)
+
+    # The chat comes after the decision: now it is proven, but it was not then.
+    finish(visitor, model, chat, ANSWERS, GOOD)
+    manager.post(f"/api/candidates/{seen['id']}/assess")
+    entries = record(manager, model, seen["id"])
+    assert [entry for entry in entries if entry.startswith("When Asha decided yes")] == before
+    now = [entry for entry in entries if entry.startswith("As it stands now")]
+    assert not any("Can work nights" in entry for entry in now)
+    assert any("The chat was finished and its answers were assessed." in entry for entry in now)
+
+
+def test_when_everything_is_proven_the_record_says_so(manager, model):
+    model.answers = {"R1": ("met", TARGET)}
+    seen = checked(manager, make_job(manager, CHAT_RULES[:1]))
+
+    assert any("every rule is met" in entry for entry in record(manager, model, seen["id"]))
+
+
+def test_a_cv_that_could_not_be_read_proves_nothing(manager, model):
+    seen = checked(manager, data=b"not a pdf")
+
+    entries = record(manager, model, seen["id"])
+
+    assert any("the CV is not checked, so no rule has a result" in entry for entry in entries)
+    assert not any("every rule is met" in entry for entry in entries)
+
+
+def test_wording_that_was_refused_is_in_the_record(manager, model):
+    job_id = make_job(manager)
+    manager.put(f"/api/jobs/{job_id}/rules", json={"rules": [{"kind": "must", "text": "Under 30"}]})
+    seen = checked(manager, job_id)
+
+    assert any("had wording refused as unfair: Under 30" in entry for entry in record(manager, model, seen["id"]))

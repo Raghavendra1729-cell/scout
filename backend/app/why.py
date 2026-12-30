@@ -4,7 +4,7 @@ The AI only words the answer. Code gathers the entries, and an answer that cites
 
 import datetime
 
-from app import chat, hide
+from app import chat, hide, results as grouping
 from app.ai import prompts
 
 NOT_RECORDED = "That is not recorded."
@@ -13,6 +13,15 @@ LINE = 700  # characters of one entry given to the AI
 WARNING = "This record holds instructions aimed at an AI. Read the entries yourself."
 SOURCES = {"cv": "CV check", "chat": "chat", "manager": "manager"}
 QUOTED = {"cv": "CV", "chat": "chat", "manager": "record"}
+# How far the chat came, by the last of these events. Without one, nobody was invited.
+CHAT = {
+    None: "No chat happened: the candidate was not invited to one.",
+    "invited to chat": "No chat happened. The candidate was invited to chat and had not started, so nothing was asked.",
+    "chat started": "The candidate started the chat and had not finished it.",
+    "chat finished": "The chat was finished, and its answers were not assessed yet.",
+    "chat assessed": "The chat was finished and its answers were assessed.",
+    "asked for a person": "The candidate asked for a person instead, so the chat was closed.",
+}
 
 
 class Free(str):
@@ -45,11 +54,17 @@ def entries(connection, candidate_id, job_id):
         elif what == "decided":
             what = f"decided {details.get('choice')} on rules version {details.get('rules_version')}"
         elif what == "rule refused":
-            what = "had wording refused as unfair: " + "; ".join(item["text"] for item in details.get("refused", []))
+            what = f"had wording refused as unfair: {details.get('text')}"
         elif what == "conflict settled":
             what = f"settled a conflict: \"{details.get('rule')}\" is {details.get('outcome')}"
         reason = [".  Reason:", Free(event["why"])] if event["why"] else []
         add(event["created_at"], f"{event['actor']} {what}", *reason)
+        if event["action"] == "decided":
+            check = _check(connection, candidate_id, details.get("screening_id"))
+            check["status"] = details.get("check_status") or check["status"]
+            lead = f"When {event['actor']} decided {details.get('choice')}, on rules version {check['version']}:"
+            for pieces in _standing(connection, candidate_id, check, lead, "was", event["created_at"]):
+                add(event["created_at"], *pieces)
 
     for result in connection.execute(
             """select res.*, r.text as rule, r.kind, v.number as version from results res
@@ -68,7 +83,51 @@ def entries(connection, candidate_id, job_id):
         add(message["created_at"], f"Chat, {'Scout' if message['sender'] == 'scout' else 'the candidate'} wrote:",
             Free(message["text"]), *why)
 
-    return [pieces for _, _, pieces in sorted(found, key=lambda entry: entry[:2])]
+    found.sort(key=lambda entry: entry[:2])
+    check = _check(connection, candidate_id)
+    lead = f"As it stands now, on rules version {check['version']}:"
+    now = connection.execute("select clock_timestamp() as now").fetchone()["now"]
+    for pieces in _standing(connection, candidate_id, check, lead, "is", now):
+        add(now, *pieces)
+    return [pieces for _, _, pieces in found]
+
+
+def _check(connection, candidate_id, screening_id=None):
+    """One check of the CV, or the latest, with its rules version."""
+    return connection.execute(
+        """select s.id, s.status, s.rule_version_id, v.number as version from screenings s
+           join rule_versions v on v.id = s.rule_version_id
+           where s.candidate_id = %s and s.id = coalesce(%s, s.id) order by s.id desc limit 1""",
+        [candidate_id, screening_id]).fetchone()
+
+
+def _standing(connection, candidate_id, check, lead, was, at):
+    """What was not proven at a moment, worked out by code: a rule nobody asked about has no result of its own,
+    so without this the record would not show that anything is missing."""
+    last = connection.execute(
+        "select action from events where candidate_id = %s and action = any(%s) and created_at <= %s order by id desc limit 1",
+        [candidate_id, [action for action in CHAT if action], at]).fetchone()
+    yield [f"{lead} {CHAT[last and last['action']]}"]
+    if check["status"] != "done":
+        yield [f"{lead} the CV {was} not checked, so no rule {'has' if was == 'is' else 'had'} a result."]
+        return
+    results, to_ask = grouping.current(connection, candidate_id, check, until=at)
+    asked = {row["text"] for row in connection.execute(
+        """select r.text from messages m join interviews i on i.id = m.interview_id join rules r on r.id = m.rule_id
+           where i.candidate_id = %s and m.created_at <= %s""", [candidate_id, at])}
+    open_ = [result for result in results if result["outcome"] != "met"]
+    for item in open_:
+        yield [f"{lead} {_named(item)} {was} not proven: {item['outcome']}.", Free(item["reason"] or "")]
+    for item in to_ask:
+        why = ("asked in the chat, and the answer is not assessed" if item["rule"] in asked
+               else "never asked. It is asked only in the chat, so the CV was not checked for it")
+        yield [f"{lead} {_named(item)} {was} not proven: {why}."]
+    if not open_ and not to_ask:
+        yield [f"{lead} every rule {was} met."]
+
+
+def _named(item):
+    return f"\"{item['rule']}\" ({'must have' if item['kind'] == 'must' else 'good to have'})"
 
 
 def warning(connection, candidate_id):

@@ -4,7 +4,7 @@ import pytest
 
 from app import chat
 from test_chat import RULES, interviewed, say, scout_said
-from test_screening import rows
+from test_screening import detail, rows
 
 RULE = "Has supervised a warehouse team for at least 2 years"
 MAIN = "Tell me about any team you have led."
@@ -87,3 +87,19 @@ def test_a_question_is_noticed_when_the_ai_fails(manager, visitor, model):
     say(visitor, link, "What is the salary?")
 
     assert scout_said(visitor.get(link).json())[1] == chat.NOTE
+
+
+def test_the_manager_sees_what_the_candidate_asked_without_opening_the_chat(manager, visitor, model):
+    seen, chat = interviewed(manager, model)
+    visitor.post(f"{chat}/start")
+    model.asked = (True, False)
+    say(visitor, chat, "Salary kitni hai?")
+    say(visitor, chat, "Salary kitni hai?")  # asked twice, shown once
+    model.asked = (True, True)
+    say(visitor, chat, "I met 120%. Is Sunday off?")
+
+    assert detail(manager, seen["id"])["asked"] == ["Salary kitni hai?", "I met 120%. Is Sunday off?"]
+
+
+def test_nobody_asked_anything(manager, model):
+    assert interviewed(manager, model)[0]["asked"] == []

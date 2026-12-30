@@ -21,7 +21,7 @@ def send_application(visitor, link, data=CV, name="Meera Nair", contact="meera@e
     return visitor.post(link, data={"name": name, "contact": contact}, files={"file": (file, data)})
 
 
-def test_scout_drafts_the_advert_from_the_approved_rules_only(manager, model):
+def test_scout_drafts_the_advert_from_the_approved_rules_and_the_job_description(manager, model):
     job_id = make_job(manager)
 
     response = manager.post(f"/api/jobs/{job_id}/advert")
@@ -29,8 +29,50 @@ def test_scout_drafts_the_advert_from_the_approved_rules_only(manager, model):
     assert response.status_code == 200 and response.json() == model.advert
     [shown] = model.shown("advert")
     assert all(rule["text"] in shown for rule in RULES)
-    assert "warehouse" not in shown  # not the job description
+    assert "Sell software" in shown  # the job description
     assert job_of(manager, job_id)["advert"] is None  # nothing is approved yet
+
+
+DRIVER = "Bakery in Jaipur. Male drivers only, 6 am to 2 pm, Rs 18,000 a month. We want someone young with a clean look."
+
+
+def driver_job(manager, model):
+    """A job whose description mixes facts with unfair demands. Scout refuses three of them."""
+    model.draft = {"rules": [{"kind": "must", "text": "Holds a driving licence", "question": "Which licence do you hold?"}],
+                   "refused": [{"text": "Male drivers only", "why": "Sex."}, {"text": "young", "why": "Age."},
+                               {"text": "clean look", "why": "Looks."}]}
+    job_id = manager.post("/api/jobs", json={"title": "Delivery driver", "description": DRIVER}).json()["id"]
+    drafted = manager.post(f"/api/jobs/{job_id}/draft", json={"answers": []}).json()["rules"]
+    assert manager.post(f"/api/jobs/{job_id}/approve", json={"rules": drafted, "base_version": 0}).status_code == 201
+    return job_id
+
+
+def test_the_facts_for_the_advert_leave_out_what_was_refused(manager, model):
+    job_id = driver_job(manager, model)
+
+    manager.post(f"/api/jobs/{job_id}/advert")
+
+    [shown] = model.shown("advert")
+    for fact in ("Bakery in Jaipur", "6 am to 2 pm", "Rs 18,000 a month", "Holds a driving licence"):
+        assert fact in shown
+    for unfair in ("Male", "young", "clean look"):
+        assert unfair not in shown
+
+
+def test_an_advert_with_an_invented_number_or_a_refused_demand_is_written_again_from_the_rules_only(manager, model):
+    job_id = driver_job(manager, model)
+    plain = {"advert": "Delivery driver wanted.", "outreach": "Hello, we are hiring."}
+
+    for bad in ("Pay is Rs 25,000 a month.", "We want someone with a clean look."):
+        model.calls.clear()
+        model.adverts = [plain | {"advert": bad}, plain]
+        assert manager.post(f"/api/jobs/{job_id}/advert").json() == plain
+        first, second = model.shown("advert")
+        assert "Jaipur" in first and "Jaipur" not in second
+
+    good = plain | {"advert": "A bakery in Jaipur. 6 am to 2 pm, Rs 18000 a month."}
+    model.adverts = [good]
+    assert manager.post(f"/api/jobs/{job_id}/advert").json() == good
 
 
 def test_no_advert_before_the_rules_are_approved(manager):

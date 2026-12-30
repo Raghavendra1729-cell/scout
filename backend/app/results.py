@@ -10,8 +10,8 @@ ORDER = ["met", "check", "not_met"]
 CONFLICT = "One of the CV and the chat says this is met, the other that it is not. Both are shown: choose which is right."
 
 
-def current(connection, candidate_id, screening):
-    """(results, rules still to be asked) for the rules of this check's version."""
+def current(connection, candidate_id, screening, until=None):
+    """(results, rules still to be asked) for the rules of this check's version. `until`: as it was at that time."""
     if screening["status"] != "done":
         return [], []
     rules = connection.execute(
@@ -21,7 +21,8 @@ def current(connection, candidate_id, screening):
     # Chat and manager results stay with the rule's wording, so they survive a change to other rules.
     later = {(row["rule"], row["source"]): row for row in connection.execute(
         """select res.*, r.text as rule from results res join rules r on r.id = res.rule_id
-           where res.candidate_id = %s and res.source in ('chat', 'manager') order by res.id""", [candidate_id])}
+           where res.candidate_id = %s and res.source in ('chat', 'manager')
+             and res.created_at <= coalesce(%s, now()) order by res.id""", [candidate_id, until])}
 
     results, to_ask = [], []
     for rule in rules:

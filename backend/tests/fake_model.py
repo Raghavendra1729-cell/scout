@@ -11,6 +11,7 @@ class FakeModel:
         self.calls = []  # (purpose, text shown)
         self.personal = {"names": ["Meera Nair"], "addresses": [], "birth_or_age": [], "gender": []}
         self.answers = {}  # rule id -> (outcome, quote)
+        self.about_place = set()  # rule ids about where the person lives or is
         self.instructions_in_cv = False
         self.fail = None  # a purpose that should fail, or "crash"
         self.questions = ["How many years of experience are needed?", "Are night shifts required?"]
@@ -19,6 +20,7 @@ class FakeModel:
         self.unfair = ["family plans"]
         self.follow_up = None  # (question, reason) to always ask one
         self.advert = {"advert": "Sales executive wanted.", "outreach": "Hello, we are hiring."}
+        self.adverts = []  # answers to give one after the other, before `advert`
         self.why = {"recorded": False, "answer": "", "used": []}  # "used" may hold words to find entries by
         self.asked = (False, True)  # did the candidate ask something, and did they also answer
         self.judged = {}  # rule id -> (outcome, quote), for the chat
@@ -52,7 +54,7 @@ class FakeModel:
                     int(line.partition(".")[0]) for line in user.splitlines() if item in line and line[:1].isdigit()]
             answer = self.why | {"used": used}
         elif purpose == "advert":
-            answer = self.advert
+            answer = self.adverts.pop(0) if self.adverts else self.advert
         elif purpose == "follow up":
             question, reason = self.follow_up or ("", "")
             answer = {"follow_up": bool(self.follow_up), "question": question, "reason": reason,
@@ -78,7 +80,7 @@ class FakeModel:
                 if rule_id[:1] == "R" and rule_id[1:].isdigit():
                     outcome, quote = self.answers.get(rule_id, ("unclear", ""))
                     results.append({"rule_id": rule_id, "reason": f"Reason for {rule_id}.",
-                                    "quote": quote, "outcome": outcome})
+                                    "quote": quote, "outcome": outcome, "about_place": rule_id in self.about_place})
             answer = {"results": results, "contains_instructions": self.instructions_in_cv}
         assert check(answer)
         return answer

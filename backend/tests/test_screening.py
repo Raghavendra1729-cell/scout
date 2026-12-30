@@ -291,3 +291,21 @@ def test_the_list_counts_must_haves_only_so_a_missing_extra_does_not_look_like_a
 
     assert (listed["met"], listed["not_met"], listed["unclear"]) == (1, 0, 0)
     assert (listed["good_met"], listed["good_total"]) == (0, 1)
+
+
+def test_a_rule_about_place_says_the_address_is_hidden_on_purpose(manager, model):
+    cv = pdf(lines("Meera Nair", "Address: 14 Made Up Lane, Jaipur", "Drove a delivery van for a bakery for three years."))
+    job_id = make_job(manager, [{"kind": "must", "text": "Lives in Jaipur"}, {"kind": "must", "text": "Has a van licence"}])
+    model.about_place = {"R1"}
+
+    place, licence = checked(manager, job_id, data=cv)["results"]
+
+    assert (place["outcome"], place["reason"]) == (
+        "unclear", "The address is hidden from the AI on purpose, so place is asked in the chat.")
+    assert licence["reason"] == "Reason for R2."
+
+
+def test_without_an_address_in_the_cv_the_reason_stays_as_it_is(manager, model):
+    model.about_place = {"R1"}
+
+    assert checked(manager)["results"][0]["reason"] == "Reason for R1."

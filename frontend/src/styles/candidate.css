@@ -22,6 +22,8 @@
 .track .now circle { fill: currentColor; }
 .track-row button.plain { font-weight: 700; flex: none; }
 .top .note { margin-bottom: 0.4rem; }
+.asked { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; }
+.asked ul { display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; }
 
 .desk { display: grid; gap: 2rem; flex: 1; min-height: 0; }
 .desk.two { grid-template-columns: minmax(0, 1.4fr) minmax(22rem, 1fr); }
@@ -56,7 +58,7 @@ mark.drawing { animation: draw 0.45s ease-out calc(var(--order) * 0.3s) backward
 @keyframes draw { from { background-size: 0% 100%; } }
 
 .margin { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; padding-left: 0.9rem; font-size: 0.9375rem; line-height: 1.7; }
-.margin-note, .margin-note:hover:not(:disabled) { background: none; border: 0; min-height: 1.6rem; padding: 0 0.2rem; color: var(--blue); font-family: var(--display); font-weight: 700; white-space: nowrap; }
+.margin-note, .margin-note:hover:not(:disabled) { background: none; border: 0; min-height: 1.6rem; padding: 0 0.2rem; color: var(--blue); font-family: var(--display); font-weight: 700; text-align: left; line-height: 1.25; }
 .margin-note:hover:not(:disabled), .margin-note.active { text-decoration: underline 2px; text-underline-offset: 0.2em; }
 
 /* The rules */

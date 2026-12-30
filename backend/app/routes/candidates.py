@@ -201,6 +201,13 @@ def _history(connection, job_id, candidate_id):
     return history
 
 
+def _asked(connection, candidate_id):
+    """What the candidate asked in the chat. Scout does not answer, so the manager must see it."""
+    said = [row["why"] for row in connection.execute(
+        "select why from events where candidate_id = %s and action = 'candidate asked a question' order by id", [candidate_id])]
+    return list(dict.fromkeys(said))  # asked twice in the same words, shown once
+
+
 def _chat(connection, candidate_id):
     """The latest invitation's state, with every message of every chat with this candidate."""
     latest = connection.execute(
@@ -409,6 +416,7 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
             "select max(number) as number from rule_versions where job_id = %s", [candidate["job_id"]]).fetchone()
         results, to_ask = grouping.current(connection, candidate_id, screening)
         interview = _chat(connection, candidate_id)
+        asked = _asked(connection, candidate_id)
         letter = latest_letter(connection, candidate_id)
         decisions = connection.execute(
             """select d.choice, d.reason, d.decided_by, d.created_at as decided_at, v.number as version
@@ -426,7 +434,7 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
         "seen": seen, "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
         "hidden_text": screening["hidden_text"], "model": screening["model"], "results": results, "to_ask": to_ask,
-        "decisions": decisions, "history": history, "chat": interview, "letter": letter,
+        "decisions": decisions, "history": history, "chat": interview, "asked": asked, "letter": letter,
     }
 
 

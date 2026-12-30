@@ -214,12 +214,17 @@ def _save_kept_only(database_url, screening_id, candidate_id, job_id, kept):
                               "rules_kept": len(kept)})
 
 
+PLACE = "The address is hidden from the AI on purpose, so place is asked in the chat."
+
+
 def _verify(answer, text, hidden, markers):
     """The AI's answer, accepted only if its quote is really in the CV."""
     said = answer["outcome"].replace("_", " ")
     checked = {"outcome": said, "quote": None, "hidden_quote": None, "reason": answer["reason"].strip(),
                "flag": None, "ai_said": said}
     if said == "unclear":
+        if answer.get("about_place") and "[ADDRESS_" in hidden:
+            checked["reason"] = PLACE  # not "the CV does not say": it does, and we hid it
         return checked
 
     # The model saw look-alike angle brackets, so turn them back before looking.

@@ -17,7 +17,7 @@ def questions(model, job):
 
 def draft(model, job, asked, answers):
     """Returns (rules, refused, left out). Anything unfair is taken out, whoever asked for it."""
-    lines = _lines(job["description"], zip(asked, answers))
+    lines = split_lines(job["description"], zip(asked, answers))
     answer = model.ask("draft rules", prompts.DRAFT, prompts.draft_text(job["title"], lines),
                        prompts.DRAFT_SHAPE, prompts.draft_ok)
     refused, left_out = ([{"text": item["text"].strip().translate(prompts.WRITTEN), "why": item["why"].strip()}
@@ -40,11 +40,11 @@ def draft(model, job, asked, answers):
         if not any(earlier["text"].lower() in item["text"].lower() for earlier in refused):
             refused.append(item)
     # A scrap such as "Nice to have:" or "We need a sales executive with" asks for nothing.
-    left_out = [item for item in left_out if _words(item["text"]) - _words(job["title"])]
+    left_out = [item for item in left_out if key_words(item["text"]) - key_words(job["title"])]
     return rules, refused, left_out + _missed(job["title"], lines, rules, used, refused + left_out)
 
 
-def _lines(description, answered):
+def split_lines(description, answered):
     """What the manager wrote, one sentence at a time. An answer keeps its question, or "yes" would mean nothing."""
     lines = [line.strip(" \t-*•·") for line in re.split(r"(?<=[.!?])\s+|\n+", description)]
     lines += [f"{question} {' '.join(answer.split())}" for question, answer in answered if answer.strip()]
@@ -58,14 +58,14 @@ _FILLER = set("""a an the and or of in on at to for from with as by is are be be
     applicants prefer preferred required requirement please ideally ideal plus role job nice""".split())
 
 
-def _words(text):
+def key_words(text):
     """The words that carry meaning, cut to five letters so that lead, leads and leading are close to the same."""
     return {word[:5] for word in re.findall(r"\w+", text.lower()) if word not in _FILLER and len(word) > 1}
 
 
 def _missed(title, lines, rules, used, explained):
     """The AI must say what became of every line. Code checks that it did: what it skipped is shown as well."""
-    in_rules = _words(" ".join([title, *(f"{rule['text']} {rule['question'] or ''}" for rule in rules)]))
+    in_rules = key_words(" ".join([title, *(f"{rule['text']} {rule['question'] or ''}" for rule in rules)]))
     missed = []
     for number, line in enumerate(lines, 1):
         plain = " ".join(line.lower().split())
@@ -77,7 +77,7 @@ def _missed(title, lines, rules, used, explained):
             continue
         for part in parts:
             plain = plain.replace(part, " ")
-        if _words(plain) - in_rules or (not parts and number not in used):
+        if key_words(plain) - in_rules or (not parts and number not in used):
             why = "Scout used or refused only part of this line." if parts else "Scout did not say what it did with this line."
             missed.append({"text": line, "why": f"{why} Add it if the job needs it."})
     return missed

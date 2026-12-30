@@ -35,12 +35,16 @@ export function Marked({ pieces, active, stroke, onPick }) {
 export function Notes({ marks, active, onPick }) {
   return (
     <span className="margin">
-      {marks.map((mark, i) => (
+      {marks.map((mark, i) => {
+        const next = marks[i + 1] // rules side by side with the same result say it once
+        const same = next && next.outcome === mark.outcome && next.settled === mark.settled
+        return (
         <button type="button" key={mark.rule} className={mark.rule === active ? 'margin-note active' : 'margin-note'}
-          aria-label={`Rule ${mark.rule + 1}: ${OUTCOMES[mark.outcome]}. Open it.`} onClick={() => onPick(mark.rule)}>
-          {mark.rule + 1}{marks[i + 1]?.outcome !== mark.outcome && ` ${OUTCOMES[mark.outcome]}`}
+          aria-label={`Rule ${mark.rule + 1}: ${OUTCOMES[mark.outcome]}${mark.settled ? ', settled by the manager' : ''}. Open it.`} onClick={() => onPick(mark.rule)}>
+          {mark.rule + 1}{!same && ` ${OUTCOMES[mark.outcome]}${mark.settled ? ', settled' : ''}`}
         </button>
-      ))}
+        )
+      })}
     </span>
   )
 }

@@ -448,3 +448,35 @@ test('changing an approved letter says to approve it again', async () => {
 
   expect(screen.getByText(/Approve it again/)).toBeTruthy()
 })
+
+test('once the manager settled a rule, the margin of the CV says so and no longer says what the CV alone said', async () => {
+  const settled = { source: 'manager', kind: 'must', rule: 'Met a target', outcome: 'not met', reason: 'Checked by phone.', quote: null, flag: null, conflict: false,
+    cv: { outcome: 'met', reason: 'Above target.', quote: 'Closed 118% of target', flag: null },
+    chat: { outcome: 'not met', reason: 'Denied it.', quote: 'I never met one', flag: null } }
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, results: [settled, ...done.results.slice(1)] }] })
+  render(<Candidate id={9} />)
+
+  const note = await screen.findByRole('button', { name: 'Rule 1: Not met, settled by the manager. Open it.' })
+  expect(note.textContent).toBe('1 Not met, settled')
+  expect(screen.queryByRole('button', { name: /Rule 1: Met/ })).toBeNull()
+  expect(screen.getByText('Closed 118% of target').className).toContain('not-met')
+})
+
+test('what the candidate asked is at the top of the page, with how to reach them', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, asked: ['Salary kitni hai?', 'Is Sunday off?'], applied_contact: '98000 11111' }] })
+  render(<Candidate id={9} />)
+
+  const note = (await screen.findByText(/asked in the chat/)).closest('.note')
+  expect(within(note).getByText('Salary kitni hai?')).toBeTruthy()
+  expect(within(note).getByText('Is Sunday off?')).toBeTruthy()
+  expect(note.textContent).toContain('Scout did not answer')
+  expect(note.textContent).toContain('98000 11111')
+})
+
+test('without a question from the candidate there is no such note', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, asked: [] }] })
+  render(<Candidate id={9} />)
+
+  await screen.findByRole('heading', { name: 'Meera Nair' })
+  expect(screen.queryByText(/asked in the chat/)).toBeNull()
+})

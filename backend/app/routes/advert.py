@@ -7,8 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from psycopg.types.json import Jsonb
 
-from app import db, events, extract, fairness, rules
-from app.ai import prompts
+from app import advert, db, events, extract, fairness, rules
 from app.routes.candidates import add_cv
 from app.routes.manager import Manager
 
@@ -40,7 +39,7 @@ def current(connection, job_id):
 
 def _job_and_rules(request, job_id):
     with db.connect(request.app.state.database_url) as connection:
-        job = connection.execute("select title from jobs where id = %s", [job_id]).fetchone()
+        job = connection.execute("select title, description, intake from jobs where id = %s", [job_id]).fetchone()
         if job is None:
             raise HTTPException(404, "This job does not exist. Go back to the home page.")
         approved = rules.versions(connection, job_id)
@@ -62,12 +61,13 @@ def _unfair(state, job_id, actor, words):
 
 @router.post("/jobs/{job_id}/advert")
 def draft(job_id: int, name: Manager, request: Request):
-    """Scout writes both texts from the approved rules. Nothing is public until the manager approves."""
+    """Scout writes both texts from the approved rules and the job's facts. Nothing is public until the manager approves."""
     state = request.app.state
     job, version = _job_and_rules(request, job_id)
-    words = state.model.ask("advert", prompts.ADVERT, prompts.advert_text(job["title"], version["rules"]),
-                            prompts.ADVERT_SHAPE, prompts.advert_ok)
-    words = {key: words[key].strip().translate(prompts.WRITTEN) for key in ("advert", "outreach")}
+    with db.connect(state.database_url) as connection:
+        refused = [row["text"] for row in connection.execute(
+            "select details->>'text' as text from events where job_id = %s and action = 'rule refused'", [job_id])]
+    words = advert.write(state.model, job, version["rules"], refused)
     return _unfair(state, job_id, "Scout", words.values()) or words
 
 

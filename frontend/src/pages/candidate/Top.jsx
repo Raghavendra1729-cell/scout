@@ -34,6 +34,19 @@ function Next({ candidate, place, actions, onPlace }) {
   return <button type="button" onClick={() => onPlace(step.place)}>{step.label}</button>
 }
 
+/** Scout does not answer the candidate's own questions, so the hiring team must not miss them. */
+function Asked({ candidate }) {
+  const { asked = [], name, applied_contact: contact } = candidate
+  if (!asked.length) return null
+  return (
+    <div className="note asked">
+      <strong>{name || 'The candidate'} asked in the chat:</strong>
+      <ul>{asked.map((words) => <li key={words}><q>{words}</q></li>)}</ul>
+      <span>Scout did not answer. Please reply yourself{contact && `: ${contact}`}.</span>
+    </div>
+  )
+}
+
 export default function Top({ candidate, people, place, phone, actions, onPlace, onAsk }) {
   const result = candidate.group && verdict(candidate)
   const [decision] = candidate.decisions ?? []
@@ -66,6 +79,7 @@ export default function Top({ candidate, people, place, phone, actions, onPlace,
         <Track candidate={candidate} phone={phone} />
         <button type="button" className="plain" onClick={onAsk}>Ask why</button>
       </div>
+      <Asked candidate={candidate} />
       {(candidate.warnings ?? []).map((warning) => <p className="note" key={warning}>{warning}</p>)}
       {candidate.latest_version > candidate.version && (
         <p className="note">The rules are now version {candidate.latest_version}. This result is for version {candidate.version}.</p>
