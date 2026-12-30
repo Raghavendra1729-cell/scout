@@ -1,6 +1,6 @@
 """Adding a job from a file, Scout's questions, its draft, and refusing unfair rules. Fake AI."""
 
-from app import db
+from app import db, intake
 from app.ai import prompts
 
 from files import word
@@ -332,3 +332,8 @@ def test_scouts_own_question_is_not_listed_as_a_line_of_the_job(manager, model):
     assert left_out(manager, model, "Registration needed.", listed=[asked], answers=["", "Yes, that is fine"]) == []
     [item] = left_out(manager, model, "Registration needed.", listed=[asked], answers=["", "Yes, two a week"])
     assert item["text"] == "Yes, two a week"  # once, although the AI and the code both list it
+
+
+def test_a_heading_or_the_title_is_not_a_line_left_out():
+    lines = ["Customer Support Executive", "We would prefer", "Pay", "Answer the phone"]
+    assert [item["text"] for item in intake._missed("Customer Support Executive", lines, [], set(), [])] == ["Answer the phone"]

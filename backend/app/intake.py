@@ -12,7 +12,7 @@ HEADING = re.compile(
     r"(?i)(?:about(?: (?:us|you|the \w+(?: \w+)?))?|who we (?:are|want|need)|(?:key |main |your )?(?:responsibilities|duties)"
     r"|the role|what you(?:'ll| will)? (?:do|bring|need|get)|what we offer|we offer"
     r"|(?:key |job )?(?:requirements|qualifications|skills)|(?:must|nice|good)[ -](?:to[ -])?haves?"
-    r"|preferred|desirable|essential|benefits|perks|location|how to apply|job (?:description|summary|purpose))\W*")
+    r"|preferred|we (?:would |'d )?prefer|desirable|essential|benefits|perks|pay|salary|location|how to apply|job (?:description|summary|purpose))\W*")
 # Characters. A shorter line was ended on purpose, a longer one may only have run out of paper.
 WRAPPED = 50
 
@@ -120,6 +120,8 @@ def _missed(title, lines, rules, used, explained):
     for number, line in enumerate(lines, 1):
         plain = " ".join(line.lower().split())
         quoted = [" ".join(item["text"].lower().split()).strip(" .") for item in explained]
+        if not key_words(line) - key_words(title):
+            continue  # the title again
         if line.endswith(":") or HEADING.fullmatch(line) or any(plain.strip(" .") in quote for quote in quoted):
             continue  # a heading, or explained as a whole
         parts = [quote for quote in quoted if quote and quote in plain]

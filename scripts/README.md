@@ -12,4 +12,5 @@ What came out, good and bad: [docs/test-results.md](../docs/test-results.md)
 | `restart_test/` | Scout and its database stopped in the middle of 30 CVs |
 | `sample_test/` | The five CVs of the sample job |
 | `cv_test/`, `rules_test/`, `final_test/`, `round_test/` | Smaller runs, made while building each part |
+| `quality_test/` | Rules such as "good written English": work counts as proof, self-praise does not |
 | `model_test/` | Comparing models before the first line of the app was written |

@@ -11,7 +11,7 @@ from app.screen import INSTRUCTIONS
 
 ORDER = ["met", "check", "not_met"]
 POINTS = {"must": 2, "good": 1}
-CONFLICT = "One of the CV and the chat says this is met, the other that it is not. Both are shown: choose which is right."
+CONFLICT = "The CV and the chat say different things about this. Both are shown: choose which is right."
 
 
 def current(connection, candidate_id, screening, until=None):
