@@ -15,10 +15,10 @@ Scout helps a hiring manager go from a job description to an offer. One rule sha
 | 5 | Code takes out emails, phones and links. Then **one AI call reads the CV, name included, only to find** the name, address, age and gender. Code swaps them all for markers like `[NAME_1]`. The AI call that judges gets only that text | code, AI finds, code removes | `hide.py`, `screen.py` |
 | 6 | The AI judges each rule: met, not met or unclear, with a reason and a quote | AI | `screen.py`, `ai/prompts.py` |
 | 7 | Code looks for the quote in the CV. Not there means **unclear**, with a flag | code | `quotes.py`, `screen.py` |
-| 8 | Results are saved with the rules version and model. The candidate is put in one of three groups | code | `results.py` |
+| 8 | Results are saved with the rules version and model. The candidate is put in one of three groups, and the match score is counted | code | `results.py` |
 | 9 | The manager invites them. If a must-have already failed, the next step is the decision and the chat is a choice. Same main questions for everyone, at most 2 follow-ups each | person, then AI | `chat.py` |
-| 10 | Chat answers become results, with the candidate's own words. Met against not met is a conflict for the manager | AI, checked by code | `chat.py`, `results.py` |
-| 11 | The manager says yes or no, with a reason. An unfair-looking reason is pointed out | **person** | `routes/candidates.py` |
+| 10 | Chat answers become results, with the candidate's own words. Met against not met is a conflict for the manager. By fixed steps, code suggests: go ahead to an offer, check first, or do not go ahead | AI, checked by code | `chat.py`, `results.py` |
+| 11 | The manager settles what differs, then says yes or no, with a reason. An unfair-looking reason is pointed out. The score and the suggestion are saved with the decision, as they were shown | **person** | `routes/decisions.py` |
 | 12 | Scout fills an offer template with what the manager typed. The manager edits, approves and sends it | code, then person | `letters.py`, `routes/letters.py` |
 
 At any time, **Ask why** answers a question using only the saved record (`why.py`).
@@ -51,7 +51,7 @@ Two things that are easy to ask about:
 | `screen.py` | Checks one CV: hide, ask the AI, check, save |
 | `quotes.py` | Is this quote really in the text? |
 | `worker.py` | Takes waiting CVs one by one, and recovers after a restart |
-| `results.py` | What each rule currently says, and which group that makes |
+| `results.py` | What each rule currently says, and what follows from it: the group, the match score and the suggestion after the chat |
 | `chat.py` | The interview, and turning answers into results |
 | `waiting.py` | The next step for each person |
 | `letters.py` | The offer and rejection templates |
@@ -60,7 +60,8 @@ Two things that are easy to ask about:
 | `ai/client.py` | The only file that calls the model |
 | `ai/prompts.py` | Every prompt and the JSON shape expected back |
 | `routes/manager.py` | Login, home, jobs and rules |
-| `routes/candidates.py` | Upload, results, invite, decide, ask why |
+| `routes/candidates.py` | Upload, results, invite |
+| `routes/decisions.py` | Settle a difference, decide yes or no, ask why |
 | `routes/chat.py` | The candidate's chat, opened by a private link |
 | `routes/advert.py` | Advert, apply link, closing a job |
 | `routes/letters.py` | Draft, edit, approve and mark a letter as sent |
@@ -88,7 +89,8 @@ Two things that are easy to ask about:
 | `pages/job/LeftOut.jsx` | Lines refused or left out, and why |
 | `pages/job/Advert.jsx` | The advert, its apply link and the message to send |
 | `pages/Candidate.jsx` | One person: loads them and puts the parts below together |
-| `pages/candidate/steps.js`, `Top.jsx` | What the result line and the next step are, and the top of the page |
+| `pages/candidate/steps.js`, `Top.jsx` | What the result line, the next step and "look at this before you decide" say, and the top of the page |
+| `pages/candidate/Score.jsx` | The suggestion, the match score, and what to look at before deciding |
 | `pages/candidate/marks.js`, `Marked.jsx`, `Cv.jsx` | Finds the proof lines in the CV, draws the highlighter, shows the paper |
 | `pages/candidate/Rules.jsx`, `Settle.jsx` | The rules with result, reason and proof, and settling a CV against a chat |
 | `pages/candidate/Conversation.jsx`, `Letter.jsx`, `History.jsx` | The other tabs |
@@ -110,8 +112,8 @@ are only ever met, unclear and not met, always with the word.
 | `deploy/deploy.sh` | Copies the app to the server and starts it |
 | `deploy/make-env.sh` | Adds missing secrets on the server, never prints them |
 | `deploy/scout.caddy` | HTTPS for the site, on the server's existing Caddy |
-| `backend/tests/` | One test file per topic, with a stand-in AI |
-| `scripts/` | Runs with the real model, with expected answers written first. `full_test/` is the big one, `round_test/` the last fixes. `sample_test/` checks the five sample CVs |
+| `backend/tests/` | The automated tests, with a stand-in AI. `test_security.py` is what the security reviews found, `test_break.py` what trying to break it found |
+| `scripts/` | Runs with the real model, with expected answers written first. [scripts/README.md](../scripts/README.md) says what each one is. `serve.sh` starts Scout on your own computer |
 
 ## Why each thing
 

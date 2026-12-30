@@ -6,8 +6,8 @@ Scout is an AI recruiter that works with a hiring manager from a job description
 
 It drafts fair rules for a job, checks every CV against them and marks the line that shows each result, interviews the
 candidate by chat, prepares the offer, and can later answer "why?" from the saved record. It never chooses, rejects
-or emails anyone. The match score, and the suggestion after the chat, only
-follow from the manager's own rules: code works them out, not the AI.
+or emails anyone. The match score and the suggestion after the chat are
+counted by code from the result of each rule. The AI never gives a score or says who to hire.
 
 **Live:** https://scout-hrise.duckdns.org (an open demo, please use made-up CVs only)
 
@@ -18,7 +18,7 @@ One page on how it works: [docs/architecture.pdf](docs/architecture.pdf)
 1. Type any name, then **Try the sample job**. It has five made-up CVs.
 2. Open **Asha Verma**. Click a rule: the highlighter draws over its line in the CV.
 3. Press **Invite to chat**, then **Try the chat as this candidate**. Ask a question back, or give a vague answer.
-4. Come back, say **Yes** or **No** with a reason, and draft the letter.
+4. Come back and reload. Look at the suggestion and what to check, say **Yes** or **No** with a reason, and draft the letter.
 5. Open **Ask why** and ask what was not checked.
 
 Then add a job of your own. Put an unfair line in it, such as "under 30 only", and see what happens to it.

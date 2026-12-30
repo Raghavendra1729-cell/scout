@@ -14,7 +14,7 @@ Postgres. Every table has `id` and `created_at`. **Add-only** tables are marked 
 | `messages` ★ | interview, sender, text, rule, follow_up_reason |
 | `decisions` ★ | candidate, rule_version, choice (yes / no), reason, decided_by |
 | `drafts` | job, candidate, kind (rules / advert / outreach / offer / rejection), text, rules, terms, approved_by, approved_at, sent_by, sent_at |
-| `events` ★ | job, candidate, actor, action, details, why |
+| `events` ★ | job, candidate, actor, action, details, why. For a decision, `details` hold the match score, its points and the suggestion as they were shown |
 | `llm_calls` ★ | purpose, model, provider, input_tokens, output_tokens, finish_reason, ok |
 
 Rules drafted but not yet approved are kept in `drafts`; `rule_versions` and `rules` are written on approval.
@@ -30,15 +30,15 @@ Rules drafted but not yet approved are kept in `drafts`; `rule_versions` and `ru
 Code works this out per candidate and rule. It is not simply the newest row.
 
 1. A manager's resolution wins.
-2. If one of CV and chat says met and the other not met, it is a **conflict**, grouped as "needs checking". Different details alone (another year or count) keep the result and add a small note.
+2. If one of CV and chat says met and the other not met, it is a **conflict**, grouped as "needs checking". Different details alone (another year or employer) keep the result and the score, but for a must-have the suggestion becomes *check first* until the manager settles it.
 3. If the CV was unclear, the chat result is used.
 4. Otherwise the CV result stands. A vague chat answer does not undo it.
 
-`rules.key` stays the same across versions when a rule is unchanged, so its chat evidence carries over.
+Chat results belong to the exact wording of a rule, so they stay when other rules change.
 
 ## Same CV, same result
 
-A CV with the same text reuses its saved markers. The same hidden text, rule version, model and prompt version reuses saved results (`reused_from`). The test that checks one CV five times uses a new job each time, so each check is a fresh call.
+Within a job, the same CV text and the same rule wording keep their saved result (`reused_from`, `carried_from`), even if the model or a prompt changed since. The test that checks one CV five times uses a new job each time, so each check is a fresh call.
 
 ## Add-only, enforced by Postgres
 

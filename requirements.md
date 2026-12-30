@@ -22,7 +22,7 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 
 ### Screen
 - F11. Every CV is checked against the same rule version.
-- F11a. A rule a CV would hardly ever show (shifts, availability) can be marked **ask in interview**. It is not checked in the CV or counted in the groups. Scout suggests it; the manager decides.
+- F11a. A rule a CV would hardly ever show (shifts, availability) can be marked **ask in interview**. It is not checked in the CV. In the score it counts as open until it is asked, and in the groups once it is answered. Scout suggests it; the manager decides.
 - F11b. When rules change, a rule with unchanged wording keeps its saved result. Only new or reworded rules are checked again.
 - F12. Each rule gets **met**, **not met** or **unclear**. Missing information is unclear, never a rejection.
 - F13. "Met" and "not met" show the proof line and its source: **CV** or **chat**. Every result saves one short reason.
@@ -51,7 +51,7 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 
 ### First visit
 - F28. A sample job with made-up CVs is ready, clearly labelled, and can be reset (the old copy is archived, not erased).
-- F29. On the sample job only, a "Try as candidate" button opens the chat. It is recorded as a test.
+- F29. On the sample job only, a "Try the chat as this candidate" link opens the chat. It is recorded as a test.
 
 ## Non-functional requirements
 

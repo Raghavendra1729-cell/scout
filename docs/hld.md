@@ -12,11 +12,11 @@ flowchart TB
     end
     subgraph S2["2. Source and screen"]
         direction LR
-        CV["CVs: apply link or upload"]:::code --> H["Hide personal details: AI finds them, code removes them"]:::ai --> S["Judge each rule, with a quote"]:::ai --> Q["Check quotes, group"]:::code
+        CV["CVs: apply link or upload"]:::code --> H["Hide personal details: AI finds them, code removes them"]:::ai --> S["Judge each rule, with a quote"]:::ai --> Q["Check quotes, group, count the score"]:::code
     end
     subgraph S3["3. Interview"]
         direction LR
-        IV["Manager invites"]:::person --> C["Same main questions, plus follow-ups"]:::ai --> U["Update results, flag conflicts"]:::ai
+        IV["Manager invites"]:::person --> C["Same main questions, plus follow-ups"]:::ai --> U["Update results, flag conflicts"]:::ai --> SU["Suggest: offer, check first or no"]:::code
     end
     subgraph S4["4. Decide and offer"]
         direction LR
@@ -40,7 +40,7 @@ Blue = AI, yellow = person, grey = code.
 
 ## One CV, upload to decision
 
-Saved and marked *waiting* → worker picks it up → code extracts the text (or asks the manager to paste it) → personal details hidden → AI judges each rule → code verifies each quote, else *unclear* → results saved with rule version and model → grouped → interview → manager decides → code fills the letter template, with only what the manager typed → manager approves and sends it.
+Saved and marked *waiting* → worker picks it up → code extracts the text (or asks the manager to paste it) → personal details hidden → AI judges each rule → code verifies each quote, else *unclear* → results saved with rule version and model → grouped and scored by code → interview → code suggests offer, check first or no → manager decides → code fills the letter template, with only what the manager typed → manager approves and sends it.
 
 ## Restarts and 30 CVs
 

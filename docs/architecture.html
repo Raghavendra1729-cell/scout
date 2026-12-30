@@ -69,20 +69,20 @@
   <div class="cell ai"><p>Asks what is missing. Drafts rules, questions and the advert.</p></div>
   <div class="cell ai"><p>Judges each rule: met, not met or unclear, with the line that shows it.</p></div>
   <div class="cell ai"><p>Asks up to 2 follow-ups per question. Reads the answers.</p></div>
-  <div class="cell ai"><p>Points out an unfair reason. It does not write the letter.</p></div>
+  <div class="cell ai"><p>Points out an unfair reason in the manager's decision. It does not write the letter.</p></div>
   <div class="cell ai"><p>Answers “why?” from the saved record only.</p></div>
 
   <div class="who code">Code checks and saves</div>
   <div class="cell code"><p>Refuses unfair rules. Shows every line that was left out.</p></div>
-  <div class="cell code"><p>Hides personal details. Looks for each line in the CV. Not there: unclear.</p></div>
+  <div class="cell code"><p>Hides personal details. Looks for each line in the CV. Not there: unclear. Counts the match score.</p></div>
   <div class="cell code"><p>Same questions for all. Proof must be their own words.</p></div>
-  <div class="cell code"><p>Fills a letter template. Blanks must be filled or removed.</p></div>
+  <div class="cell code"><p>Suggests offer, check first or no, by fixed steps. Fills a letter template.</p></div>
   <div class="cell code"><p>Saves who, when and why. Records are added, never changed.</p></div>
 
   <div class="who ink">A person decides</div>
   <div class="cell person"><p>Approves the rules and the advert. Adds CVs or shares the link.</p></div>
   <div class="cell person"><p>Reads the marked CV. Invites to the chat.</p></div>
-  <div class="cell person"><p>Settles it when the CV and the chat disagree.</p></div>
+  <div class="cell person"><p>Settles it when the CV and the chat differ.</p></div>
   <div class="cell person"><p>Says yes or no, and why. Types the terms, sends the letter.</p></div>
   <div class="cell person"><p>Checks any result, now or months later.</p></div>
 </section>
@@ -90,7 +90,7 @@
 <h2>What it runs on: one server, in Docker, and one AI model outside</h2>
 <section class="tech">
   <div class="box rows">
-    <div><h3>Browser</h3><p>Manager</p></div>
+    <div><h3>In a browser</h3><p>Manager, after typing a name</p></div>
     <div><p>Applicant, by the job’s apply link</p></div>
     <div><p>Candidate, by a private chat link</p></div>
   </div>
@@ -109,7 +109,7 @@
     </div>
   </div>
   <div class="rows out">
-    <div><p><strong>Job text, chat answers, questions,</strong> with known personal details hidden</p><div class="line"></div></div>
+    <div><p><strong>Job text, chat answers, decision reasons, the record for “why?”,</strong> with known personal details hidden</p><div class="line"></div></div>
     <div><p><strong>To find who it is:</strong> the CV without <span class="bar">email</span> <span class="bar">phone</span> <span class="bar">links</span></p><div class="line"></div></div>
     <div><p><strong>To judge:</strong> also without <span class="bar">name</span> <span class="bar">address</span> <span class="bar">age</span> <span class="bar">gender</span></p><div class="line"></div></div>
   </div>

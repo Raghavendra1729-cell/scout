@@ -12,12 +12,12 @@ Plain Python and plain SQL. No ORM, no agent framework, so every file can be exp
 `ai/client.py` has one function: give it a task name, input and JSON shape, get checked data back. It:
 
 - reads URL, model and key from `.env`; uses temperature 0 and a time limit;
-- checks the reply matches the shape, and retries once if it does not;
-- writes `llm_calls` (tokens, success) for every attempt;
+- checks the reply matches the shape, and tries once more if it does not, never a third time;
+- writes `llm_calls` (tokens, success, why it ended) for every attempt;
 - is given CV text only after code has removed emails, phone numbers, links and labelled lines;
 - raises a clear error, so nothing is half saved.
 
-Tasks in `prompts.py`: questions about the job, draft rules, find personal details, screen, next interview turn, judge chat answers, draft text, ask why. Tests use a fake client and spend no credits.
+Tasks in `prompts.py`: questions about the job, draft rules, check fairness (of rules, adverts and follow-ups), check a decision reason, find personal details, screen, next interview turn, judge chat answers, write the advert, ask why. Tests use a fake client and spend no credits.
 
 **Screening prompt, changed from the test:** pick the single line that proves the rule **most directly** (a dated job title over a profile summary).
 

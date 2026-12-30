@@ -92,7 +92,7 @@ Found by automated security review, each with a test:
 
 - **No login and no rate limits.** Anyone can see every CV and chat link, and can spend AI credits.
 - **Follow-ups:** in the first full run 15 of 36 would have given away the bar and were replaced by a plain "tell me more". In the last round it was 23, over all the chat runs together. Some that passed still lead, such as "Have you personally completed any software sale, even a small one?"
-- **Differences:** a different year or count is only noted, not flagged. The manager has to read the note. (Before this change any difference made the rule unclear.)
+- **Differences:** a different year, count or employer keeps the rule met. For a must-have the suggestion is then "check first", and the manager can settle it.
 - **Drafted rules** sometimes add what the description does not say (a driving licence for a sales job) or are vague ("has worked on a busy ward"). The manager has to read them.
 - **Ask why** gives times in UTC.
 - **Adverts:** code checks numbers and refused lines. It does not check every other word, so the manager should read the advert before approving it.
