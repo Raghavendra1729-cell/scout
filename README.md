@@ -6,8 +6,8 @@ Scout is an AI recruiter that works with a hiring manager from a job description
 
 It drafts fair rules for a job, checks every CV against them and marks the line that shows each result, interviews the
 candidate by chat, prepares the offer, and can later answer "why?" from the saved record. It never chooses, rejects
-or emails anyone. The match score and the suggestion after the chat are
-counted by code from the result of each rule. The AI never gives a score or says who to hire.
+or emails anyone. The match score and the suggestion after the chat are worked out by code from the result of each rule.
+The AI never gives a score or says who to hire.
 
 **Live:** https://scout-hrise.duckdns.org (an open demo, please use made-up CVs only)
 
@@ -60,7 +60,17 @@ Results, including what went wrong: [docs/test-results.md](docs/test-results.md)
 
 ## AI tools and token usage
 
-_To be filled in._
+- **Inside Scout:** DeepSeek V4.1 Flash on Together, through Hugging Face. Scout saves the tokens of every call in `llm_calls`.
+- **To build it:** Claude Code. The AI wrote the code and these documents. I planned the steps with it, tried the site myself
+  and said what to change.
+
+Counted from the Claude Code session logs on 30 December 2026. "Cache" is the same conversation being read again on each step.
+
+| Session | Model | Input | Output | Cache written | Cache read |
+|---|---|---|---|---|---|
+| Building Scout | Claude Sonnet 5.6 | 868 | 722,500 | 1.66 million | 66.7 million |
+| Building Scout | Claude Opus 5.6 | 204 | 269,661 | 1.39 million | 21.3 million |
+| Planning, testing and the last fixes | Claude Opus 5.6 | 1,218 | 514,507 | 2.52 million | 96.2 million |
 
 ## More
 

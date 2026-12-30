@@ -7,17 +7,17 @@ Scout helps a hiring manager go from a job description to an offer. One rule sha
 
 | Step | What happens | Who | Where |
 |---|---|---|---|
-| 0 | The manager adds a job. Scout asks up to 3 questions and drafts rules. Every line that became no rule is shown with why, and the manager can add it back. The manager edits and approves the rules as version 1 | AI drafts, person approves | `intake.py`, `rules.py`, `fairness.py` |
+| 0 | The manager adds a job. Scout asks up to 3 questions and drafts rules. Every line that became no rule is shown with why, and the manager can add it back. The manager edits and approves the rules as version 1 | AI drafts, person approves | `routes/jobs.py`, `intake.py`, `rules.py`, `fairness.py` |
 | 1 | A CV is uploaded, or sent through the apply link | person | `routes/candidates.py`, `routes/advert.py` |
 | 2 | Text is read from the PDF, Word or text file, in a separate process. A scan is kept and waits for pasted text | code | `extract.py` |
-| 3 | A row is saved with status **waiting** | code | `routes/candidates.py` |
+| 3 | A row is saved with status **waiting** | code | `candidates.py` |
 | 4 | The background worker takes it | code | `worker.py` |
 | 5 | Code takes out emails, phones and links. Then **one AI call reads the CV, name included, only to find** the name, address, age and gender. Code swaps them all for markers like `[NAME_1]`. The AI call that judges gets only that text | code, AI finds, code removes | `hide.py`, `screen.py` |
 | 6 | The AI judges each rule: met, not met or unclear, with a reason and a quote | AI | `screen.py`, `ai/prompts.py` |
 | 7 | Code looks for the quote in the CV. Not there means **unclear**, with a flag | code | `quotes.py`, `screen.py` |
 | 8 | Results are saved with the rules version and model. The candidate is put in one of three groups, and the match score is counted | code | `results.py` |
-| 9 | The manager invites them. If a must-have already failed, the next step is the decision and the chat is a choice. Same main questions for everyone, at most 2 follow-ups per question and 8 in a chat | person, then AI | `chat.py` |
-| 10 | Chat answers become results, with the candidate's own words. Met against not met is a conflict for the manager. By fixed steps, code suggests: go ahead to an offer, check first, or do not go ahead | AI, checked by code | `chat.py`, `results.py` |
+| 9 | The manager invites them. If a must-have already failed, the next step is the decision and the chat is a choice. Same main questions for everyone, at most 2 follow-ups per question and 8 in a chat | person, then AI | `chat.py`, `follow_ups.py` |
+| 10 | Chat answers become results, with the candidate's own words. Something said under one question counts for every rule. Met against not met is a conflict for the manager. By fixed steps, code suggests: go ahead to an offer, check first, or do not go ahead | AI, checked by code | `answers.py`, `results.py` |
 | 11 | The manager settles what differs, then says yes or no, with a reason. An unfair-looking reason is pointed out. The score and the suggestion are saved with the decision, as they were shown | **person** | `routes/decisions.py` |
 | 12 | Scout fills an offer template with what the manager typed. The manager edits, approves and sends it | code, then person | `letters.py`, `routes/letters.py` |
 
@@ -32,6 +32,9 @@ Two things that are easy to ask about:
 ## Each file in one line
 
 ### Backend, `backend/app/`
+
+The files in `routes/` only take web requests and answer them. The work is in the files next to `main.py`, which know nothing
+about the web. `test_structure.py` checks that it stays so.
 
 | File | What it does |
 |---|---|
@@ -52,14 +55,21 @@ Two things that are easy to ask about:
 | `quotes.py` | Is this quote really in the text? |
 | `worker.py` | Takes waiting CVs one by one, and recovers after a restart |
 | `results.py` | What each rule currently says, and what follows from it: the group, the match score and the suggestion after the chat |
-| `chat.py` | The interview, and turning answers into results |
+| `candidates.py` | What is saved about one person: adding a CV, and reading back the check, the chat and the history |
+| `chat.py` | The interview: start, answer, what comes next, ask for a person |
+| `follow_ups.py` | Whether to ask more, and that the question is fair and does not give the answer away |
+| `answers.py` | After the chat: the answers become results, with proof in their own words |
+| `interviews.py` | Reads and writes the rows of one chat |
+| `mask.py` | Hides a known person's details in text written after the CV |
 | `waiting.py` | The next step for each person |
 | `letters.py` | The offer and rejection templates |
 | `why.py` | Ask why, answered from the record only. Code adds what is easy to miss: rules never asked, and whether a chat happened |
 | `sample.py` | The made-up sample job and its five CVs. `scanned-cv.pdf` is the scan |
 | `ai/client.py` | The only file that calls the model |
 | `ai/prompts.py` | Every prompt and the JSON shape expected back |
-| `routes/manager.py` | Login, home, jobs and rules |
+| `routes/shared.py` | What all routes need: who is asking, clean text |
+| `routes/manager.py` | Typing a name, and the home page |
+| `routes/jobs.py` | Add a job, agree on its rules |
 | `routes/candidates.py` | Upload, results, invite |
 | `routes/decisions.py` | Settle a difference, decide yes or no, ask why |
 | `routes/chat.py` | The candidate's chat, opened by a private link |
