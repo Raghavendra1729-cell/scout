@@ -112,6 +112,13 @@ def _seen(connection, candidate_id, screening):
     return f"{screening['id']}-{last['result'] or 0}-{last['decision'] or 0}"
 
 
+def _suggestion(connection, candidate_id, interview, results, to_ask):
+    """Only after a chat whose answers were read. Before that there is nothing to suggest."""
+    if not (results and interview and interview["status"] == "assessed"):
+        return None
+    return grouping.suggestion(results, to_ask, grouping.flagged(connection, candidate_id))
+
+
 @router.post("/candidates/{candidate_id}/decision", status_code=201)
 def decide(candidate_id: int, body: Decision, name: Manager, request: Request, response: Response):
     """Only a person decides. A new decision is added; earlier ones stay.
@@ -163,8 +170,8 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
             raise HTTPException(409, "There are new results or another decision since you opened this page. "
                                      "Reload it, then decide.")
         found_now = grouping.current(connection, candidate_id, screening)
-        score, interview = grouping.score(*found_now), _chat(connection, candidate_id)
-        talked = interview and interview["status"] == "assessed" and found_now[0]
+        score = grouping.score(*found_now)
+        suggested = _suggestion(connection, candidate_id, _chat(connection, candidate_id), *found_now)
         connection.execute(
             """insert into decisions (candidate_id, rule_version_id, choice, reason, decided_by)
                values (%s, %s, %s, %s, %s)""",
@@ -173,7 +180,7 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
                      details={"choice": body.choice, "rules_version": screening["version"],
                               "screening_id": screening["id"], "check_status": screening["status"],
                               "score": score and score["now"],
-                              "suggested": grouping.suggestion(*found_now)["choice"] if talked else None, **record})
+                              "suggested": suggested and suggested["choice"], **record})
     return {}
 
 
@@ -431,12 +438,13 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
         history = _history(connection, candidate["job_id"], candidate_id)
         seen = _seen(connection, candidate_id, screening)
         next_step, yours = waiting.next_step(connection, candidate_id)
+        suggestion = _suggestion(connection, candidate_id, interview, results, to_ask)
 
     markers = candidate.pop("markers")  # holds the real values: it must never be sent
     grouped = grouping.group(results) if screening["status"] == "done" else {"group": None, "good_met": 0, "good_total": 0}
     return candidate | grouped | {
         "next": next_step, "next_is_yours": yours, "score": grouping.score(results, to_ask),
-        "suggestion": grouping.suggestion(results, to_ask) if interview and interview["status"] == "assessed" and results else None,
+        "suggestion": suggestion,
         "cv_text": _readable(screening["hidden_text"], markers),
         "seen": seen, "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
@@ -469,7 +477,7 @@ def list_candidates(job_id: int, name: Manager, request: Request):
             next_step, yours = waiting.next_step(connection, candidate["id"])
             listed.append(candidate | grouped | {
                 "next": next_step, "next_is_yours": yours, "score": grouping.score(found, to_ask),
-                "suggestion": grouping.suggestion(found, to_ask) if interview and interview["status"] == "assessed" and found else None,
+                "suggestion": _suggestion(connection, candidate["id"], interview, found, to_ask),
                 "decision": decision["choice"] if decision else None,
                 "chat": interview["status"] if interview else None,
                 "said_in_chat": sum(result["source"] == "chat" for result in found),

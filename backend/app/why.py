@@ -121,7 +121,7 @@ def _standing(connection, candidate_id, check, lead, was, at):
         yield [f"{lead} the match score {was} {score['now']} of 100: {now} of {total} points. Each must-have met counts 2 points, "
                "each good-to-have met counts 1, and anything not met, unclear or not asked counts 0. Code counts it, not the AI."]
     if last and last["action"] == "chat assessed" and results:
-        found = grouping.suggestion(results, to_ask)
+        found = grouping.suggestion(results, to_ask, grouping.flagged(connection, candidate_id))
         yield [f"{lead} Scout {'suggests' if was == 'is' else 'suggested'}: {SUGGESTED[found['choice']]}. {found['why']} "
                "It is worked out by fixed steps from the rules. A person decides."]
     asked = {row["text"] for row in connection.execute(
@@ -144,12 +144,7 @@ def _named(item):
 
 def warning(connection, candidate_id):
     """A warning if the CV or a chat was flagged for instructions aimed at an AI."""
-    flagged = connection.execute(
-        """select 1 from screenings where candidate_id = %s and warnings::text like '%%instructions aimed%%'
-           union all
-           select 1 from interviews where candidate_id = %s and warning is not null limit 1""",
-        [candidate_id, candidate_id]).fetchone()
-    return WARNING if flagged else None
+    return WARNING if grouping.flagged(connection, candidate_id) else None
 
 
 def answer(model, person, question, record):

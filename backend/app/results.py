@@ -93,8 +93,19 @@ def score(results, to_ask):
     return {"now": 100 * now // total, "cv": 100 * cv // total, "could_reach": 100 * (now + still_open) // total}
 
 
-def suggestion(results, to_ask):
-    """What Scout suggests after the chat, by fixed steps from the rules: {choice: offer, check or no, why}. A person decides."""
+def flagged(connection, candidate_id):
+    """Whether the CV or a chat was flagged for instructions aimed at an AI."""
+    return connection.execute(
+        """select 1 from screenings where candidate_id = %s and warnings::text like '%%instructions aimed%%'
+           union all
+           select 1 from interviews where candidate_id = %s and warning is not null limit 1""",
+        [candidate_id, candidate_id]).fetchone() is not None
+
+
+def suggestion(results, to_ask, tricked):
+    """What Scout suggests after the chat, by fixed steps from the rules: {choice: offer, check or no, why}. A person decides.
+
+    `tricked`: the CV or the chat tried to instruct the AI, so its results are never enough for an offer."""
     must = [r for r in results if r["kind"] == "must"]
 
     def named(found):
@@ -105,6 +116,8 @@ def suggestion(results, to_ask):
     differs = [r for r in results if r["conflict"] or r["differs"]]
     still_open = [r for r in must if r["outcome"] == "unclear" and not r["conflict"]] + [r for r in to_ask if r["kind"] == "must"]
     reasons = []
+    if tricked:
+        reasons.append("The CV or the chat holds instructions aimed at an AI. Read it yourself.")
     if differs:
         reasons.append(f"The CV and the chat do not say the same about: {named(differs)}.")
     if still_open:

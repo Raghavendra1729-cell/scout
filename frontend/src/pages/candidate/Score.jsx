@@ -32,7 +32,7 @@ export default function Score({ candidate, onOpen }) {
         {talked ? `${cv} from the CV alone, ${now} after the chat.` : 'From the CV alone.'}
         {reach > now && ` Could reach ${reach} if what is still open turns out met.`}
       </p>
-      {how && <p className="hint">Each must-have that is met counts 2 points, each good-to-have 1. Unclear, not asked and not met count 0. The suggestion follows from your rules too: a must-have not met is a no, anything open or told differently is a check, otherwise an offer. The decision is yours.</p>}
+      {how && <p className="hint">Each must-have that is met counts 2 points, each good-to-have 1. Unclear, not asked and not met count 0. The suggestion follows from your rules too: a must-have not met is a no, anything open, told differently or written to trick the AI is a check, otherwise an offer. The decision is yours.</p>}
       {checks.length > 0 && !decisions.length && (
         <div className="to-check">
           <h3>Look at this before you decide</h3>

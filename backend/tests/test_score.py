@@ -91,13 +91,13 @@ def judged(outcome="met", kind="must", conflict=False, differs=False):
 
 
 def test_all_must_haves_met_and_nothing_different_suggests_an_offer():
-    found = results.suggestion([judged(), judged("unclear", "good"), judged("not met", "good")], [])
+    found = results.suggestion([judged(), judged("unclear", "good"), judged("not met", "good")], [], False)
 
     assert found["choice"] == "offer" and "Every must-have is met" in found["why"]
 
 
 def test_a_must_have_not_met_suggests_no_and_names_it():
-    found = results.suggestion([judged("not met"), judged("unclear")], [])
+    found = results.suggestion([judged("not met"), judged("unclear")], [], False)
 
     assert found["choice"] == "no" and "Has a licence" in found["why"]
 
@@ -107,7 +107,7 @@ def test_anything_open_or_told_differently_suggests_checking_first():
         ([judged("unclear")], []), ([judged("unclear", conflict=True)], []), ([judged(differs=True)], []),
         ([judged()], [{"kind": "must", "rule": "Works nights"}]), ([], []),
     ]:
-        assert results.suggestion(found, to_ask)["choice"] == "check"
+        assert results.suggestion(found, to_ask, False)["choice"] == "check"
 
 
 def test_scout_suggests_only_after_the_chat_and_the_record_keeps_what_it_suggested(manager, visitor, model, database):
@@ -131,3 +131,17 @@ def test_scout_suggests_only_after_the_chat_and_the_record_keeps_what_it_suggest
     with db.connect(database["app"]) as connection:
         record = " ".join(why.line(e) for e in why.entries(connection, seen["id"], seen["job_id"]))
     assert "When Asha decided yes, on rules version 1: Scout suggested:" in record
+
+
+def test_someone_who_instructs_the_ai_is_never_suggested_for_an_offer(manager, visitor, model):
+    from test_chat import ANSWERS, GOOD, finish, interviewed
+
+    before, chat = interviewed(manager, model)
+    model.instructions_in_chat = True
+    finish(visitor, model, chat, ANSWERS, GOOD)
+    seen = detail(manager, before["id"])
+
+    assert seen["group"] == "met"  # so only the trick stands in the way
+    assert seen["suggestion"]["choice"] == "check" and "aimed at an AI" in seen["suggestion"]["why"]
+    [listed] = listing(manager, seen["job_id"])["candidates"]
+    assert listed["suggestion"] == seen["suggestion"]
