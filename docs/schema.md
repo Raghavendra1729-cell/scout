@@ -38,7 +38,7 @@ Code works this out per candidate and rule. It is not simply the newest row.
 
 ## Same CV, same result
 
-A CV with the same text reuses its saved markers. The same hidden text, rule version, model and prompt version reuses saved results (`reused_from`). The fairness test gets fresh calls by using a new job for each person.
+A CV with the same text reuses its saved markers. The same hidden text, rule version, model and prompt version reuses saved results (`reused_from`). The test that checks one CV five times uses a new job each time, so each check is a fresh call.
 
 ## Add-only, enforced by Postgres
 

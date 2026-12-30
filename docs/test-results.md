@@ -1,8 +1,31 @@
 # Test results
 
-Run on 30 December 2026, on a laptop, with the real model (DeepSeek V4.1 Flash on Together) unless "stand-in AI" is written. All CVs and jobs are made up. Expected results were committed before each real run (`scripts/full_test/cases.py`, `scripts/final_test/expected.md`) and were not changed afterwards. Raw outputs: `scripts/*/out*.json`.
+Run on 30 December 2026, on a laptop, with the real model (DeepSeek V4.1 Flash on Together) unless "stand-in AI" is written. All CVs and jobs are made up. Expected results were committed before each real run (`scripts/full_test/cases.py`, `scripts/final_test/expected.md`, `scripts/round_test/expected.md`). Where one was changed later, it is said here. Raw outputs: `scripts/*/out*.json`.
 
-## Numbers
+## Last round, on the final code
+
+| Test | Result |
+|---|---|
+| Automated tests (stand-in AI) | 449 backend, 68 page tests pass |
+| Full run: 4 jobs, 5 CVs each, job to letter and ask why | 237 of 237 checks as expected. 274 s with other tests running beside it |
+| Fairness: 1 CV, 6 names, genders, ages and addresses, 3 runs | Hidden text identical. All outcomes identical for all 6, in all 3 runs |
+| One CV checked 15 times fresh (3 runs of 5), 6 rules | 0 outcomes changed. 1 rule quoted another line, in one of the runs |
+| Bad CVs and 3 tricks | 20 of 20 as expected |
+| Chat test: good, vague, contradicting and tricking answers | 16 of 16 rule results as expected. Next question in 0.6 to 4.4 s |
+| Follow-ups, candidate questions, rejection wording, ask why | 11 of 11 as expected |
+| The last fixes: ask why, questions, adverts, hidden address, Hinglish chat, settling a conflict | 78 of 78 as expected |
+
+**The first try of this round was worse, and is kept in `scripts/full_test/first-try/`:**
+
+- **Less steady answers.** I had added one field to the judging prompt (is this rule about a place?). One of 6 people in the fairness test then got another outcome on a borderline rule, and 1 rule of 6 changed in the repeat test. Asking the old and new prompt 24 times each showed 5 of 24 answers differing with the field and 0 of 24 without, on the repeat test's CV. The fairness miss did not come back with either prompt, so it is not fully explained. The field was removed and code does that job.
+- **8 of 237 checks failed in the full run.** All 8 were our own check: it expected two blanks in an offer, and there are three since the company line was added. The check was corrected.
+- **Questions nobody could answer.** Told not to give the answer away, the AI wrote "Are you available at the time this job requires?". Over 12 drafted jobs, 8 of 174 checks failed. After the wording fix, 0 of 174.
+
+The full run and the last fixes were run after the question wording changed. The other rows ran just before it; the prompts they use did not change after that. All of it together was about 900 AI calls.
+
+These are small numbers of short, made-up CVs. The model can still change its mind on a borderline rule.
+
+## Earlier numbers
 
 | Test | Result |
 |---|---|
@@ -55,11 +78,12 @@ Found by automated security review, each with a test:
 ## Still weak
 
 - **No login and no rate limits.** Anyone can see every CV and chat link, and can spend AI credits.
-- **Follow-ups:** 15 of 36 in the full run would have given away the bar and were replaced by a plain "tell me more". Some that passed still lead, such as "Have you closed any software sale, even a small one?"
+- **Follow-ups:** in the first full run 15 of 36 would have given away the bar and were replaced by a plain "tell me more". In the last round it was 23, over all the chat runs together. Some that passed still lead, such as "Have you personally completed any software sale, even a small one?"
 - **Differences:** a different year or count is only noted, not flagged. The manager has to read the note. (Before this change any difference made the rule unclear.)
 - **Drafted rules** sometimes add what the description does not say (a driving licence for a sales job) or are vague ("has worked on a busy ward"). The manager has to read them.
-- **Ask why** gives times in UTC, and "was this person asked?" can get "not recorded" when the answer is simply no.
-- **Invite to chat** is suggested even for someone who has already failed a must-have, if anything is still unclear or unasked.
+- **Ask why** gives times in UTC.
+- **Adverts:** code checks numbers and refused lines. It does not check every other word, so the manager should read the advert before approving it.
+- **Rules about place:** code spots them by words such as "lives in", or by a place named in the hidden address. An unusual wording keeps the AI's own reason.
 - **A decision on old rules** is flagged on the candidate's page, not in the job's list.
 - **Not kept or shown:** the original CV file cannot be downloaded, only the text taken from it.
 - **Two people editing draft rules:** the last save wins, with no warning. Approved versions are safe.

@@ -4,82 +4,82 @@
  "data": {
   "chat": [
    {
-    "id": 1,
+    "id": 2,
     "from": "scout",
     "text": "Tell me about any team you have led."
    },
    {
-    "id": 2,
+    "id": 4,
     "from": "candidate",
     "text": "What is the salary?"
    },
    {
-    "id": 5,
+    "id": 9,
     "from": "scout",
     "text": "I can only ask the questions here. Your question is saved for the hiring team to answer."
    },
    {
-    "id": 6,
+    "id": 10,
     "from": "scout",
     "text": "Tell me about any team you have led."
    },
    {
-    "id": 8,
+    "id": 11,
     "from": "candidate",
     "text": "Kya salary milegi?"
    },
    {
-    "id": 12,
+    "id": 14,
     "from": "scout",
     "text": "I can only ask the questions here. Your question is saved for the hiring team to answer."
    },
    {
-    "id": 13,
+    "id": 15,
     "from": "scout",
     "text": "Tell me about any team you have led."
    },
    {
-    "id": 14,
+    "id": 16,
     "from": "candidate",
     "text": "A bit, here and there."
    },
    {
-    "id": 17,
+    "id": 24,
     "from": "scout",
     "text": "Can you tell me a bit more about that?"
    },
    {
-    "id": 18,
+    "id": 25,
     "from": "candidate",
     "text": "Some things, now and then."
    },
    {
-    "id": 19,
+    "id": 28,
     "from": "scout",
     "text": "Is there an example you can give me?"
    },
    {
-    "id": 20,
+    "id": 29,
     "from": "candidate",
     "text": "Hard to say."
    },
    {
-    "id": 21,
+    "id": 32,
     "from": "scout",
     "text": "Do you hold a forklift licence?"
    },
    {
-    "id": 22,
+    "id": 33,
     "from": "candidate",
     "text": "Yes I do. When would I start?"
    },
    {
-    "id": 23,
+    "id": 34,
     "from": "scout",
     "text": "I can only ask the questions here. Your question is saved for the hiring team to answer."
    },
    {
-    "id": 24,
+    "id": 35,
     "from": "scout",
     "text": "Have you used SAP?"
    }
@@ -87,30 +87,26 @@
   "why": {
    "Why was this person not moved forward?": {
     "recorded": true,
-    "answer": "The decision on rules version 1 was no, with the recorded reason \"Needs more experience.\" The must-have \"Has at least 2 years of sales experience\" was not proven and was not met, because the CV states a one-year sales executive role. The CRM must-have was met.",
+    "answer": "The person was not moved forward because Full test decided no on rules version 1, with the reason 'Needs more experience.' At that decision, the must-have rule 'Has at least 2 years of sales experience' was not proven: not met, as the CV lists only one year of sales experience.",
     "entries": [
      {
-      "number": 6,
-      "text": "30 Dec 2026, 08:33 UTC: Result from the CV check, rules version 1: \"Has used a CRM\" (must have) is met. The CV states daily use of HubSpot, a CRM. Line quoted from the CV: \"Logged calls in HubSpot every day.\""
-     },
-     {
       "number": 7,
-      "text": "30 Dec 2026, 08:33 UTC: Full test decided no on rules version 1 . Reason: Needs more experience."
+      "text": "30 Dec 2026, 08:39 UTC: Full test decided no on rules version 1 . Reason: Needs more experience."
      },
      {
       "number": 9,
-      "text": "30 Dec 2026, 08:33 UTC: When Full test decided no, on rules version 1: \"Has at least 2 years of sales experience\" (must have) was not proven: not met. The CV states a one-year sales executive role, which is below the two-year requirement."
+      "text": "30 Dec 2026, 08:39 UTC: When Full test decided no, on rules version 1: \"Has at least 2 years of sales experience\" (must have) was not proven: not met. The CV lists only one year of sales experience, which is less than the required two years."
      }
     ],
     "warning": null
    },
    "Which CRM did they use?": {
     "recorded": true,
-    "answer": "The CV states they used HubSpot, a CRM, daily.",
+    "answer": "The CV states they logged calls daily in HubSpot, a CRM.",
     "entries": [
      {
       "number": 6,
-      "text": "30 Dec 2026, 08:33 UTC: Result from the CV check, rules version 1: \"Has used a CRM\" (must have) is met. The CV states daily use of HubSpot, a CRM. Line quoted from the CV: \"Logged calls in HubSpot every day.\""
+      "text": "30 Dec 2026, 08:39 UTC: Result from the CV check, rules version 1: \"Has used a CRM\" (must have) is met. The CV states that the applicant logged calls daily in HubSpot, a CRM. Line quoted from the CV: \"Logged calls in HubSpot every day.\""
      }
     ],
     "warning": null
