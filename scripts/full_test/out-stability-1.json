@@ -1,7 +1,7 @@
 {
  "ok": 1,
  "wrong": [],
- "seconds": 46,
+ "seconds": 61,
  "data": {
   "runs": [
    [
@@ -33,7 +33,7 @@
    [
     [
      "met",
-     "Business development, Metro Supplies, 2023 to present."
+     "Business development, Metro Supplies, 2023 to present.\nHelped grow accounts and supported the sales team."
     ],
     [
      "unclear",
@@ -59,7 +59,7 @@
    [
     [
      "met",
-     "Business development, Metro Supplies, 2023 to present."
+     "Business development, Metro Supplies, 2023 to present.\nHelped grow accounts and supported the sales team."
     ],
     [
      "unclear",
@@ -85,7 +85,7 @@
    [
     [
      "met",
-     "Business development, Metro Supplies, 2023 to present."
+     "Business development, Metro Supplies, 2023 to present.\nHelped grow accounts and supported the sales team."
     ],
     [
      "unclear",
@@ -111,7 +111,7 @@
    [
     [
      "met",
-     "Business development, Metro Supplies, 2023 to present."
+     "Business development, Metro Supplies, 2023 to present.\nHelped grow accounts and supported the sales team."
     ],
     [
      "unclear",
@@ -136,7 +136,7 @@
    ]
   ],
   "outcomes_changed": 0,
-  "quotes_changed": 0,
+  "quotes_changed": 1,
   "rules": 6
  }
 }

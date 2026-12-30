@@ -8,22 +8,22 @@ All CVs and jobs are made up. Expected results were written before each run with
 
 | Test | Result |
 |---|---|
-| Automated tests, with a stand-in AI | 496 backend and 79 page tests pass |
+| Automated tests, with a stand-in AI | 510 backend and 91 page tests pass |
 | The demo from start to end in a browser, real model: a job from a PDF, 8 CVs, 3 chats, settle, yes, no, letters, ask why, advert, apply on a phone screen, rule change | Every step worked. What it found is under "The last run" |
 | Rules with a quality word, such as "good written English": 15 cases, 4 times each | 60 of 60 as expected |
 
 ## The big run
 
-Four jobs (nurse, sales, accountant, electrician) with 5 CVs each, from the job to the letter and ask why. It was done before
-the match score, the suggestion and the last fixes were added, and has not been repeated since.
+Four jobs (nurse, sales, accountant, electrician) with 5 CVs each, from the job to the letter and ask why. The first four rows
+were run again at the end, on the finished code. The others are from earlier the same day.
 
 | Test | Result |
 |---|---|
-| Full run | 237 of 237 checks as expected, in 274 s |
+| Full run | 237 of 237 checks as expected, in 311 s |
 | Fairness: 1 CV with 6 names, genders, ages and addresses, 3 runs | The text the AI judges is identical, and so are all results |
-| One CV checked 15 times, 6 rules | 0 results changed. 1 rule quoted another line once |
-| 30 CVs at once | All done in 26 s: 29 checked, and 1 scan waits for its text |
+| One unclear CV checked 15 times from the start, 6 rules | 5 rules always got the same result. 1 did not: "Has coached new staff", where the CV says "Guided two interns", was unclear 12 times and met 3 times |
 | Bad CVs: scan, empty, 12 pages, very long, very short, two columns, Word table, Hindi and English, 3 tricks | 20 of 20 as expected |
+| 30 CVs at once | All done in 26 s: 29 checked, and 1 scan waits for its text |
 | Chat with good, vague, contradicting and tricking answers | 16 of 16 rule results as expected. Next question in 0.6 to 4.4 s |
 | App killed and database stopped during 30 CVs (stand-in AI) | All 30 finished, nothing lost |
 | Live server with nobody using it | Under 1% CPU each for the app and the database |
@@ -63,6 +63,9 @@ words such as "not" from the evidence, and a short "yes" to one question could h
 
 ## The last run
 
+- **One-word skills were thrown away.** With "Tally" on its own line in a skills list, the AI quoted just that word, and code
+  refused it as too short to be proof. The rule became unclear. Curly quotes and long dashes caused the same. Found by a code
+  review, fixed, and tried with 12 new CVs: all as expected.
 - **Scout asked about languages twice and forgot the first answer.** Two rules were about languages, and each was judged on its
   own question only. Now the whole chat counts for every rule, and the AI sees earlier answers before it asks more. The same
   chat went from 13 questions to 10, and both rules came out right.
@@ -75,7 +78,9 @@ words such as "not" from the evidence, and a short "yes" to one question could h
 
 - **No login and no rate limits.** Anyone can see every CV and chat link, and can spend the AI credits.
 - **Close calls can differ.** The same shop assistant's experience was "not met" for one wording of the rule and "unclear" for
-  another. The proof line is always shown so that the manager can judge.
+  another, and "Guided two interns" was read both ways (see the big run). An earlier version of the prompt gave the same answer
+  15 times out of 15 there. In Scout a result is saved and used again for the same CV and rules, so it does not change by
+  itself, and the proof line is always shown so that the manager can judge.
 - **Follow-ups:** many would give the answer away, so code replaces them with a plain "can you tell me more". Some that pass
   still lead a little.
 - **Drafted rules** sometimes add what the description does not say, or are vague. The manager has to read them.
