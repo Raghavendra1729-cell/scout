@@ -279,8 +279,8 @@ def test_the_rest_of_a_line_is_noticed_even_if_a_rule_came_from_it(manager, mode
 def test_a_line_the_ai_said_nothing_about_is_shown(manager, model):
     items = left_out(manager, model, "Registration needed.\nRequirements:\nMust own a car.", answers=["", "Yes, two a week"])
 
-    assert [item["text"] for item in items] == ["Must own a car.", 'Are night shifts required? Yes, two a week']
-    assert all("did not say" in item["why"] for item in items)
+    assert [item["text"] for item in items] == ["Must own a car.", "Yes, two a week"]
+    assert "did not say" in items[0]["why"] and "Are night shifts required?" in items[1]["why"]
 
 
 def test_nothing_is_shown_when_every_line_is_used_or_explained(manager, model):
@@ -324,3 +324,11 @@ def test_an_unfair_wish_at_the_end_of_a_very_long_paragraph_is_still_refused(man
     answer = manager.post(f"/api/jobs/{job_id}/draft", json={"answers": []}).json()
 
     assert len(paragraph) > 600 and "female" in answer["refused"][0]["text"]
+
+
+def test_scouts_own_question_is_not_listed_as_a_line_of_the_job(manager, model):
+    asked = {"text": "Are night shifts required?", "why": "This is a question, not a demand."}
+
+    assert left_out(manager, model, "Registration needed.", listed=[asked], answers=["", "Yes, that is fine"]) == []
+    [item] = left_out(manager, model, "Registration needed.", listed=[asked], answers=["", "Yes, two a week"])
+    assert item["text"] == "Yes, two a week"  # once, although the AI and the code both list it

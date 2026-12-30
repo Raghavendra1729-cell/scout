@@ -17,7 +17,8 @@ def questions(model, job):
 
 def draft(model, job, asked, answers):
     """Returns (rules, refused, left out). Anything unfair is taken out, whoever asked for it."""
-    lines = split_lines(job["description"], zip(asked, answers))
+    answered = list(zip(asked, answers))
+    lines = split_lines(job["description"], answered)
     answer = model.ask("draft rules", prompts.DRAFT, prompts.draft_text(job["title"], lines),
                        prompts.DRAFT_SHAPE, prompts.draft_ok)
     refused, left_out = ([{"text": item["text"].strip().translate(prompts.WRITTEN), "why": item["why"].strip()}
@@ -41,7 +42,9 @@ def draft(model, job, asked, answers):
             refused.append(item)
     # A scrap such as "Nice to have:" or "We need a sales executive with" asks for nothing.
     left_out = [item for item in left_out if key_words(item["text"]) - key_words(job["title"]) and not HEADING.fullmatch(item["text"].strip())]
-    return rules, refused, left_out + _missed(job["title"], lines, rules, used, refused + left_out)
+    left_out += _missed(job["title"], lines, rules, used, refused + left_out)
+    in_a_rule = {lines[number - 1] for number in used if 0 < number <= len(lines)}
+    return rules, refused, _answers_once(left_out, answered, rules, in_a_rule)
 
 
 # Headings of a job description, with nothing after them.
@@ -64,10 +67,14 @@ def _unwrap(description):
     return "\n".join(joined)
 
 
+def _said(question, answer):
+    return f"{question} {' '.join(answer.split())}"
+
+
 def split_lines(description, answered):
     """What the manager wrote, one sentence at a time. An answer keeps its question, or "yes" would mean nothing."""
     lines = [line.strip(" \t-*•·") for line in re.split(r"(?<=[.!?])\s+|\n+", _unwrap(description))]
-    lines += [f"{question} {' '.join(answer.split())}" for question, answer in answered if answer.strip()]
+    lines += [_said(question, answer) for question, answer in answered if answer.strip()]
     return [line for line in lines if any(char.isalnum() for char in line)]
 
 
@@ -75,12 +82,30 @@ def split_lines(description, answered):
 _FILLER = set("""a an the and or of in on at to for from with as by is are be been being have has had must should will would can
     could may we our us you your they their who that this these those it its if not no only also any all some very
     want wants wanted need needs needed looking look someone somebody person people candidate candidates applicant
-    applicants prefer preferred required requirement please ideally ideal plus role job nice""".split())
+    applicants prefer preferred required requirement please ideally ideal plus role job nice
+    yes no ok okay fine good count counts matter matters accept acceptable before after""".split())
 
 
 def key_words(text):
     """The words that carry meaning, cut to five letters so that lead, leads and leading are close to the same."""
     return {word[:5] for word in re.findall(r"\w+", text.lower()) if word not in _FILLER and len(word) > 1}
+
+
+def _answers_once(left_out, answered, rules, in_a_rule):
+    """Scout's own questions are not lines of the job. The manager's answer is shown instead, once, if the rules do not cover it."""
+    in_rules = key_words(" ".join(f"{rule['text']} {rule['question'] or ''}" for rule in rules))
+    kept, seen = [], set()
+    for item in left_out:
+        text = " ".join(item["text"].lower().split())
+        found = next(((question, answer) for question, answer in answered
+                      if text.startswith(" ".join(question.lower().split()))), None)
+        if found is None:
+            kept.append(item)
+        elif found not in seen and _said(*found) not in in_a_rule and key_words(found[1]) - in_rules:
+            kept.append({"text": " ".join(found[1].split()),
+                         "why": f"Your answer to \"{found[0]}\" has no rule of its own. Add it if the job needs it."})
+        seen.add(found)
+    return kept
 
 
 def _missed(title, lines, rules, used, explained):
