@@ -30,7 +30,7 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | `POST /jobs/{id}/close` | Stop or restart applications |
 | `POST /jobs/{id}/cvs` | Upload up to 30 files; returns at once |
 | `GET /jobs/{id}/candidates` | Three groups, each person's next step, progress (the page polls this) |
-| `GET /candidates/{id}` | Full record: group, match score, next step, rules, proof, reasons, chat, the candidate's own questions, decisions, events, and the CV as read with contact details, address, age and gender left out |
+| `GET /candidates/{id}` | Full record: group, match score, suggestion after the chat, next step, rules, proof, reasons, chat, the candidate's own questions, decisions, events, and the CV as read with contact details, address, age and gender left out |
 | `PUT /candidates/{id}/text` | Paste text for an unreadable CV |
 | `POST /candidates/{id}/check` | Retry a check that failed |
 | `POST /candidates/{id}/resolve` | Settle a CV and chat conflict, with a reason |

@@ -483,6 +483,7 @@ test('without a question from the candidate there is no such note', async () => 
 
 const chatted = {
   ...done, group: 'met', score: { now: 80, cv: 40, could_reach: 100 }, decisions: [],
+  suggestion: { choice: 'check', why: 'The CV and the chat do not say the same about: Met a target.' },
   chat: { status: 'assessed', messages: [
     { from: 'scout', text: 'Where do you work?', reason: null }, { from: 'candidate', text: 'At Jeevan, three years.', reason: null }] },
   results: [
@@ -499,6 +500,8 @@ test('after a chat the page opens on the chat, with the score and what to look a
   const score = await screen.findByRole('region', { name: 'Match score' })
   expect(screen.getByRole('tab', { name: 'Chat', selected: true })).toBeTruthy()
   expect(score.textContent).toContain('80 of 100')
+  expect(score.textContent).toContain('Scout suggests: Check firstThe CV and the chat do not say the same about: Met a target.')
+  expect(screen.getByRole('region', { name: 'Decision' }).textContent).toContain('Scout suggests: check first. You decide.')
   expect(score.textContent).toContain('40 from the CV alone, 80 after the chat. Could reach 100')
   expect(score.textContent).toContain('The chat gives different details from the CV. Rule 1')
   expect(score.textContent).toContain('Only their word in the chat, not in the CV. Rule 2')
@@ -529,4 +532,21 @@ test('without a score, such as for a CV not read, nothing is shown', async () =>
 
   await screen.findByRole('heading', { name: 'Meera Nair' })
   expect(screen.queryByRole('region', { name: 'Match score' })).toBeNull()
+})
+
+test('before the chat Scout suggests nothing', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, score: { now: 40, cv: 40, could_reach: 60 }, suggestion: null }] })
+  render(<Candidate id={9} />)
+
+  await screen.findByRole('region', { name: 'Match score' })
+  expect(screen.queryByText(/Scout suggests/)).toBeNull()
+})
+
+test('the history keeps the score and the suggestion of the time of the decision', async () => {
+  const history = [{ actor: 'Asha', action: 'decided', choice: 'yes', version: 1, why: 'Good.', at: '2026-12-30T10:00:00Z', score: 80, suggested: 'check' }]
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, history }] })
+  render(<Candidate id={9} />)
+
+  await tab('History')
+  expect(screen.getByText('Match score then: 80 of 100. Scout suggested: check first.')).toBeTruthy()
 })

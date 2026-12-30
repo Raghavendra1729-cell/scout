@@ -84,3 +84,50 @@ def test_the_score_at_the_time_is_kept_with_the_decision_and_ask_why_can_explain
     assert "When Asha decided yes" in then and "As it stands now" in now
     assert "the match score was 40 of 100" in then
     assert "must-have met counts 2 points" in then and "2 of 5 points" in then
+
+
+def judged(outcome="met", kind="must", conflict=False, differs=False):
+    return {"kind": kind, "rule": "Has a licence", "outcome": outcome, "conflict": conflict, "differs": differs}
+
+
+def test_all_must_haves_met_and_nothing_different_suggests_an_offer():
+    found = results.suggestion([judged(), judged("unclear", "good"), judged("not met", "good")], [])
+
+    assert found["choice"] == "offer" and "Every must-have is met" in found["why"]
+
+
+def test_a_must_have_not_met_suggests_no_and_names_it():
+    found = results.suggestion([judged("not met"), judged("unclear")], [])
+
+    assert found["choice"] == "no" and "Has a licence" in found["why"]
+
+
+def test_anything_open_or_told_differently_suggests_checking_first():
+    for found, to_ask in [
+        ([judged("unclear")], []), ([judged("unclear", conflict=True)], []), ([judged(differs=True)], []),
+        ([judged()], [{"kind": "must", "rule": "Works nights"}]), ([], []),
+    ]:
+        assert results.suggestion(found, to_ask)["choice"] == "check"
+
+
+def test_scout_suggests_only_after_the_chat_and_the_record_keeps_what_it_suggested(manager, visitor, model, database):
+    from app import db, why
+    from test_chat import ANSWERS, GOOD, finish, interviewed
+
+    before, chat = interviewed(manager, model)
+    assert detail(manager, before["id"])["suggestion"] is None
+
+    finish(visitor, model, chat, ANSWERS, GOOD)
+    seen = detail(manager, before["id"])
+    assert seen["suggestion"]["choice"] == "offer"
+    [listed] = [c for c in listing(manager, seen["job_id"])["candidates"] if c["id"] == seen["id"]]
+    assert listed["suggestion"] == seen["suggestion"]
+
+    decide(manager, seen["id"])
+    [saved] = rows(database, "select details from events where action = 'decided'")
+    assert saved["details"]["suggested"] == seen["suggestion"]["choice"]
+    [entry] = [e for e in detail(manager, seen["id"])["history"] if e["action"] == "decided"]
+    assert (entry["suggested"], entry["score"]) == (seen["suggestion"]["choice"], seen["score"]["now"])
+    with db.connect(database["app"]) as connection:
+        record = " ".join(why.line(e) for e in why.entries(connection, seen["id"], seen["job_id"]))
+    assert "When Asha decided yes, on rules version 1: Scout suggested:" in record

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Problem, when } from '../../ui.jsx'
+import { Button, Problem, SUGGESTED, when } from '../../ui.jsx'
 
 const CHOICES = [['yes', 'Yes'], ['no', 'No']]
 
@@ -70,7 +70,12 @@ export default function DecisionBar({ candidate, focus, onSave }) {
               <strong>{current.choice === 'yes' ? 'Yes' : 'No'}, decided by {current.decided_by}</strong>
               <span className="decide-more"> on {when(current.decided_at)}, rules version {current.version}. {current.reason}</span>
             </>
-          ) : <strong>Should {candidate.name || 'this person'} go ahead?</strong>}
+          ) : (
+            <>
+              <strong>Should {candidate.name || 'this person'} go ahead?</strong>
+              {candidate.suggestion && <span> Scout suggests: {SUGGESTED[candidate.suggestion.choice][0].toLowerCase()}. You decide.</span>}
+            </>
+          )}
         </p>
         <div className="yes-no">
           {CHOICES.map(([value, label]) => (

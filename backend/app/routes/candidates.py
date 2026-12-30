@@ -162,7 +162,9 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
         if _seen(connection, candidate_id, screening) != body.seen:
             raise HTTPException(409, "There are new results or another decision since you opened this page. "
                                      "Reload it, then decide.")
-        score = grouping.score(*grouping.current(connection, candidate_id, screening))
+        found_now = grouping.current(connection, candidate_id, screening)
+        score, interview = grouping.score(*found_now), _chat(connection, candidate_id)
+        talked = interview and interview["status"] == "assessed" and found_now[0]
         connection.execute(
             """insert into decisions (candidate_id, rule_version_id, choice, reason, decided_by)
                values (%s, %s, %s, %s, %s)""",
@@ -170,7 +172,8 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
         events.write(connection, name, "decided", job_id=job_id, candidate_id=candidate_id, why=body.reason,
                      details={"choice": body.choice, "rules_version": screening["version"],
                               "screening_id": screening["id"], "check_status": screening["status"],
-                              "score": score and score["now"], **record})
+                              "score": score and score["now"],
+                              "suggested": grouping.suggestion(*found_now)["choice"] if talked else None, **record})
     return {}
 
 
@@ -190,6 +193,7 @@ def _history(connection, job_id, candidate_id):
     for entry in entries:
         details = entry.pop("details") or {}
         entry.update(version=details.get("version") or details.get("rules_version"), choice=details.get("choice"),
+                     score=details.get("score"), suggested=details.get("suggested"),
                      file_name=details.get("file_name"), question=details.get("question"),
                      answer=details.get("answer") if entry["action"] == "asked why" else None, results=None)
         if entry["action"] == "cv checked":
@@ -432,6 +436,7 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
     grouped = grouping.group(results) if screening["status"] == "done" else {"group": None, "good_met": 0, "good_total": 0}
     return candidate | grouped | {
         "next": next_step, "next_is_yours": yours, "score": grouping.score(results, to_ask),
+        "suggestion": grouping.suggestion(results, to_ask) if interview and interview["status"] == "assessed" and results else None,
         "cv_text": _readable(screening["hidden_text"], markers),
         "seen": seen, "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
@@ -464,6 +469,7 @@ def list_candidates(job_id: int, name: Manager, request: Request):
             next_step, yours = waiting.next_step(connection, candidate["id"])
             listed.append(candidate | grouped | {
                 "next": next_step, "next_is_yours": yours, "score": grouping.score(found, to_ask),
+                "suggestion": grouping.suggestion(found, to_ask) if interview and interview["status"] == "assessed" and found else None,
                 "decision": decision["choice"] if decision else None,
                 "chat": interview["status"] if interview else None,
                 "said_in_chat": sum(result["source"] == "chat" for result in found),

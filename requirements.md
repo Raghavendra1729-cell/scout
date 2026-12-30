@@ -29,6 +29,7 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 - F14. Personal details are replaced with markers before screening. Scout confirms each quoted line is in that hidden text, and in the original once the markers are restored. If not, the result becomes unclear and is flagged. The record keeps both.
 - F15. Candidates are grouped: **all must-haves met**, **needs checking** (a must-have unclear, none not met), **a must-have not met**. All groups stay visible. Within a group, the highest match score comes first.
 - F15a. Each candidate has a **match score** out of 100, counted by code from the rules: a must-have met is 2 points, a good-to-have met is 1, anything else is 0. It shows the score from the CV alone, the score after the chat, what is still open, and what to look at before deciding. It is saved with the decision. It never decides.
+- F15b. After the chat Scout **suggests** one of three, by fixed steps: *do not go ahead* if a must-have is not met, *check first* if one is still open or the CV and the chat differ, otherwise *go ahead to an offer*. It gives the reason, and the record keeps what was suggested next to what the person decided.
 
 ### Converse
 - F16. The manager invites a candidate, who gets a private chat link.

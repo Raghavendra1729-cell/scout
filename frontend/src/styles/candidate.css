@@ -68,6 +68,9 @@ mark.drawing { animation: draw 0.45s ease-out calc(var(--order) * 0.3s) backward
 .score-number strong { font-family: var(--display); font-weight: 800; font-size: 2.5rem; line-height: 1; }
 .score-bar { display: flex; height: 0.8rem; }
 .score-bar .pen { border-radius: 0; }
+.suggested { padding-bottom: 0.8rem; border-bottom: 1px solid var(--desk-line); }
+.suggested .pen { font-family: var(--display); font-size: 1.1875rem; padding: 0.05em 0.45em 0.1em; white-space: nowrap; }
+.suggested > * + * { margin-top: 0.35rem; }
 .score h3 { font-size: 1.0625rem; }
 .to-check li { padding: 0.35rem 0; border-top: 1px solid var(--desk-line); }
 .to-check li button { margin-left: 0.5rem; white-space: nowrap; }

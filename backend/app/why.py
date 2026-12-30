@@ -25,6 +25,8 @@ CHAT = {
     "asked for a person": "The candidate asked for a person instead, so the chat was closed.",
 }
 
+SUGGESTED = {"offer": "go ahead to an offer", "check": "check first", "no": "do not go ahead"}
+
 
 class Free(str):
     """Words a person or the AI wrote freely. Only these may hold personal details."""
@@ -118,6 +120,10 @@ def _standing(connection, candidate_id, check, lead, was, at):
         now, _, _, total = grouping.points(results, to_ask)
         yield [f"{lead} the match score {was} {score['now']} of 100: {now} of {total} points. Each must-have met counts 2 points, "
                "each good-to-have met counts 1, and anything not met, unclear or not asked counts 0. Code counts it, not the AI."]
+    if last and last["action"] == "chat assessed" and results:
+        found = grouping.suggestion(results, to_ask)
+        yield [f"{lead} Scout {'suggests' if was == 'is' else 'suggested'}: {SUGGESTED[found['choice']]}. {found['why']} "
+               "It is worked out by fixed steps from the rules. A person decides."]
     asked = {row["text"] for row in connection.execute(
         """select r.text from messages m join interviews i on i.id = m.interview_id join rules r on r.id = m.rule_id
            where i.candidate_id = %s and m.created_at <= %s""", [candidate_id, at])}

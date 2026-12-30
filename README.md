@@ -6,7 +6,8 @@ Scout is an AI recruiter that works with a hiring manager from a job description
 
 It drafts fair rules for a job, checks every CV against them and marks the line that shows each result, interviews the
 candidate by chat, prepares the offer, and can later answer "why?" from the saved record. It never chooses, rejects
-or emails anyone. The match score only counts the manager's own rules: code works it out, not the AI.
+or emails anyone. The match score, and the suggestion after the chat, only
+follow from the manager's own rules: code works them out, not the AI.
 
 **Live:** https://scout-hrise.duckdns.org (an open demo, please use made-up CVs only)
 

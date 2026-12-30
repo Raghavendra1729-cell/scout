@@ -1,4 +1,4 @@
-import { OUTCOMES } from '../../ui.jsx'
+import { OUTCOMES, SUGGESTED } from '../../ui.jsx'
 
 const WHAT = {
   'job added': () => 'added the job',
@@ -61,6 +61,7 @@ export default function History({ entries = [] }) {
               {entry.question && <p><q>{entry.question}</q></p>}
               {entry.answer && <p>Answer given: {entry.answer}</p>}
               {entry.why && <p>{entry.why}</p>}
+              {entry.score != null && <p className="hint">Match score then: {entry.score} of 100.{entry.suggested && ` Scout suggested: ${SUGGESTED[entry.suggested][0].toLowerCase()}.`}</p>}
               {entry.results && <Found results={entry.results} />}
             </div>
           </li>

@@ -93,6 +93,29 @@ def score(results, to_ask):
     return {"now": 100 * now // total, "cv": 100 * cv // total, "could_reach": 100 * (now + still_open) // total}
 
 
+def suggestion(results, to_ask):
+    """What Scout suggests after the chat, by fixed steps from the rules: {choice: offer, check or no, why}. A person decides."""
+    must = [r for r in results if r["kind"] == "must"]
+
+    def named(found):
+        return "; ".join(r["rule"].rstrip(".") for r in found)
+
+    if failed := [r for r in must if r["outcome"] == "not met"]:
+        return {"choice": "no", "why": f"Must-have not met: {named(failed)}."}
+    differs = [r for r in results if r["conflict"] or r["differs"]]
+    still_open = [r for r in must if r["outcome"] == "unclear" and not r["conflict"]] + [r for r in to_ask if r["kind"] == "must"]
+    reasons = []
+    if differs:
+        reasons.append(f"The CV and the chat do not say the same about: {named(differs)}.")
+    if still_open:
+        reasons.append(f"Still not clear: {named(still_open)}.")
+    if not must and not still_open:
+        reasons.append("No must-have was looked at.")
+    if reasons:
+        return {"choice": "check", "why": " ".join(reasons)}
+    return {"choice": "offer", "why": "Every must-have is met, and the chat does not differ from the CV."}
+
+
 def sort_key(candidate):
     """Groups first, then the highest score, then who arrived first. Unchecked candidates come last."""
     place = ORDER.index(candidate["group"]) if candidate["group"] else len(ORDER)

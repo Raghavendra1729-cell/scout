@@ -32,6 +32,8 @@ progress::-moz-progress-bar { background: var(--blue); }
 .person-next .button { min-height: 2.4rem; }
 .person-score { flex-basis: 100%; }
 .person-score strong { font-family: var(--display); font-size: 1.1875rem; }
+.person-suggested { flex-basis: 100%; }
+.person-suggested .pen { padding: 0.05em 0.45em; }
 .tally { display: inline-flex; gap: 3px; }
 .tally .pen { width: 1.3rem; height: 0.95rem; }
 
