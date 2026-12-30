@@ -1,7 +1,7 @@
 // Finding the proof lines in a text, and cutting the text so they can be highlighted.
 
 /** Where `quote` is in `text`, ignoring spaces and line breaks, as the server does. Null if it is not there. */
-export function locate(quote, text) {
+function locate(quote, text) {
   if (!quote || !text) return null
   const solid = Array.from({ length: text.length }, (_, i) => i).filter((i) => /\S/.test(text[i]))
   const wanted = quote.replace(/\s/g, '')

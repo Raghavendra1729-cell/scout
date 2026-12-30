@@ -4,7 +4,7 @@ import { COLUMNS, rows } from './home.js'
 
 const people = (count) => (count === 1 ? '1 person is' : `${count} people are`)
 
-/** The number, leading to the first of those people. From there Next goes through the rest. */
+/** The number, leading to the first of those people. */
 function Count({ items, title, job }) {
   if (!items.length) return <span className="unseen">0</span>
   return (
@@ -42,7 +42,7 @@ function Jobs({ home }) {
             {job.version ? COLUMNS.map((column) => (
               <td key={column.key} data-title={column.title} className={job[column.key].length ? undefined : 'none'}><Count items={job[column.key]} title={column.title} job={job.title} /></td>
             )) : (
-              <td className="job-todo" colSpan={COLUMNS.length}><a href={`/jobs/${job.id}`}>{job.todo}</a> before adding CVs</td>
+              <td colSpan={COLUMNS.length}><a href={`/jobs/${job.id}`}>{job.todo}</a> before adding CVs</td>
             )}
           </tr>
         ))}

@@ -55,7 +55,7 @@ export default function DecisionBar({ candidate, focus, onSave }) {
         <form onSubmit={save} onKeyDown={(e) => e.key === 'Escape' && !busy && close()}>
           <label>
             Why {choice}? Your name and this reason are kept in the record.
-            <textarea ref={box} rows="2" maxLength={2000} value={reason} onChange={(e) => { setReason(e.target.value); setWarning('') }} />
+            <textarea ref={box} rows="2" maxLength={2000} disabled={busy} value={reason} onChange={(e) => { setReason(e.target.value); setWarning('') }} />
           </label>
           {against && <p className="note"><strong>{suggestion ? `Scout suggests: ${SUGGESTED[suggestion.choice][0].toLowerCase()}.` : 'Look at this first.'}</strong> {against} You can still decide {choice}: say why, for the record.</p>}
           {!current && !suggestion && unasked.length > 0 && <p className="note">Not asked yet: {unasked.join('; ')}. You can invite them to chat first, or decide anyway.</p>}
@@ -91,7 +91,7 @@ export default function DecisionBar({ candidate, focus, onSave }) {
           {CHOICES.map(([value, label]) => (
             <button type="button" key={value} ref={value === 'yes' ? yes : undefined}
               className={(choice || current?.choice) === value ? 'chosen' : 'quiet'} aria-pressed={(choice || current?.choice) === value}
-              onClick={() => { setChoice(value); setError('') }}>
+              disabled={busy} onClick={() => { setChoice(value); setError('') }}>
               {label}
             </button>
           ))}

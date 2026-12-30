@@ -4,7 +4,9 @@ import { useState } from 'react'
 export const OUTCOMES = { met: 'Met', 'not met': 'Not met', unclear: 'Unclear' }
 export const GROUPS = { met: 'Must-haves met so far', check: 'Needs checking', not_met: 'A must-have not met' }
 export const SUGGESTED = { offer: ['Go ahead to an offer', 'met'], check: ['Check first', 'unclear'], no: ['Do not go ahead', 'not-met'] }
-export const cap = (text) => text && text[0].toUpperCase() + text.slice(1)
+/** The CSS class for a result: 'not met' becomes not-met. */
+export const css = (outcome) => outcome.replace(' ', '-')
+const cap = (text) => text && text[0].toUpperCase() + text.slice(1)
 export const when = (time) => new Date(time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
 /** A button that shows when it is working. */
@@ -67,7 +69,7 @@ export function Copy({ text, children = 'Copy' }) {
 export function Tally({ outcomes }) {
   return (
     <span className="tally" aria-hidden="true">
-      {outcomes.map((outcome, index) => <span key={index} className={`pen ${outcome.replace(' ', '-')}`} />)}
+      {outcomes.map((outcome, index) => <span key={index} className={`pen ${css(outcome)}`} />)}
     </span>
   )
 }
@@ -78,11 +80,13 @@ const size = (file) => (file.size > 1e6 ? `${(file.size / 1e6).toFixed(1)} MB` :
 export function FileDrop({ label, hint, multiple = false, files, onFiles }) {
   const [over, setOver] = useState(false)
   const take = (list) => { if (list.length) onFiles(multiple ? [...list] : [list[0]]) }
+  // The browser says nothing when the same file is chosen twice, so the input is emptied before each choice.
   return (
     <label className={over ? 'file-drop over' : 'file-drop'}
       onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files) }}>
-      <input type="file" className="unseen" aria-label={label} multiple={multiple} accept=".pdf,.docx,.txt" onChange={(e) => take(e.target.files)} />
+      <input type="file" className="unseen" aria-label={label} multiple={multiple} accept=".pdf,.docx,.txt" onChange={(e) => take(e.target.files)}
+        onClick={(e) => { e.target.value = '' }} />
       {files.length === 0 ? <strong>{label}</strong> : (
         <ul>{files.slice(0, 6).map((file) => <li key={file.name}><strong>{file.name}</strong> <span className="hint">{size(file)}</span></li>)}</ul>
       )}

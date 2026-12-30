@@ -43,7 +43,16 @@ export default function Candidate({ id, onJob = () => {}, onChange = () => {} })
   const [asking, setAsking] = useState(false)
   const [focus, setFocus] = useState(0) // counts up to move the keyboard to Yes and No
 
-  const load = () => api.getCandidate(id).then((found) => setCandidate(inOrder(found)))
+  async function load() {
+    const found = inOrder(await api.getCandidate(id))
+    setCandidate(found)
+    setProblem('')
+    // The list can grow after a chat, so the open rule is found again by its words.
+    setActive((now) => {
+      const place = now === null ? -1 : found.results.findIndex((result) => result.rule === candidate.results[now]?.rule)
+      return place < 0 ? null : place
+    })
+  }
   const loadOrSay = () => load().catch((error) => setProblem(`${error.message} Reload the page to try again.`))
 
   useEffect(() => {
@@ -60,9 +69,9 @@ export default function Candidate({ id, onJob = () => {}, onChange = () => {} })
   const pending = candidate?.status === 'waiting' || candidate?.status === 'in progress'
   useEffect(() => {
     if (!pending) return
-    const timer = setTimeout(loadOrSay, 2000)
-    return () => clearTimeout(timer)
-  }, [candidate])
+    const timer = setInterval(loadOrSay, 2000)
+    return () => clearInterval(timer)
+  }, [pending])
 
   const marked = useMemo(
     () => new Set(marksIn(candidate?.cv_text ?? '', candidate?.results ?? [], 'cv').map((mark) => mark.rule)), [candidate])
@@ -73,7 +82,7 @@ export default function Candidate({ id, onJob = () => {}, onChange = () => {} })
   // Does something on the server, then shows the page as it now is, whether it worked or not.
   const then = (action) => async () => {
     try {
-      await action()
+      return await action()
     } finally {
       await reload()
     }
@@ -119,20 +128,16 @@ export default function Candidate({ id, onJob = () => {}, onChange = () => {} })
     setTab(place)
   }
 
-  const shown = tab === 'rules' && !phone ? 'cv' : tab
   const checked = candidate.status === 'done'
+  const shown = tab === 'rules' && !(phone && checked) ? 'cv' : tab
   const rules = checked && (
     <>
       <Score candidate={candidate} onOpen={(rule) => { setActive(rule); showRule() }} />
       <Rules candidate={candidate} active={active} phone={phone} marked={shown === 'cv' ? marked : new Set()} onPick={pick} onShow={show}
-        onSettle={async (ruleId, outcome, reason) => {
-          await api.resolve(id, ruleId, outcome, reason, candidate.seen)
-          await reload()
-        }} />
+        onSettle={(ruleId, outcome, reason) => then(() => api.resolve(id, ruleId, outcome, reason, candidate.seen))()} />
     </>
   )
   const marks = { active, stroke, onPick: pickLine }
-  const unread = <Unread candidate={candidate} onPaste={(text) => then(() => api.pasteText(id, text))()} />
 
   return (
     <main className="candidate">
@@ -140,20 +145,21 @@ export default function Candidate({ id, onJob = () => {}, onChange = () => {} })
       {problem && <Problem>{problem}</Problem>}
       <div className={checked && !phone ? 'desk two' : 'desk'}>
         <div className="left">
-          <Tabs tabs={phone && checked ? [['rules', 'Rules'], ...TABS] : TABS} open={shown === 'rules' && !checked ? 'cv' : shown} onOpen={setTab} />
+          <Tabs tabs={phone && checked ? [['rules', 'Rules'], ...TABS] : TABS} open={shown} onOpen={setTab} />
           <div className="sheet" id="sheet" role="tabpanel" aria-labelledby={`tab-${shown}`} tabIndex={-1}>
-            {shown === 'rules' && (rules || unread)}
-            {shown === 'cv' && (checked ? <Cv candidate={candidate} {...marks} /> : unread)}
+            {/* What can be typed in is hidden, not taken away, so that nothing typed is lost by looking at another tab. */}
+            {phone && rules && <div hidden={shown !== 'rules'}>{rules}</div>}
+            {!checked && <Unread candidate={candidate} hidden={shown !== 'cv'} onPaste={(text) => then(() => api.pasteText(id, text))()} />}
+            <Letter candidate={candidate} hidden={shown !== 'letter'} reload={reload} />
+            {shown === 'cv' && checked && <Cv candidate={candidate} {...marks} />}
             {shown === 'chat' && <Conversation candidate={candidate} {...marks} inviting={canInvite(candidate)} onInvite={actions.invite} />}
-            {shown === 'letter' && <Letter candidate={candidate} reload={reload} />}
             {shown === 'history' && <History entries={candidate.history} />}
           </div>
         </div>
         {!phone && rules && <div className="rules">{rules}</div>}
       </div>
       <DecisionBar candidate={candidate} focus={focus} onSave={async (choice, reason, keep) => {
-        const answer = await api.decide(id, choice, reason, candidate.seen, keep)
-        if (!answer.warning) await reload()
+        const answer = await then(() => api.decide(id, choice, reason, candidate.seen, keep))()
         return answer.warning
       }} />
       {asking && <AskWhy candidate={candidate} onClose={() => setAsking(false)} onAsked={load} />}

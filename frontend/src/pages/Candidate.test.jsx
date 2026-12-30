@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { fakeServer } from '../test/server.js'
 import Candidate from './Candidate.jsx'
 
@@ -596,4 +596,112 @@ test('a no to someone who gave a religious reason shows the advice first', async
 
   fireEvent.click(await screen.findByRole('button', { name: 'No' }))
   expect(screen.getByRole('region', { name: 'Decision' }).textContent).toContain('Get advice before you say no. You can still decide no')
+})
+
+test('what is typed in the letter is still there after a click on a rule', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, decisions: [decision], letter: { id: 3, kind: 'rejection', text: 'Dear Meera', approved_by: null, sent_by: null, out_of_date: false } }] })
+  render(<Candidate id={9} />)
+
+  await tab('Letter')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Letter' }), { target: { value: 'Dear Meera, half typed' } })
+  await openRule('Met a target') // shows its line in the CV
+  expect(screen.getByRole('tab', { name: 'CV', selected: true })).toBeTruthy()
+  await tab('Letter')
+
+  expect(screen.getByRole('textbox', { name: 'Letter' }).value).toBe('Dear Meera, half typed')
+})
+
+test('pasted CV text is still there after a look at the history', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, status: 'needs text', error: 'It may be a scan.', results: [], history: [] }] })
+  render(<Candidate id={9} />)
+
+  fireEvent.change(await screen.findByLabelText('Text of the CV'), { target: { value: 'Half pasted' } })
+  await tab('History')
+  await tab('CV')
+
+  expect(screen.getByLabelText('Text of the CV').value).toBe('Half pasted')
+})
+
+test('on a phone, a half typed reason is still there after a look at the CV', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, results: [conflict] }] })
+  render(<Candidate id={9} />)
+
+  fireEvent.change(await screen.findByLabelText('Why'), { target: { value: 'Checked by' } })
+  fireEvent.click(screen.getByRole('button', { name: 'In the CV' }))
+  expect(screen.getByRole('tab', { name: 'CV', selected: true })).toBeTruthy()
+  await tab('Rules')
+
+  expect(screen.getByLabelText('Why').value).toBe('Checked by')
+})
+
+test('while a decision is being saved it cannot be switched to the other one', async () => {
+  let answer
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, decisions: [] }],
+    'POST /api/candidates/9/decision': () => new Promise((resolve) => { answer = resolve }) })
+  render(<Candidate id={9} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Yes' }))
+  fireEvent.change(screen.getByLabelText(/^Why yes\?/), { target: { value: 'Strong sales.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save yes' }))
+  expect(screen.getByRole('button', { name: 'No' }).disabled).toBe(true)
+  await waitFor(() => expect(answer).toBeTruthy())
+  answer([503, { detail: 'Try again.' }])
+
+  expect(await screen.findByText('Try again.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'No' }).disabled).toBe(false)
+})
+
+test('when the results changed, the new ones are shown and the decision can be saved with the same reason', async () => {
+  let candidate = { ...done, seen: 'old', decisions: [] }
+  const calls = fakeServer({
+    'GET /api/candidates/9': () => [200, candidate],
+    'POST /api/candidates/9/decision': (body) => {
+      if (body.seen === 'new') return [201, {}]
+      candidate = { ...candidate, seen: 'new', results: [{ ...done.results[0], reason: 'Changed since.' }] }
+      return [409, { detail: 'Look at them, then save again.' }]
+    },
+  })
+  render(<Candidate id={9} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Yes' }))
+  fireEvent.change(screen.getByLabelText(/^Why yes\?/), { target: { value: 'Strong sales.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save yes' }))
+  expect(await screen.findByText('Look at them, then save again.')).toBeTruthy()
+  expect((await openRule('Met a target')).textContent).toContain('Changed since.')
+  expect(screen.getByLabelText(/^Why yes\?/).value).toBe('Strong sales.')
+  fireEvent.click(screen.getByRole('button', { name: 'Save yes' }))
+
+  await waitFor(() => expect(calls.filter((c) => c.key.startsWith('POST')).at(-1).body).toEqual(
+    { choice: 'yes', reason: 'Strong sales.', seen: 'new', keep: false }))
+})
+
+test('when the results changed, a settle reason stays with its own rule', async () => {
+  let candidate = { ...done, seen: 'old', results: [conflict] }
+  const calls = fakeServer({
+    'GET /api/candidates/9': () => [200, candidate],
+    'POST /api/candidates/9/resolve': () => {
+      candidate = { ...candidate, seen: 'new', results: [{ ...done.results[1], rule_id: 10 }, conflict] } // now the second in the list
+      return [409, { detail: 'Look at them, then settle it again.' }]
+    },
+  })
+  render(<Candidate id={9} />)
+
+  fireEvent.click(await screen.findByLabelText('It is met'))
+  fireEvent.change(screen.getByLabelText('Why'), { target: { value: 'Checked by phone.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Settle it' }))
+  expect(await screen.findByText('Look at them, then settle it again.')).toBeTruthy()
+  expect((await rule('Met a target')).getAttribute('aria-expanded')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'Settle it' }))
+
+  await waitFor(() => expect(calls.filter((c) => c.key.startsWith('POST')).at(-1).body).toEqual(
+    { rule_id: 11, outcome: 'met', reason: 'Checked by phone.', seen: 'new' }))
+})
+
+test('a marker in a reason never shows raw', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, results: [{ ...done.results[1], reason: '[NAME_1] says none.', flag: 'Look at [EMAIL_1].' }] }] })
+  render(<Candidate id={9} />)
+
+  expect((await openRule('Used a CRM')).textContent).toContain('name hidden says none.')
+  expect(document.body.textContent).not.toMatch(/\[(NAME|EMAIL)_1\]/)
 })

@@ -72,9 +72,17 @@ export default function Chat({ token }) {
       setLeaving(!!now.offer_person && now.status === 'started')
     } catch (problem) {
       setError(problem.message) // the typed answer stays
-      if (problem.status === 409) await api.getChat(token).then(setChat).catch(() => {})
+      if (problem.status === 409) await catchUp()
     }
     setBusy('')
+  }
+
+  /** The chat moved on. An answer that was saved before the connection dropped must not be sent again for the next question. */
+  async function catchUp() {
+    const found = await api.getChat(token).catch(() => null)
+    if (!found) return
+    setChat(found)
+    if (found.messages.some((message) => message.from === 'candidate' && message.text === answer.trim())) setAnswer('')
   }
 
   function send() {

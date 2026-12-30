@@ -3,10 +3,9 @@ import * as api from '../../api.js'
 import { Button, Copy, Problem } from '../../ui.jsx'
 
 const TERMS = [['company', 'Company name'], ['salary', 'Salary'], ['start_date', 'Start date'], ['terms', 'Other terms']]
-const NAMES = { offer: 'offer', rejection: 'rejection' }
 
 /** Drafted by Scout from the decision, then edited, approved and sent by a person. */
-export default function Letter({ candidate, reload }) {
+export default function Letter({ candidate, hidden, reload }) {
   const { id, letter } = candidate
   const [decision] = candidate.decisions ?? []
   const [terms, setTerms] = useState({ company: '', salary: '', start_date: '', terms: '' })
@@ -18,7 +17,7 @@ export default function Letter({ candidate, reload }) {
 
   if (!decision) {
     return (
-      <div className="paper">
+      <div className="paper" hidden={hidden}>
         <h2>No letter yet</h2>
         <p>Decide first. A yes drafts an offer, a no drafts a rejection. You read and approve it, and send it yourself.</p>
       </div>
@@ -58,18 +57,18 @@ export default function Letter({ candidate, reload }) {
           </div>
         </>
       )}
-      <Button className={current ? 'quiet' : undefined} busy={busy === 'draft'} working="Drafting…">Draft the {NAMES[kind]}</Button>
+      <Button className={current ? 'quiet' : undefined} busy={busy === 'draft'} working="Drafting…">Draft the {kind}</Button>
     </form>
   )
 
   const changed = current && text !== current.text
   return (
-    <div className="paper letter">
+    <div className="paper letter" hidden={hidden}>
       <h2>{kind === 'offer' ? 'Offer letter' : 'Rejection letter'}</h2>
       {letter && !current && (
         <p className="note">
-          {letter.sent_by ? `An earlier ${NAMES[letter.kind]} was already marked as sent, before the decision changed.`
-            : `The decision changed, so the earlier ${NAMES[letter.kind]} cannot be used.`}
+          {letter.sent_by ? `An earlier ${letter.kind} was already marked as sent, before the decision changed.`
+            : `The decision changed, so the earlier ${letter.kind} cannot be used.`}
         </p>
       )}
       {!current && draft}
@@ -87,7 +86,7 @@ export default function Letter({ candidate, reload }) {
           {!current.sent_by && (
             <div className="buttons">
               {(!current.approved_by || changed) && (
-                <Button type="button" busy={busy === 'approve'} working="Approving…" onClick={approve}>Approve the {NAMES[kind]}</Button>
+                <Button type="button" busy={busy === 'approve'} working="Approving…" onClick={approve}>Approve the {kind}</Button>
               )}
               {current.approved_by && !changed && (
                 <>

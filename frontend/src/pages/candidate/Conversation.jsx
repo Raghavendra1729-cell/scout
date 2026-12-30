@@ -53,7 +53,7 @@ export default function Conversation({ candidate, active, stroke, inviting, onPi
   )
 
   return (
-    <div className="paper chat-paper" ref={box}>
+    <div className="paper" ref={box}>
       {!chat && (
         <>
           <h2>{decisions.length ? 'There was no chat' : 'No chat yet'}</h2>

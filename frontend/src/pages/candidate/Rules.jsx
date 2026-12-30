@@ -1,12 +1,11 @@
-import { OUTCOMES } from '../../ui.jsx'
+import { css, OUTCOMES } from '../../ui.jsx'
 import { said } from './marks.js'
 import { Redacted } from './Marked.jsx'
 import Settle from './Settle.jsx'
 
-const css = (outcome) => outcome.replace(' ', '-')
 const FROM = { cv: 'In the CV', chat: 'In the chat' }
 
-export const Result = ({ outcome }) => <span className={`pen ${css(outcome)}`}>{OUTCOMES[outcome]}</span>
+const Result = ({ outcome }) => <span className={`pen ${css(outcome)}`}>{OUTCOMES[outcome]}</span>
 
 /** Their own words, highlighted. Clicking shows them where they were written. */
 function Line({ part, source, onShow }) {
@@ -45,14 +44,14 @@ function Detail({ result, chat, decided, phone, marked, onShow, onSettle }) {
   const repeat = source === 'chat' || phone || !marked
   return (
     <>
-      <p>{result.reason}</p>
+      <p><Redacted text={result.reason} /></p>
       {source === 'manager' && <p className="hint">Settled by the manager.</p>}
       {result.quote ? repeat && <Line part={said(result, source) ?? result} source={source} onShow={onShow} /> : <Missing result={result} chat={chat} decided={decided} />}
-      {result.flag && <p className="note">{result.flag}</p>}
+      {result.flag && <p className="note"><Redacted text={result.flag} /></p>}
       {result.differs && (
         <div className="note">
-          <p>The chat gives different details: {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}</p>
-          {result.chat.quote && <p>{result.chat.reason}</p>}
+          <p>The chat gives different details: {result.chat.quote ? <q>{result.chat.quote}</q> : <Redacted text={result.chat.reason} />}</p>
+          {result.chat.quote && <p><Redacted text={result.chat.reason} /></p>}
           {!decided && (
             <details>
               <summary>Checked it? Settle it here</summary>
@@ -85,7 +84,7 @@ export default function Rules({ candidate, active, phone, marked, onPick, onShow
               {rules.map(({ result, index }) => {
                 const open = index === active
                 return (
-                  <li key={index} className={open ? 'open' : undefined}>
+                  <li key={result.rule} className={open ? 'open' : undefined}>
                     <button type="button" className="rule-line" aria-expanded={open} onClick={() => onPick(open ? null : index)}>
                       <span className="number">{index + 1}</span>
                       <span className="words">{result.rule}</span>

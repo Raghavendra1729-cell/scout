@@ -119,3 +119,41 @@ test('writing that you want a person opens the choice, with the question still t
   fireEvent.click(screen.getByRole('button', { name: 'Keep chatting' }))
   expect(screen.getByRole('button', { name: 'Ask for a person instead' })).toBeTruthy()
 })
+
+test('an answer that was saved before the connection dropped is not left for the next question', async () => {
+  const next = { ...asked, messages: [...asked.messages, { id: 2, from: 'candidate', text: 'Salesforce.' }, { id: 3, from: 'scout', text: 'Can you work nights?' }] }
+  let chat = asked
+  fakeServer({
+    'GET /api/chat/two': () => [200, chat],
+    'POST /api/chat/two/answer': () => {
+      chat = next
+      return [409, { detail: 'The chat had moved on.' }]
+    },
+  })
+  render(<Chat token="two" />)
+
+  fireEvent.change(await screen.findByLabelText('Your answer'), { target: { value: 'Salesforce.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+  expect(await screen.findByText('Can you work nights?')).toBeTruthy()
+  expect(screen.getByText('The chat had moved on.')).toBeTruthy()
+  expect(screen.getByLabelText('Your answer').value).toBe('')
+})
+
+test('an answer that was not saved stays in the box when the chat moved on', async () => {
+  let chat = asked
+  fakeServer({
+    'GET /api/chat/six': () => [200, chat],
+    'POST /api/chat/six/answer': () => {
+      chat = { ...asked, messages: [...asked.messages, { id: 2, from: 'candidate', text: 'None.' }, { id: 3, from: 'scout', text: 'Can you work nights?' }] }
+      return [409, { detail: 'The chat had moved on.' }]
+    },
+  })
+  render(<Chat token="six" />)
+
+  fireEvent.change(await screen.findByLabelText('Your answer'), { target: { value: 'Salesforce.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+  expect(await screen.findByText('Can you work nights?')).toBeTruthy()
+  expect(screen.getByLabelText('Your answer').value).toBe('Salesforce.')
+})

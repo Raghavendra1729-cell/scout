@@ -11,7 +11,7 @@ import Sidebar from './shell/Sidebar.jsx'
 
 export default function App() {
   // A candidate's or applicant's link: no name, no manager pages.
-  const [, kind, token] = window.location.pathname.match(/^\/(chat|apply)\/([\w-]+)$/) ?? []
+  const [, kind, token] = window.location.pathname.match(/^\/(chat|apply)\/([\w-]+)\/?$/) ?? []
   if (token) return kind === 'chat' ? <Chat token={token} /> : <Apply token={token} />
   return <ManagerApp />
 }

@@ -9,10 +9,11 @@ export default function Intake({ id, known, onDrafted, onManual }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    if (questions) return
+  function ask() {
+    setError('')
     api.askQuestions(id).then((answer) => setQuestions(answer.questions)).catch((problem) => setError(problem.message))
-  }, [id])
+  }
+  useEffect(() => { if (!questions) ask() }, [id])
 
   async function draft(event) {
     event.preventDefault()
@@ -43,6 +44,7 @@ export default function Intake({ id, known, onDrafted, onManual }) {
       <Problem>{error && questions ? `${error} Your answers are still here. You can also write the rules yourself.` : error}</Problem>
       <div className="buttons">
         {questions && <Button busy={busy} working="Drafting, this can take up to a minute…">Draft the rules</Button>}
+        {!questions && error && <button type="button" onClick={ask}>Try again</button>}
         <button type="button" className="quiet" disabled={busy} onClick={onManual}>Write the rules myself</button>
       </div>
     </form>

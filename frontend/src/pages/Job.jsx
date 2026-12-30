@@ -14,7 +14,7 @@ export default function Job({ id, onChange = () => {} }) {
   const [problem, setProblem] = useState('')
 
   const load = async () => setJob(await api.getJob(id))
-  const list = async () => { setListing(await api.getCandidates(id)); onChange() }
+  const list = async () => { setListing(await api.getCandidates(id)); setProblem(''); onChange() }
   const say = (error) => setProblem(`${error.message} Reload the page to try again.`)
 
   useEffect(() => {
@@ -26,11 +26,12 @@ export default function Job({ id, onChange = () => {} }) {
   }, [id])
 
   // While CVs are being checked, look again every couple of seconds.
+  const pending = !!job && listing?.progress?.pending > 0
   useEffect(() => {
-    if (!listing?.progress?.pending) return
-    const timer = setTimeout(() => list().catch(say), 2000)
-    return () => clearTimeout(timer)
-  }, [listing])
+    if (!pending) return
+    const timer = setInterval(() => list().catch(say), 2000)
+    return () => clearInterval(timer)
+  }, [pending])
 
   if (!job) return <main className="job">{problem ? <Problem>{problem}</Problem> : <p>Loading…</p>}</main>
 
@@ -58,8 +59,9 @@ export default function Job({ id, onChange = () => {} }) {
           {job.is_sample && <span>A sample with made-up people.</span>}
           {job.closed && <strong>Closed, it takes no applications.</strong>}
           <span>{!latest ? 'Next: agree the rules.'
+            : !listing ? 'Loading the candidates…'
             : !people.length ? 'Next: add CVs, or write the advert to get an apply link.'
-              : listing.progress?.pending ? 'Scout is checking the CVs.'
+              : pending ? 'Scout is checking the CVs.'
                 : waiting ? `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for you.` : 'Nothing needs you right now.'}</span>
         </p>
       </header>

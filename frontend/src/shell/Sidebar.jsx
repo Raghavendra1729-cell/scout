@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 /** How many people in this job wait for the manager. Lines without a person, such as "write the rules", are not people. */
-export const peopleWaiting = (home, jobId) => home.waiting.filter((item) => item.job_id === jobId && item.who).length
+const peopleWaiting = (home, jobId) => home.waiting.filter((item) => item.job_id === jobId && item.who).length
 
 /** Always on the left. On a phone it is a top bar, and the rest opens with Menu. */
 export default function Sidebar({ home, path, jobId, name, onLogout }) {

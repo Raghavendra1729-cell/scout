@@ -1,4 +1,4 @@
-import { OUTCOMES } from '../../ui.jsx'
+import { css, OUTCOMES } from '../../ui.jsx'
 
 // Contact details and the like stay hidden on this page: they show as a bar of ink, saying what is under it.
 const HIDDEN = /\[(EMAIL|LINK|PHONE|ADDRESS|BIRTH|GENDER|NAME|TITLE|PRONOUN)_\d+\]/
@@ -20,7 +20,7 @@ export function Marked({ pieces, active, stroke, onPick }) {
     return (
       <mark
         key={drawing ? `${i} ${stroke.count}` : i} // a new key starts the drawing again
-        className={`${shown.outcome.replace(' ', '-')}${shown.rule === active ? ' active' : ''}${drawing ? ' drawing' : ''}`}
+        className={`${css(shown.outcome)}${shown.rule === active ? ' active' : ''}${drawing ? ' drawing' : ''}`}
         style={drawing ? { '--order': piece.order[shown.rule] } : undefined}
         data-rules={rules.join(' ')}
         onClick={() => onPick(next)}

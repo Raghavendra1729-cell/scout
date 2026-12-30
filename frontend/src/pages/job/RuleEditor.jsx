@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import * as api from '../../api.js'
 import { Button, Problem } from '../../ui.jsx'
 import RuleRow from './RuleRow.jsx'
-import { BLANK } from './Rules.jsx'
 
 const MOST = 30
+export const BLANK = { kind: 'must', text: '', question: '', ask: false }
 
 /** One line per rule. Pressing a line opens it, to change its words and its question. */
 export default function RuleEditor({ id, start, latest, drafted, added, onSaved, onApproved, onClose }) {

@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { when } from '../../ui.jsx'
 import Intake from './Intake.jsx'
 import LeftOut from './LeftOut.jsx'
-import RuleEditor from './RuleEditor.jsx'
+import RuleEditor, { BLANK } from './RuleEditor.jsx'
 
 const KINDS = [['must', 'Must have'], ['good', 'Good to have']]
-export const BLANK = { kind: 'must', text: '', question: '', ask: false }
 
 /** Approved rules, to read. Opening one shows its interview question. */
 function RuleList({ rules }) {
@@ -49,7 +48,7 @@ export default function Rules({ id, job, reload, onApproved }) {
             <>
               <div className="section-top">
                 <p>Version {latest.number} approved by {latest.approved_by} on {when(latest.approved_at)}. Every CV is checked against these.</p>
-                <button type="button" className="quiet" onClick={() => setEditing(true)}>Change rules</button>
+                <button type="button" className="quiet" onClick={() => { setAdded(null); setEditing(true) }}>Change rules</button>
               </div>
               <RuleList rules={latest.rules} />
               {earlier.length > 0 && (

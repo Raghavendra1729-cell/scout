@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button, Problem } from '../../ui.jsx'
 
 /** Instead of the CV when there is nothing to mark yet: unreadable, failed, or still being checked. */
-export default function Unread({ candidate, onPaste }) {
+export default function Unread({ candidate, hidden, onPaste }) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -22,7 +22,7 @@ export default function Unread({ candidate, onPaste }) {
 
   if (candidate.status === 'needs text') {
     return (
-      <form className="paper unread" onSubmit={paste}>
+      <form className="paper unread" hidden={hidden} onSubmit={paste}>
         <h2>This CV could not be read</h2>
         <p>{candidate.error} This person has not been judged. {candidate.applied_contact ? `Ask them for a PDF or Word file with real text (${candidate.applied_contact}), and paste its text here.` : `Open ${candidate.file_name} on your computer and paste its text here.`}</p>
         {candidate.is_sample && <p>The sample is a picture of a page: <a href="/api/sample/scan" target="_blank" rel="noreferrer">Open the scan</a> and type a few of its lines.</p>}
@@ -36,7 +36,7 @@ export default function Unread({ candidate, onPaste }) {
     )
   }
   return (
-    <div className="paper unread" role="status">
+    <div className="paper unread" hidden={hidden} role="status">
       {candidate.status === 'failed' ? (
         <><h2>The check did not finish</h2><p>{candidate.error} This says nothing about the candidate. Press Try the check again.</p></>
       ) : (

@@ -91,9 +91,9 @@ export default function Advert({ id, job, latest, reload }) {
           <h3>Change it</h3>
           <p className="hint">Approved by {advert.approved_by}.</p>
           <div className="buttons">
-            <button type="button" className="quiet" onClick={() => setWords({ advert: advert.advert, outreach: advert.outreach })}>Edit</button>
-            <Button type="button" className="quiet" busy={busy === 'draft'} working="Writing…" onClick={draft}>Draft again</Button>
-            <Button type="button" className="quiet" busy={busy === 'close'} onClick={close}>{job.closed ? 'Reopen this job' : 'Close this job'}</Button>
+            <button type="button" className="quiet" disabled={!!busy} onClick={() => setWords({ advert: advert.advert, outreach: advert.outreach })}>Edit</button>
+            <Button type="button" className="quiet" busy={busy === 'draft'} working="Writing…" disabled={!!busy} onClick={draft}>Draft again</Button>
+            <Button type="button" className="quiet" busy={busy === 'close'} disabled={!!busy} onClick={close}>{job.closed ? 'Reopen this job' : 'Close this job'}</Button>
           </div>
           {wrong}
         </section>

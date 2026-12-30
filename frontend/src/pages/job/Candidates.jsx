@@ -57,14 +57,20 @@ export default function Candidates({ id, listing, latest, reload, onAdvert }) {
 
   const { candidates: people, progress } = listing
   const inGroup = (key) => people.filter((person) => key === 'all' || (person.group ?? 'none') === key)
-  const filters = [['all', 'Everyone'], ...Object.entries(GROUPS), ['none', 'Not judged']].filter(([key]) => key !== 'none' || inGroup('none').length)
+  const filters = [['all', 'Everyone'], ...Object.entries(GROUPS), ['none', 'Not judged']]
+    .filter(([key]) => key !== 'none' || group === 'none' || inGroup('none').length)
   const shown = inGroup(group)
   const empty = people.length === 0
 
   // The drop area closes by itself, unless it has to say that a file was not added.
   async function added(someRefused) {
+    setAdding(true) // open until the list is new, so that an error still has a place to show
+    try {
+      await reload()
+    } catch {
+      throw new Error('The upload is done, but the list did not update. Reload the page to see it.')
+    }
     setAdding(someRefused)
-    await reload()
   }
 
   return (

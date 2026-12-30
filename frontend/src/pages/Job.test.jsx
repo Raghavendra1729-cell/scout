@@ -340,3 +340,64 @@ test('the manager has Scout draft the advert, edits it, approves it and can clos
   expect(await screen.findByText(/This job is closed/)).toBeTruthy()
   expect(screen.getByText('Closed, it takes no applications.')).toBeTruthy()
 })
+
+test('a left out line that was added is not added again when the editor is opened later', async () => {
+  let job = { ...approved, intake: { questions: [], answers: [], left_out: [{ text: 'from IIT only', why: 'It names one college.' }] } }
+  fakeServer({
+    ...nobody,
+    'GET /api/jobs/7': () => [200, job],
+    'POST /api/jobs/7/approve': (body) => {
+      const rules = body.rules.map((item, i) => ({ ...item, key: `k${i}` }))
+      job = { ...job, draft: rules, versions: [{ ...version1, number: 2, rules }, version1] }
+      return [201, { version: 2 }]
+    },
+  })
+  render(<Job id={7} />)
+
+  await tab('Rules, version 1')
+  fireEvent.click(screen.getByRole('button', { name: 'Change rules' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add as a rule: from IIT only' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Approve rules' }))
+  await tab('Rules, version 2')
+  fireEvent.click(await screen.findByRole('button', { name: 'Change rules' }))
+
+  expect(screen.getAllByRole('button', { name: /^Edit rule/ }).length).toBe(2)
+})
+
+test('while a new advert is being written, the old one cannot be opened to edit', async () => {
+  let answer
+  fakeServer({
+    ...nobody,
+    'GET /api/jobs/7': [200, { ...approved, advert: { advert: 'Wanted.', outreach: 'Hello.', approved_by: 'Asha', rules_version: 1, apply_path: '/apply/abc' } }],
+    'POST /api/jobs/7/advert': () => new Promise((resolve) => { answer = resolve }),
+  })
+  render(<Job id={7} />)
+
+  await tab('Advert')
+  fireEvent.click(screen.getByRole('button', { name: 'Draft again' }))
+  expect(screen.getByRole('button', { name: 'Edit' }).disabled).toBe(true)
+  expect(screen.getByRole('button', { name: 'Close this job' }).disabled).toBe(true)
+  await waitFor(() => expect(answer).toBeTruthy())
+  answer([200, { advert: 'Wanted again.', outreach: 'Hello.' }])
+
+  expect((await screen.findByLabelText('Job advert')).value).toBe('Wanted again.')
+})
+
+test('if the list does not load after an upload, the manager is told', async () => {
+  let up = true
+  fakeServer({
+    'GET /api/jobs/7': [200, approved],
+    'GET /api/jobs/7/candidates': () => (up ? [200, { candidates: [person({ id: 9, file_name: 'a.pdf' })] }] : [500, {}]),
+    'POST /api/jobs/7/cvs': () => {
+      up = false
+      return [201, { added: [{ id: 10 }], refused: [] }]
+    },
+  })
+  render(<Job id={7} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Add CVs' }))
+  fireEvent.change(screen.getByLabelText('Drop CVs here, or press to choose'), { target: { files: [new File(['1'], 'b.pdf')] } })
+  fireEvent.click(screen.getByRole('button', { name: 'Check this CV' }))
+
+  expect(await screen.findByText(/The upload is done, but the list did not update/)).toBeTruthy()
+})
