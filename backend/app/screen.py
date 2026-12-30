@@ -251,24 +251,3 @@ def _verify(answer, text, hidden, markers):
     claim = f' The quote it gave was: "{answer["quote"][:300]}"' if answer["quote"].strip() else " It gave no quote."
     return checked | {"outcome": "unclear",
                       "flag": f'The AI answered "{said}" but its proof is not in the CV, so this is unclear.{claim}'}
-
-
-def _reuse(database_url, screening_id, candidate_id, job_id, earlier):
-    """The same CV text against the same rules, model and prompt: copy the saved result."""
-    with db.connect(database_url) as connection:
-        connection.execute(
-            """update candidates c set name = e.name, contact = e.contact, markers = e.markers
-               from candidates e where c.id = %s and e.id = %s""", [candidate_id, earlier["candidate_id"]])
-        connection.execute(
-            """update screenings s set status = 'done', hidden_text = e.hidden_text, hidden_hash = e.hidden_hash,
-                      model = e.model, provider = e.provider, prompt_version = e.prompt_version,
-                      warnings = e.warnings, reused_from = e.id
-               from screenings e where s.id = %s and e.id = %s""", [screening_id, earlier["id"]])
-        connection.execute(
-            """insert into results (candidate_id, rule_id, outcome, quote, hidden_quote, reason, flag,
-                                    source, screening_id, set_by)
-               select %s, rule_id, outcome, quote, hidden_quote, reason, flag, source, %s, set_by
-               from results where screening_id = %s order by id""",
-            [candidate_id, screening_id, earlier["id"]])
-        events.write(connection, "Scout", "cv checked", job_id=job_id, candidate_id=candidate_id,
-                     details={"reused_from_screening": earlier["id"], "screening_id": screening_id})

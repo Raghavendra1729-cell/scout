@@ -1,5 +1,6 @@
 import { OUTCOMES } from '../../ui.jsx'
 import { said } from './marks.js'
+import { Redacted } from './Marked.jsx'
 import Settle from './Settle.jsx'
 
 const css = (outcome) => outcome.replace(' ', '-')
@@ -12,7 +13,7 @@ function Line({ part, source, onShow }) {
   if (!part?.quote) return null
   return (
     <p className="proof">
-      <q className={`pen ${css(part.outcome)}`}>{part.quote.replace(/\s*\n\s*/g, '\n')}</q>{' '}
+      <q className={`pen ${css(part.outcome)}`}><Redacted text={part.quote.replace(/\s*\n\s*/g, '\n')} /></q>{' '}
       <button type="button" className="plain" onClick={() => onShow(source)}>{FROM[source]}</button>
     </p>
   )
@@ -52,6 +53,12 @@ function Detail({ result, chat, decided, phone, marked, onShow, onSettle }) {
         <div className="note">
           <p>The chat gives different details: {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}</p>
           {result.chat.quote && <p>{result.chat.reason}</p>}
+          {!decided && (
+            <details>
+              <summary>Checked it? Settle it here</summary>
+              <Settle onSave={onSettle} />
+            </details>
+          )}
         </div>
       )}
       {result.kept_from && <p className="hint">Kept from the check for rules version {result.kept_from}: the wording of the rule did not change.</p>}

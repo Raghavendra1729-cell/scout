@@ -12,7 +12,6 @@ from app.routes.candidates import add_cv
 from app.routes.manager import Manager
 
 router = APIRouter(prefix="/api")
-REFUSED = "Scout will not use some of this wording. Change it and try again."
 
 
 class Words(BaseModel):
@@ -55,7 +54,7 @@ def _unfair(state, job_id, actor, words):
     if refused:
         with db.connect(state.database_url) as connection:
             events.write(connection, actor, "advert refused", job_id=job_id, details={"refused": refused})
-        return JSONResponse({"detail": REFUSED, "refused": refused}, status_code=422)
+        return JSONResponse({"detail": fairness.REFUSED, "refused": refused}, status_code=422)
     return None
 
 

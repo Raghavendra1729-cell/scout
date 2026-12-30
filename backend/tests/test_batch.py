@@ -7,10 +7,10 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, screen, worker
+from app import screen, worker
 
 from files import lines, pdf
-from test_screening import RULES, TARGET, detail, make_job, rows, upload, work
+from test_screening import RULES, TARGET, detail, make_job, rows, work
 
 
 def cv(number):

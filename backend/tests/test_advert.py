@@ -1,6 +1,5 @@
 """The advert, the outreach message, the apply link and closing a job."""
 
-from files import lines, pdf
 from test_batch import listing
 from test_screening import CV, RULES, TARGET, detail, job_of, make_job, rows, work
 

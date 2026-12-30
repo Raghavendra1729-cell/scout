@@ -155,3 +155,15 @@ def hide(text, found):
 
 def restore(text, markers):
     return re.sub(r"\[[A-Z]+_\d+\]", lambda match: markers.get(match.group(0), match.group(0)), text)
+
+
+def readable(text, markers):
+    """For the pages: names and pronouns are put back. Contact details, address, age and gender stay hidden,
+    because there is no login and anyone with the site can open them."""
+    back = ("[NAME_", "[TITLE_", "[PRONOUN_")
+    return text and restore(text, {marker: value for marker, value in (markers or {}).items() if marker.startswith(back)})
+
+
+def in_words(text):
+    """"[ADDRESS_1]" as "(address hidden)", for a line of plain text."""
+    return text and re.sub(r"\[([A-Z]+)_\d+\]", lambda match: f"({'age' if match[1] == 'BIRTH' else match[1].lower()} hidden)", text)

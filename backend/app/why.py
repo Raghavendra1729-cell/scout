@@ -69,12 +69,17 @@ def entries(connection, candidate_id, job_id):
             lead = f"When {event['actor']} decided {details.get('choice')}, on rules version {check['version']}:"
             for pieces in _standing(connection, candidate_id, check, lead, "was", event["created_at"]):
                 add(event["created_at"], *pieces)
+            if details.get("points"):  # as saved with the decision, never worked out again
+                add(event["created_at"], _score(lead, "was", details["score"], details["points"]))
+            if details.get("suggested_why"):
+                add(event["created_at"], _suggested(f"{lead} Scout suggested", details["suggested"], details["suggested_why"]))
 
     for result in connection.execute(
-            """select res.*, r.text as rule, r.kind, v.number as version from results res
+            """select res.*, r.text as rule, r.kind, v.number as version, c.markers from results res
+               join candidates c on c.id = res.candidate_id
                join rules r on r.id = res.rule_id join rule_versions v on v.id = r.rule_version_id
                where res.candidate_id = %s order by res.id""", [candidate_id]):
-        proof = [f"Line quoted from the {QUOTED[result['source']]}:", Free(f'"{result["quote"]}"')] if result["quote"] else []
+        proof = [f"Line quoted from the {QUOTED[result['source']]}:", Free(f'"{hide.in_words(grouping.shown_quote(result, result["markers"]))}"')] if result["quote"] else []
         add(result["created_at"],
             f"Result from the {SOURCES[result['source']]}, rules version {result['version']}: "
             f"\"{result['rule']}\" ({'must have' if result['kind'] == 'must' else 'good to have'}) is "
@@ -93,6 +98,13 @@ def entries(connection, candidate_id, job_id):
     now = connection.execute("select clock_timestamp() as now").fetchone()["now"]
     for pieces in _standing(connection, candidate_id, check, lead, "is", now):
         add(now, *pieces)
+    results, to_ask = grouping.current(connection, candidate_id, check)
+    if score := grouping.score(results, to_ask):
+        add(now, _score(lead, "is", score["now"], grouping.points(results, to_ask)))
+    last = _last_of_chat(connection, candidate_id, now)
+    if results and last == "chat assessed":
+        now_suggested = grouping.suggestion(results, to_ask, grouping.flagged(connection, candidate_id))
+        add(now, _suggested(f"{lead} Scout suggests", now_suggested["choice"], now_suggested["why"]))
     return [pieces for _, _, pieces in found]
 
 
@@ -108,22 +120,11 @@ def _check(connection, candidate_id, screening_id=None):
 def _standing(connection, candidate_id, check, lead, was, at):
     """What was not proven at a moment, worked out by code: a rule nobody asked about has no result of its own,
     so without this the record would not show that anything is missing."""
-    last = connection.execute(
-        "select action from events where candidate_id = %s and action = any(%s) and created_at <= %s order by id desc limit 1",
-        [candidate_id, [action for action in CHAT if action], at]).fetchone()
-    yield [f"{lead} {CHAT[last and last['action']]}"]
+    yield [f"{lead} {CHAT[_last_of_chat(connection, candidate_id, at)]}"]
     if check["status"] != "done":
         yield [f"{lead} the CV {was} not checked, so no rule {'has' if was == 'is' else 'had'} a result."]
         return
     results, to_ask = grouping.current(connection, candidate_id, check, until=at)
-    if score := grouping.score(results, to_ask):
-        now, _, _, total = grouping.points(results, to_ask)
-        yield [f"{lead} the match score {was} {score['now']} of 100: {now} of {total} points. Each must-have met counts 2 points, "
-               "each good-to-have met counts 1, and anything not met, unclear or not asked counts 0. Code counts it, not the AI."]
-    if last and last["action"] == "chat assessed" and results:
-        found = grouping.suggestion(results, to_ask, grouping.flagged(connection, candidate_id))
-        yield [f"{lead} Scout {'suggests' if was == 'is' else 'suggested'}: {SUGGESTED[found['choice']]}. {found['why']} "
-               "It is worked out by fixed steps from the rules. A person decides."]
     asked = {row["text"] for row in connection.execute(
         """select r.text from messages m join interviews i on i.id = m.interview_id join rules r on r.id = m.rule_id
            where i.candidate_id = %s and m.created_at <= %s""", [candidate_id, at])}
@@ -136,6 +137,23 @@ def _standing(connection, candidate_id, check, lead, was, at):
         yield [f"{lead} {_named(item)} {was} not proven: {why}."]
     if not open_ and not to_ask:
         yield [f"{lead} every rule {was} met."]
+
+
+def _last_of_chat(connection, candidate_id, at):
+    last = connection.execute(
+        "select action from events where candidate_id = %s and action = any(%s) and created_at <= %s order by id desc limit 1",
+        [candidate_id, [action for action in CHAT if action], at]).fetchone()
+    return last and last["action"]
+
+
+def _score(lead, was, score, points):
+    now, _, _, total = points
+    return (f"{lead} the match score {was} {score} of 100: {now} of {total} points. Each must-have met counts 2 points, "
+            "each good-to-have met counts 1, and anything not met, unclear or not asked counts 0. Code counts it, not the AI.")
+
+
+def _suggested(lead, choice, reason):
+    return f"{lead}: {SUGGESTED[choice]}. {reason} It is worked out by fixed steps from the rules. A person decides."
 
 
 def _named(item):

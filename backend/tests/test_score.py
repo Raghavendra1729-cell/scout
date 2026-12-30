@@ -3,7 +3,7 @@
 from app import results
 from test_batch import cv, listing, send
 from test_decisions import decide
-from test_screening import RULES, TARGET, checked, detail, make_job, rows, work
+from test_screening import TARGET, checked, detail, make_job, rows, work
 
 
 def rule(kind, outcome, cv=None):
@@ -105,9 +105,13 @@ def test_a_must_have_not_met_suggests_no_and_names_it():
 def test_anything_open_or_told_differently_suggests_checking_first():
     for found, to_ask in [
         ([judged("unclear")], []), ([judged("unclear", conflict=True)], []), ([judged(differs=True)], []),
-        ([judged()], [{"kind": "must", "rule": "Works nights"}]), ([], []),
+        ([judged()], [{"kind": "must", "rule": "Works nights"}]),
     ]:
         assert results.suggestion(found, to_ask, False)["choice"] == "check"
+
+
+def test_a_different_detail_about_a_good_to_have_does_not_hold_up_an_offer():
+    assert results.suggestion([judged(), judged(kind="good", differs=True)], [], False)["choice"] == "offer"
 
 
 def test_scout_suggests_only_after_the_chat_and_the_record_keeps_what_it_suggested(manager, visitor, model, database):

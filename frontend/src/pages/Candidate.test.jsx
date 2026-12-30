@@ -327,7 +327,7 @@ test('both met with different details stays met, with a small note and the chat 
   expect(row).toContain('Met')
   expect(row).toContain('The chat gives different details:')
   expect(row).toContain('Three and a half years there.')
-  expect(screen.queryByRole('button', { name: 'Settle it' })).toBeNull()
+  expect(screen.getByText('Checked it? Settle it here').closest('details').open).toBe(false) // a choice, not a task
 })
 
 test('a decision made on older rules says so at the top, next to the decision', async () => {
@@ -549,4 +549,25 @@ test('the history keeps the score and the suggestion of the time of the decision
 
   await tab('History')
   expect(screen.getByText('Match score then: 80 of 100. Scout suggested: check first.')).toBeTruthy()
+})
+
+test('what is hidden on the CV is hidden in a proof line too', async () => {
+  const quote = 'I live at [ADDRESS_1] and closed 118%'
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, cv_text: `Meera Nair\n${quote}`, results: [{ ...done.results[1], kind: 'must', quote, flag: null, cv: null, chat: null, source: 'cv' }] }] })
+  render(<Candidate id={9} />)
+
+  expect((await screen.findByText('address hidden')).closest('mark')).toBeTruthy()
+  expect(document.body.textContent).not.toContain('[ADDRESS_1]')
+})
+
+test('details told differently can be settled before the decision', async () => {
+  const calls = fakeServer({ 'GET /api/candidates/9': [200, { ...chatted, seen: '4-9', results: chatted.results.map((r, i) => ({ ...r, rule_id: 20 + i })) }],
+    'POST /api/candidates/9/resolve': [201, {}] })
+  render(<Candidate id={9} />)
+
+  fireEvent.click(await screen.findByLabelText('It is met'))
+  fireEvent.change(screen.getByLabelText('Why'), { target: { value: 'They changed jobs in May.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Settle it' }))
+  await waitFor(() => expect(calls.find((c) => c.key === 'POST /api/candidates/9/resolve').body).toEqual(
+    { rule_id: 20, outcome: 'met', reason: 'They changed jobs in May.', seen: '4-9' }))
 })

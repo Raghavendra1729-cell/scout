@@ -9,6 +9,8 @@ from app import db
 
 ATTEMPTS = 2
 TIMEOUT_SECONDS = 90
+# A candidate is waiting for these, and the chat goes on without them: one short try only.
+QUICK, QUICK_SECONDS = {"follow up"}, 30
 # Room for the answer and for the model's hidden thinking before it. Drafting rules has used up to 11,500.
 MAX_TOKENS = 16000
 
@@ -44,12 +46,12 @@ class Model:
             "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}},
         }
         problem = "The AI's answer could not be used."
-        for attempt in range(ATTEMPTS):
+        for attempt in range(1 if purpose in QUICK else ATTEMPTS):
             if attempt:
                 time.sleep(self.pause)
             usage, finish = {}, None
             try:
-                reply = self.send(body)
+                reply = self.send(body, QUICK_SECONDS if purpose in QUICK else TIMEOUT_SECONDS)
                 usage = reply.get("usage") or {}
                 finish = self._finish(reply)
                 data = self._read(reply, check)
@@ -90,7 +92,7 @@ class Model:
                 [purpose, self.name, self.provider, usage.get("prompt_tokens"), usage.get("completion_tokens"), finish, ok],
             )
 
-    def _send(self, body):
+    def _send(self, body, timeout):
         request = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(body).encode(),
@@ -98,7 +100,7 @@ class Model:
                      "User-Agent": "scout/0.1"},
         )
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
             if error.code == 429 or error.code >= 500:

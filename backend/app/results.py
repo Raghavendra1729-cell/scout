@@ -3,8 +3,11 @@
 Code decides this from the saved results; nothing is overwritten. The match score only counts these results: the AI never gives one.
 A rule can have a result from the CV, from the chat, and from the manager:
   the manager settling a conflict > one met and the other not met (unclear) > chat filling an unclear CV > CV.
-Different details alone, such as another year, change nothing: they are only noted.
+Different details alone, such as another year, change no result and no score. They only make the suggestion "check first".
 """
+
+from app import hide
+from app.screen import INSTRUCTIONS
 
 ORDER = ["met", "check", "not_met"]
 POINTS = {"must": 2, "good": 1}
@@ -53,15 +56,24 @@ def current(connection, candidate_id, screening, until=None):
 
 
 def cv_results(connection, screening_id):
-    """What one check of the CV found, with the version it was first found for if it was kept."""
-    return connection.execute(
-        """select res.*, r.kind, r.text as rule, case when v.number < mine.number then v.number end as kept_from
+    """What one check of the CV found, with the version it was first found for if it was kept.
+    The quote is shown as on the CV page: what was hidden from the AI is not given away by a proof line."""
+    found = connection.execute(
+        """select res.*, c.markers, r.kind, r.text as rule, case when v.number < mine.number then v.number end as kept_from
            from rules r join results res on res.rule_id = r.id and res.screening_id = %s and res.source = 'cv'
            join rule_versions mine on mine.id = r.rule_version_id
+           join candidates c on c.id = res.candidate_id
            left join results first on first.id = res.carried_from
            left join screenings s on s.id = first.screening_id
            left join rule_versions v on v.id = s.rule_version_id
            order by r.id""", [screening_id]).fetchall()
+    for row in found:
+        row["quote"] = shown_quote(row, row.pop("markers"))
+    return found
+
+
+def shown_quote(result, markers):
+    return hide.readable(result["hidden_quote"], markers) or result["quote"]
 
 
 def _part(result):
@@ -96,10 +108,10 @@ def score(results, to_ask):
 def flagged(connection, candidate_id):
     """Whether the CV or a chat was flagged for instructions aimed at an AI."""
     return connection.execute(
-        """select 1 from screenings where candidate_id = %s and warnings::text like '%%instructions aimed%%'
+        """select 1 from screenings where candidate_id = %s and warnings ? %s
            union all
            select 1 from interviews where candidate_id = %s and warning is not null limit 1""",
-        [candidate_id, candidate_id]).fetchone() is not None
+        [candidate_id, INSTRUCTIONS, candidate_id]).fetchone() is not None
 
 
 def suggestion(results, to_ask, tricked):
@@ -113,20 +125,21 @@ def suggestion(results, to_ask, tricked):
 
     if failed := [r for r in must if r["outcome"] == "not met"]:
         return {"choice": "no", "why": f"Must-have not met: {named(failed)}."}
-    differs = [r for r in results if r["conflict"] or r["differs"]]
+    disagree = [r for r in results if r["conflict"]]
+    differs = [r for r in must if r["differs"]]
     still_open = [r for r in must if r["outcome"] == "unclear" and not r["conflict"]] + [r for r in to_ask if r["kind"] == "must"]
     reasons = []
     if tricked:
         reasons.append("The CV or the chat holds instructions aimed at an AI. Read it yourself.")
+    if disagree:
+        reasons.append(f"The CV and the chat disagree about: {named(disagree)}.")
     if differs:
-        reasons.append(f"The CV and the chat do not say the same about: {named(differs)}.")
+        reasons.append(f"Still met, but the chat gives different details from the CV: {named(differs)}.")
     if still_open:
         reasons.append(f"Still not clear: {named(still_open)}.")
-    if not must and not still_open:
-        reasons.append("No must-have was looked at.")
     if reasons:
         return {"choice": "check", "why": " ".join(reasons)}
-    return {"choice": "offer", "why": "Every must-have is met, and the chat does not differ from the CV."}
+    return {"choice": "offer", "why": "Every must-have is met and nothing is left to check."}
 
 
 def sort_key(candidate):

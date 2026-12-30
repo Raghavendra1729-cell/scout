@@ -5,11 +5,11 @@ import { toCheck } from './steps.js'
 /** The match score, how it moved after the chat, and what to look at before deciding. Code counts it, not the AI. */
 export default function Score({ candidate, onOpen }) {
   const [how, setHow] = useState(false)
-  const { score, suggestion, chat, decisions = [] } = candidate
+  const { score, suggestion, results = [], decisions = [] } = candidate
   if (!score) return null
   const { now, cv, could_reach: reach } = score
   const checks = toCheck(candidate)
-  const talked = chat?.status === 'assessed'
+  const talked = results.some((result) => result.chat) // also while a second chat is running
   const [suggested, pen] = SUGGESTED[suggestion?.choice] ?? []
   return (
     <section className="score" aria-label="Match score">
@@ -32,7 +32,7 @@ export default function Score({ candidate, onOpen }) {
         {talked ? `${cv} from the CV alone, ${now} after the chat.` : 'From the CV alone.'}
         {reach > now && ` Could reach ${reach} if what is still open turns out met.`}
       </p>
-      {how && <p className="hint">Each must-have that is met counts 2 points, each good-to-have 1. Unclear, not asked and not met count 0. The suggestion follows from your rules too: a must-have not met is a no, anything open, told differently or written to trick the AI is a check, otherwise an offer. The decision is yours.</p>}
+      {how && <p className="hint">Each must-have that is met counts 2 points, each good-to-have 1. Unclear, not asked and not met count 0. The suggestion follows from your rules too: if a must-have is not met, do not go ahead. If something is open, told differently or written to trick the AI, check first. Otherwise, an offer. The decision is yours.</p>}
       {checks.length > 0 && !decisions.length && (
         <div className="to-check">
           <h3>Look at this before you decide</h3>

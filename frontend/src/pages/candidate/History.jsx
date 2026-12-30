@@ -1,4 +1,5 @@
 import { OUTCOMES, SUGGESTED } from '../../ui.jsx'
+import { Redacted } from './Marked.jsx'
 
 const WHAT = {
   'job added': () => 'added the job',
@@ -38,7 +39,7 @@ function Found({ results }) {
       <ul>
         {results.map((r) => (
           <li key={r.rule}>
-            <span className={`pen ${r.outcome.replace(' ', '-')}`}>{OUTCOMES[r.outcome]}</span> {r.rule}. {r.reason} {r.quote && <q>{r.quote}</q>} {r.flag}
+            <span className={`pen ${r.outcome.replace(' ', '-')}`}>{OUTCOMES[r.outcome]}</span> {r.rule}. {r.reason} {r.quote && <q><Redacted text={r.quote} /></q>} {r.flag}
           </li>
         ))}
       </ul>

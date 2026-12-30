@@ -3,7 +3,7 @@
 from app import db
 from app.ai import prompts
 
-from files import lines, word
+from files import word
 
 NURSE = {"title": "Staff nurse", "description": "A medical ward. Registration needed."}
 

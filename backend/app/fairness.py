@@ -48,6 +48,8 @@ def _mixes_alphabets(word):
     scripts = {unicodedata.name(c, "").split()[0] for c in word if c.isalpha() and c not in "\u00b5\u03bc"}
     return "LATIN" in scripts and bool(scripts & {"CYRILLIC", "GREEK"})
 
+REFUSED = "Scout will not use some of this wording. Change it and try again."
+
 
 def code_check(text):
     """Why this wording is unfair, or None."""

@@ -2,7 +2,7 @@
 
 from test_batch import listing
 from test_decisions import decide
-from test_screening import RULES, TARGET, checked, detail, make_job, rows, upload, work
+from test_screening import RULES, TARGET, checked, detail, make_job, rows, work
 
 NEW = {"kind": "must", "text": "Has sold to shops"}
 

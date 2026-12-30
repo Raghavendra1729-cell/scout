@@ -76,10 +76,9 @@ def _texts(listed):
     return [text for rule in listed for text in (rule["text"], rule.get("question")) if text]
 
 
-def _refusal(state, actor, job_id, refused):
+def refusal(state, actor, job_id, refused):
     fairness.record(state.database_url, actor, job_id, refused)
-    message = "Scout will not use some of this wording. Change it and try again."
-    return JSONResponse({"detail": message, "refused": refused}, status_code=422)
+    return JSONResponse({"detail": fairness.REFUSED, "refused": refused}, status_code=422)
 
 
 Manager = Annotated[str, Depends(auth.require_manager)]
@@ -242,7 +241,7 @@ def save_rules(job_id: int, body: Rules, name: Manager, request: Request):
     with _connect(request) as connection:
         _job(connection, job_id)
     if refused := fairness.refused_by_code(_texts(listed)):
-        return _refusal(request.app.state, name, job_id, refused)
+        return refusal(request.app.state, name, job_id, refused)
 
     with _connect(request) as connection:
         _job(connection, job_id, lock=True)
@@ -266,7 +265,7 @@ def approve_rules(job_id: int, body: Approval, name: Manager, request: Request):
         except ModelError as error:
             raise HTTPException(503, f"The rules were not approved, because the fairness check could not run. {error}")
     if refused:
-        return _refusal(state, name, job_id, refused)
+        return refusal(state, name, job_id, refused)
 
     with _connect(request) as connection:
         _job(connection, job_id, lock=True)  # one approval at a time for a job

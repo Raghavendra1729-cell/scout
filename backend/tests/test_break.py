@@ -4,9 +4,9 @@ import threading
 
 import pytest
 
-from test_chat import ANSWERS, finish, interviewed
+from test_chat import ANSWERS, interviewed
 from test_decisions import decide
-from test_screening import RULES, checked, detail, job_of, make_job, rows, work
+from test_screening import RULES, checked, detail, make_job, rows, work
 
 
 def together(*calls):

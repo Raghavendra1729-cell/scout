@@ -1,7 +1,7 @@
-# A local Scout on an empty database, with the real model. Used by the full test.
-#   sh scripts/full_test/serve.sh <postgres port> <database name> <web port> <files folder> <log file>
+# A local Scout on an empty database, with the real model. Used to run Scout on your own computer, and by full_test.
+#   sh scripts/serve.sh <postgres port> <database name> <web port> <files folder> <log file>
 set -e
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/.."
 psql -q "postgresql://postgres@127.0.0.1:$1/postgres" -c "drop database if exists $2 with (force)" -c "create database $2"
 (cd backend && OWNER_DATABASE_URL=postgresql://postgres@127.0.0.1:$1/$2 APP_DB_PASSWORD=test-app-password .venv/bin/python -m app.setup)
 set -a; . ./.env; set +a

@@ -32,7 +32,7 @@ docker run -d --name scout-pg -p 54329:5432 -e POSTGRES_HOST_AUTH_METHOD=trust p
 cp .env.example .env                      # then fill in LLM_API_KEY (a Hugging Face token)
 (cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt)
 (cd frontend && npm ci && npm run build)
-sh scripts/full_test/serve.sh 54329 scout_local 8080 /tmp/scout-files /tmp/scout.log
+sh scripts/serve.sh 54329 scout_local 8080 /tmp/scout-files /tmp/scout.log
 ```
 
 Open http://localhost:8080 in Chrome or Firefox. `serve.sh` starts with an **empty database each time**.

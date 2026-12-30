@@ -3,7 +3,7 @@
 from files import lines, pdf
 from test_advert import open_job, send_application
 from test_batch import listing
-from test_screening import TARGET, detail, work
+from test_screening import detail, work
 
 # A CV that does not carry the name or contact typed into the form.
 BARE = pdf(lines("Shop floor experience", "She closed 118% of the annual sales target in 2025 and",

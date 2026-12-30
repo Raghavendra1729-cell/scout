@@ -16,10 +16,11 @@ def reply(content, finish="stop"):
 
 
 def make(database, *replies):
-    sent = []
+    sent, waits = [], []
 
-    def send(body):
+    def send(body, timeout):
         sent.append(body)
+        waits.append(timeout)
         answer = replies[len(sent) - 1]
         if isinstance(answer, Exception):
             raise answer
@@ -27,6 +28,7 @@ def make(database, *replies):
 
     model = Model("https://example.invalid/v1", "org/model:together", "secret-key", database["app"],
                   send=send, pause=0)
+    model.waits = waits
     return model, sent
 
 
@@ -102,3 +104,11 @@ def test_without_a_key_nothing_is_sent(database):
 
     with pytest.raises(ModelError, match="LLM_API_KEY"):
         ask(model)
+
+
+def test_a_candidate_waits_for_one_short_try_only(database):
+    model, sent = make(database, Temporary("slow"), reply('{"ok": 1}'))
+
+    with pytest.raises(ModelError):
+        model.ask("follow up", "system text", "user text", SCHEMA, lambda data: "ok" in data)
+    assert len(sent) == 1 and model.waits == [30]

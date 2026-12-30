@@ -6,15 +6,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import psycopg
-
-import psycopg
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
 from app import config, rules, screen, worker
 from app.ai.client import Model, ModelError
-from app.routes import advert, candidates, chat, letters, manager, public, sample
+from app.routes import advert, candidates, chat, decisions, letters, manager, public, sample
 
 
 def create_app(database_url=None, static_dir=None, session_secret=None, model=None, files_dir=None):
@@ -39,6 +37,7 @@ def create_app(database_url=None, static_dir=None, session_secret=None, model=No
     app.include_router(public.router)
     app.include_router(manager.router)
     app.include_router(candidates.router)
+    app.include_router(decisions.router)
     app.include_router(chat.router)
     app.include_router(letters.router)
     app.include_router(advert.router)
