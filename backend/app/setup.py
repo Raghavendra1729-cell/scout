@@ -15,7 +15,7 @@ CHANGEABLE = ["jobs", "candidates", "screenings", "interviews", "drafts"]
 
 
 def run(owner_url, app_password):
-    schema = (Path(__file__).parent / "schema.sql").read_text()
+    schema = (Path(__file__).parent / "models" / "schema.sql").read_text()
     user = sql.Identifier(APP_USER)
 
     with psycopg.connect(owner_url) as connection:

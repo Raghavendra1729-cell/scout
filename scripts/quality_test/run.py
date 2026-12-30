@@ -9,8 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[2] / "backend"))
 
-from app.ai import prompts  # noqa: E402
-from app.ai.client import Model  # noqa: E402
+from app.services.ai import prompts  # noqa: E402
+from app.services.ai.client import Model  # noqa: E402
 
 TODAY = "2026-12-30"
 RULE = "Can write clear, polite emails without mistakes"

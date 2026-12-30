@@ -4,7 +4,7 @@ import time
 
 from fastapi.testclient import TestClient
 
-from app import db
+from app.models import db
 from test_batch import cv, listing, send
 from test_screening import make_job
 

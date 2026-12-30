@@ -4,7 +4,7 @@ import threading
 
 import pytest
 
-from app import answers, extract, hide, mask
+from app.services import answers, extract, hide, mask
 from files import lines, pdf, word
 from test_advert import send_application
 from test_applicant_privacy import BARE, applied

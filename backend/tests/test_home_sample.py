@@ -1,5 +1,7 @@
 """The home screen's waiting list, the sample job, and trying the chat as a sample candidate."""
 
+from app.models import db
+
 from test_chat import ANSWERS, GOOD, finish, interviewed
 from test_decisions import decide
 from test_batch import listing
@@ -163,7 +165,7 @@ def test_the_sample_job_is_ready_to_click_and_checked_like_any_other(manager, da
 
 def test_resetting_the_sample_keeps_the_old_record_out_of_sight(manager, database):
     first = manager.post("/api/sample").json()["id"]
-    with __import__("app").db.connect(database["app"]) as connection:
+    with db.connect(database["app"]) as connection:
         connection.execute("update jobs set created_at = now() - interval '5 minutes'")
 
     second = manager.post("/api/sample/reset").json()["id"]

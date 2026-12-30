@@ -7,7 +7,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import screen, worker
+from app.services import screen, worker
 
 from files import lines, pdf
 from test_screening import RULES, TARGET, detail, make_job, rows, work

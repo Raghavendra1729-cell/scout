@@ -1,7 +1,8 @@
 """Adding a job from a file, Scout's questions, its draft, and refusing unfair rules. Fake AI."""
 
-from app import db, intake
-from app.ai import prompts
+from app.models import db
+from app.services import intake
+from app.services.ai import prompts
 
 from files import word
 
@@ -300,7 +301,7 @@ def test_scraps_that_ask_for_nothing_are_not_listed(manager, model):
 
 
 def test_a_line_a_pdf_only_wrapped_is_read_as_one():
-    from app.intake import split_lines
+    from app.services.intake import split_lines
 
     wrapped = ("- Give out medicines as per the doctor's prescription, keep the stock\n"
                "in order and make bills on the computer\n- Check expiry dates every week")
@@ -310,7 +311,7 @@ def test_a_line_a_pdf_only_wrapped_is_read_as_one():
 
 
 def test_short_notes_typed_one_per_line_stay_apart():
-    from app.intake import split_lines
+    from app.services.intake import split_lines
 
     assert split_lines("hindi is a must\n1 year in a shop\nown bike is good\nRequirements we will check on the very first day of work:\nown tools", []) == [
         "hindi is a must", "1 year in a shop", "own bike is good", "Requirements we will check on the very first day of work:", "own tools"]

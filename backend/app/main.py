@@ -10,9 +10,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
-from app import config, rules, screen, worker
-from app.ai.client import Model, ModelError
-from app.routes import advert, candidates, chat, decisions, jobs, letters, manager, public, sample
+from app import config
+from app.controllers import advert, candidates, chat, decisions, health, home, jobs, letters, sample
+from app.services import approval, screen, worker
+from app.services.ai.client import Model, ModelError
 
 
 def create_app(database_url=None, static_dir=None, session_secret=None, model=None, files_dir=None):
@@ -34,8 +35,8 @@ def create_app(database_url=None, static_dir=None, session_secret=None, model=No
     app.state.model = model or Model(*config.model_settings(), app.state.database_url)
     site = Path(static_dir or config.static_dir()).resolve()
 
-    app.include_router(public.router)
-    app.include_router(manager.router)
+    app.include_router(health.router)
+    app.include_router(home.router)
     app.include_router(jobs.router)
     app.include_router(candidates.router)
     app.include_router(decisions.router)
@@ -60,7 +61,7 @@ def create_app(database_url=None, static_dir=None, session_secret=None, model=No
     def model_failed(request, error):
         return JSONResponse({"detail": str(error)}, status_code=503)
 
-    @app.exception_handler(rules.NotAllowed)
+    @app.exception_handler(approval.NotAllowed)
     def not_allowed(request, error):
         return JSONResponse({"detail": error.message}, status_code=error.status)
 

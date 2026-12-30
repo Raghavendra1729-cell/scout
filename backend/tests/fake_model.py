@@ -1,6 +1,6 @@
 """Stands in for the AI: no network, no credits. It remembers what it was shown."""
 
-from app.ai.client import ModelError
+from app.services.ai.client import ModelError
 
 
 class FakeModel:

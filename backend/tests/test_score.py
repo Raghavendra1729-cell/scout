@@ -1,6 +1,6 @@
 """The match score: worked out by code from the results, so anyone can check it with a pencil."""
 
-from app import results
+from app.services import scoring
 from test_batch import cv, listing, send
 from test_decisions import decide
 from test_screening import TARGET, checked, detail, make_job, rows, work
@@ -13,23 +13,23 @@ def rule(kind, outcome, cv=None):
 def test_a_must_have_counts_double_and_only_met_rules_count():
     found = [rule("must", "met", "met"), rule("must", "not met", "not met"), rule("good", "met", "met")]
 
-    assert results.score(found, []) == {"now": 60, "cv": 60, "could_reach": 60}  # 3 of 5 points
+    assert scoring.score(found, []) == {"now": 60, "cv": 60, "could_reach": 60}  # 3 of 5 points
 
 
 def test_what_is_unclear_or_not_asked_yet_adds_nothing_but_is_not_lost():
     found = [rule("must", "met", "met"), rule("must", "unclear", "unclear")]
 
-    assert results.score(found, [{"kind": "must"}]) == {"now": 33, "cv": 33, "could_reach": 100}
+    assert scoring.score(found, [{"kind": "must"}]) == {"now": 33, "cv": 33, "could_reach": 100}
 
 
 def test_the_score_from_the_cv_alone_is_kept_next_to_the_one_after_the_chat():
     found = [rule("must", "met", "met"), rule("must", "met", "unclear"), rule("must", "met")]
 
-    assert results.score(found, []) == {"now": 100, "cv": 33, "could_reach": 100}
+    assert scoring.score(found, []) == {"now": 100, "cv": 33, "could_reach": 100}
 
 
 def test_nothing_to_score_gives_no_score():
-    assert results.score([], []) is None
+    assert scoring.score([], []) is None
 
 
 def test_the_page_and_the_list_show_the_same_score(manager, model):
@@ -70,7 +70,8 @@ def test_a_high_score_never_hides_a_must_have_that_is_not_met(manager, model):
 
 
 def test_the_score_at_the_time_is_kept_with_the_decision_and_ask_why_can_explain_it(manager, model, database):
-    from app import db, why
+    from app.models import db
+    from app.services import why
 
     model.answers = {"R1": ("met", TARGET)}
     seen = checked(manager)
@@ -91,13 +92,13 @@ def judged(outcome="met", kind="must", conflict=False, differs=False):
 
 
 def test_all_must_haves_met_and_nothing_different_suggests_an_offer():
-    found = results.suggestion([judged(), judged("unclear", "good"), judged("not met", "good")], [])
+    found = scoring.suggestion([judged(), judged("unclear", "good"), judged("not met", "good")], [])
 
     assert found["choice"] == "offer" and "Every must-have is met" in found["why"]
 
 
 def test_a_must_have_not_met_suggests_no_and_names_it():
-    found = results.suggestion([judged("not met"), judged("unclear")], [])
+    found = scoring.suggestion([judged("not met"), judged("unclear")], [])
 
     assert found["choice"] == "no" and "Has a licence" in found["why"]
 
@@ -107,15 +108,16 @@ def test_anything_open_or_told_differently_suggests_checking_first():
         ([judged("unclear")], []), ([judged("unclear", conflict=True)], []), ([judged(differs=True)], []),
         ([judged()], [{"kind": "must", "rule": "Works nights"}]),
     ]:
-        assert results.suggestion(found, to_ask)["choice"] == "check"
+        assert scoring.suggestion(found, to_ask)["choice"] == "check"
 
 
 def test_a_different_detail_about_a_good_to_have_does_not_hold_up_an_offer():
-    assert results.suggestion([judged(), judged(kind="good", differs=True)], [])["choice"] == "offer"
+    assert scoring.suggestion([judged(), judged(kind="good", differs=True)], [])["choice"] == "offer"
 
 
 def test_scout_suggests_only_after_the_chat_and_the_record_keeps_what_it_suggested(manager, visitor, model, database):
-    from app import db, why
+    from app.models import db
+    from app.services import why
     from test_chat import ANSWERS, GOOD, finish, interviewed
 
     before, chat = interviewed(manager, model)

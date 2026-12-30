@@ -60,7 +60,7 @@ def main():
         print("approving the draft unchanged:", status, "" if status == 201 else answer)
         out["jobs"][name] = {"questions": asked.get("questions"), "draft": drafted, "approve_status": status}
 
-    from app import fairness
+    from app.services import fairness
 
     print("\n===== typed by hand, one at a time")
     for wanted, texts in expected["typed_by_hand"].items():

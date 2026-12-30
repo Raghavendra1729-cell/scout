@@ -2,7 +2,7 @@
 
 import pytest
 
-from app import fairness
+from app.services import fairness
 
 
 @pytest.mark.parametrize("text", [

@@ -3,7 +3,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import auth, db
+from app.controllers import auth
+from app.models import db
 from app.main import create_app
 
 

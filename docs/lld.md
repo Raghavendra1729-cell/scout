@@ -4,12 +4,20 @@ Plain Python and plain SQL. No ORM, no agent framework, so every file can be exp
 
 ## Folders
 
-`backend/app/` the Python app, `backend/tests/` its tests, `frontend/src/` the web pages, `deploy/` the server files.
+MVC, plus services for the work itself:
+
+- `backend/app/models/` is the only place with SQL, about one file per table.
+- `frontend/src/` is the view.
+- `backend/app/controllers/` takes web requests and answers them.
+- `backend/app/services/` holds the recruiter's steps and the AI calls.
+
+Controllers use services and models, services use models, never the other way round. A test checks this.
+`backend/tests/` has the tests and `deploy/` the server files.
 [explain.md](explain.md) says what each file does, in one line.
 
 ## One place for AI calls
 
-`ai/client.py` has one function: give it a task name, input and JSON shape, get checked data back. It:
+`services/ai/client.py` has one function: give it a task name, input and JSON shape, get checked data back. It:
 
 - reads URL, model and key from `.env`; uses temperature 0 and a time limit;
 - checks the reply matches the shape, and tries once more if it does not, never a third time;

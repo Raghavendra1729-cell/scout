@@ -1,6 +1,6 @@
 """Adding a job, writing its rules and approving versions of them."""
 
-from app import db
+from app.models import db
 
 NURSE = {"title": "Ward nurse", "description": "Adult medical ward.\nNights and days."}
 REGISTERED = {"kind": "must", "text": "Current nursing registration"}

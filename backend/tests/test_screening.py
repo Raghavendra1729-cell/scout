@@ -2,8 +2,9 @@
 
 import pytest
 
-from app import db, worker
-from app.ai import prompts
+from app.models import db
+from app.services import worker
+from app.services.ai import prompts
 
 from files import lines, pdf
 

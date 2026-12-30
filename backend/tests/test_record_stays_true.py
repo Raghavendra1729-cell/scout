@@ -2,7 +2,8 @@
 
 import json
 
-from app import answers, db, follow_ups, why
+from app.models import db
+from app.services import answers, follow_ups, why
 from test_chat import ANSWERS, GOOD, finish, interviewed
 from test_decisions import decide
 from test_screening import RULES, TARGET, detail, make_job, work
@@ -99,7 +100,7 @@ def test_a_religious_reason_is_never_a_plain_no(manager, visitor, model):
 
 
 def test_a_guessed_gender_is_taken_out_of_a_reason():
-    from app import hide
+    from app.services import hide
 
     assert hide.neutral("Says she cannot work Sundays because of her church. I asked her.") == (
         "Says the candidate cannot work Sundays because of their church. I asked them.")

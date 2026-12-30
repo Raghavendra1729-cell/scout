@@ -2,7 +2,7 @@
 
 import pytest
 
-from app import chat, follow_ups
+from app.services import chat, follow_ups
 from test_chat import RULES, interviewed, say, scout_said
 from test_screening import detail, rows
 

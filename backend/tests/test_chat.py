@@ -2,8 +2,8 @@
 
 import datetime
 
-from app import mask
-from app.ai import prompts
+from app.services import mask
+from app.services.ai import prompts
 from test_batch import listing
 from test_decisions import decide
 from test_screening import TARGET, checked, detail, make_job, rows, work
@@ -136,7 +136,7 @@ def test_the_same_answer_sent_twice_is_saved_once(manager, visitor, model, datab
 def test_an_answer_saved_just_before_a_crash_is_followed_by_the_next_question(manager, visitor, model, database):
     seen, chat = interviewed(manager, model)
     visitor.post(f"{chat}/start")
-    from app import db
+    from app.models import db
 
     with db.connect(database["app"]) as connection:
         connection.execute("insert into messages (interview_id, sender, text, rule_id)"

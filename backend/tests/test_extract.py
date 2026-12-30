@@ -1,6 +1,6 @@
 import pytest
 
-from app import extract
+from app.services import extract
 
 from files import lines, pdf, word
 

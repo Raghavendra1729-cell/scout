@@ -4,7 +4,8 @@ import psycopg
 import pytest
 from psycopg import errors
 
-from app import db, events, setup
+from app import setup
+from app.models import db, events
 
 ADD_ONLY = ["events", "rule_versions", "rules", "results", "messages", "decisions", "llm_calls"]
 CHANGES = ["update {t} set created_at = now()", "delete from {t}", "truncate {t} cascade"]

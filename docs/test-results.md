@@ -8,7 +8,7 @@ All CVs and jobs are made up. Expected results were written before each run with
 
 | Test | Result |
 |---|---|
-| Automated tests, with a stand-in AI | 495 backend and 79 page tests pass |
+| Automated tests, with a stand-in AI | 496 backend and 79 page tests pass |
 | The demo from start to end in a browser, real model: a job from a PDF, 8 CVs, 3 chats, settle, yes, no, letters, ask why, advert, apply on a phone screen, rule change | Every step worked. What it found is under "The last run" |
 | Rules with a quality word, such as "good written English": 15 cases, 4 times each | 60 of 60 as expected |
 

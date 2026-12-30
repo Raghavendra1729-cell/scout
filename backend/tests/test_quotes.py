@@ -1,6 +1,6 @@
 import pytest
 
-from app import quotes
+from app.services import quotes
 
 TEXT = "Profile\nSold cloud accounting software\nsubscriptions to small\nbusinesses. Closed 118% of target."
 

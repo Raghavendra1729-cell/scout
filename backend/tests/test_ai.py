@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from app import db
-from app.ai.client import Model, ModelError, Temporary
+from app.models import db
+from app.services.ai.client import Model, ModelError, Temporary
 
 SCHEMA = {"type": "object"}
 

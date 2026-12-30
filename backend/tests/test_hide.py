@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from app import hide
+from app.services import hide
 
 NOTHING = {"names": [], "addresses": [], "birth_or_age": [], "gender": []}
 
