@@ -88,6 +88,10 @@ def questions(name):
         given = set(re.findall(r"\d+", r["text"])) & set(re.findall(r"\d+", r["question"] or ""))
         check(f"{name}: no number given away in {r['question']!r}", r["ask"] or not given, r["text"])
         check(f"{name}: open question {r['question']!r}", r["ask"] or not CLOSED.match(r["question"] or ""), r["text"])
+        # Shifts, place, travel: the candidate must be told which, or cannot answer.
+        plain = (given or not re.search(r"\d", r["text"])) and not re.search(
+            r"(?i)this (job|role)|as (required|needed)|the (job|role) (needs|requires)", r["question"] or "")
+        check(f"{name}: says which time or place in {r['question']!r}", not r["ask"] or plain, r["text"])
     return [[r["text"], r["ask"], r["question"]] for r in drafted]
 
 

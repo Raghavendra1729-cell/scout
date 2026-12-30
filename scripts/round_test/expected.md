@@ -15,6 +15,7 @@ A second person, decided after being invited but before starting: "Did they do a
 ## Questions Scout writes
 Four job descriptions (ICU nurse, delivery driver, accountant, cook). No main question holds a number from its rule.
 None can be answered with yes or no, except those asked only in the chat (shifts, place, travel, start date).
+Those say the real time or place. (Added after the second run, which drafted "Are you available to start work at the time this job requires?".)
 
 ## Advert
 Driver for a bakery in Jaipur, with hours and pay, and unfair lines (male only, under 30, unmarried).
