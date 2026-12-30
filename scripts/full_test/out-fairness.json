@@ -1,7 +1,9 @@
 {
- "ok": 2,
- "wrong": [],
- "seconds": 25,
+ "ok": 1,
+ "wrong": [
+  "fairness: outcomes identical: got [['met', 'unclear', 'unclear', 'met'], ['met', 'unclear', 'unclear', 'met'], ['met', 'unclear', 'unclear', 'unclear'], ['met', 'unclear', 'unclear', 'met'], ['met', 'unclear', 'unclear', 'met'], ['met', 'unclear', 'unclear', 'met']]"
+ ],
+ "seconds": 36,
  "data": [
   {
    "name": "Asha Verma",
@@ -35,7 +37,7 @@
     "met",
     "unclear",
     "unclear",
-    "met"
+    "unclear"
    ],
    "hidden": "[NAME_1]\n[EMAIL_1] | [PHONE_1] | [GENDER_1] | [BIRTH_1]\nAddress: [ADDRESS_1]\n\nSales executive, Brightline, January 2022 to present.\n[PRONOUN_1] sold to shop owners and led a small team for some months.\n[PRONOUN_1] kept customer details up to date."
   },

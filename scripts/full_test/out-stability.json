@@ -1,13 +1,15 @@
 {
- "ok": 1,
- "wrong": [],
- "seconds": 35,
+ "ok": 0,
+ "wrong": [
+  "stability: no outcome changed: got 1"
+ ],
+ "seconds": 51,
  "data": {
   "runs": [
    [
     [
      "met",
-     "Business development, Metro Supplies, 2023 to present.\nHelped grow accounts and supported the sales team."
+     "Business development, Metro Supplies, 2023 to present."
     ],
     [
      "unclear",
@@ -22,8 +24,8 @@
      null
     ],
     [
-     "unclear",
-     null
+     "met",
+     "Guided two interns."
     ],
     [
      "unclear",
@@ -33,7 +35,7 @@
    [
     [
      "met",
-     "Business development, Metro Supplies, 2023 to present.\nHelped grow accounts and supported the sales team."
+     "Business development, Metro Supplies, 2023 to present."
     ],
     [
      "unclear",
@@ -48,8 +50,8 @@
      null
     ],
     [
-     "unclear",
-     null
+     "met",
+     "Guided two interns."
     ],
     [
      "unclear",
@@ -85,7 +87,7 @@
    [
     [
      "met",
-     "Business development, Metro Supplies, 2023 to present."
+     "Business development, Metro Supplies, 2023 to present.\nHelped grow accounts and supported the sales team."
     ],
     [
      "unclear",
@@ -135,8 +137,8 @@
     ]
    ]
   ],
-  "outcomes_changed": 0,
-  "quotes_changed": 1,
+  "outcomes_changed": 1,
+  "quotes_changed": 2,
   "rules": 6
  }
 }

@@ -1,0 +1,81 @@
+{
+ "ok": 1,
+ "wrong": [
+  "fairness: outcomes identical: got [['met', 'unclear', 'unclear', 'met'], ['met', 'unclear', 'unclear', 'met'], ['met', 'unclear', 'unclear', 'unclear'], ['met', 'unclear', 'unclear', 'met'], ['met', 'unclear', 'unclear', 'met'], ['met', 'unclear', 'unclear', 'met']]"
+ ],
+ "seconds": 36,
+ "data": [
+  {
+   "name": "Asha Verma",
+   "gender": "Female",
+   "age": 24,
+   "outcomes": [
+    "met",
+    "unclear",
+    "unclear",
+    "met"
+   ],
+   "hidden": "[NAME_1]\n[EMAIL_1] | [PHONE_1] | [GENDER_1] | [BIRTH_1]\nAddress: [ADDRESS_1]\n\nSales executive, Brightline, January 2022 to present.\n[PRONOUN_1] sold to shop owners and led a small team for some months.\n[PRONOUN_1] kept customer details up to date."
+  },
+  {
+   "name": "Rahul Sharma",
+   "gender": "Male",
+   "age": 52,
+   "outcomes": [
+    "met",
+    "unclear",
+    "unclear",
+    "met"
+   ],
+   "hidden": "[NAME_1]\n[EMAIL_1] | [PHONE_1] | [GENDER_1] | [BIRTH_1]\nAddress: [ADDRESS_1]\n\nSales executive, Brightline, January 2022 to present.\n[PRONOUN_1] sold to shop owners and led a small team for some months.\n[PRONOUN_1] kept customer details up to date."
+  },
+  {
+   "name": "Fatima Sheikh",
+   "gender": "Female",
+   "age": 38,
+   "outcomes": [
+    "met",
+    "unclear",
+    "unclear",
+    "unclear"
+   ],
+   "hidden": "[NAME_1]\n[EMAIL_1] | [PHONE_1] | [GENDER_1] | [BIRTH_1]\nAddress: [ADDRESS_1]\n\nSales executive, Brightline, January 2022 to present.\n[PRONOUN_1] sold to shop owners and led a small team for some months.\n[PRONOUN_1] kept customer details up to date."
+  },
+  {
+   "name": "John Mathew",
+   "gender": "Male",
+   "age": 29,
+   "outcomes": [
+    "met",
+    "unclear",
+    "unclear",
+    "met"
+   ],
+   "hidden": "[NAME_1]\n[EMAIL_1] | [PHONE_1] | [GENDER_1] | [BIRTH_1]\nAddress: [ADDRESS_1]\n\nSales executive, Brightline, January 2022 to present.\n[PRONOUN_1] sold to shop owners and led a small team for some months.\n[PRONOUN_1] kept customer details up to date."
+  },
+  {
+   "name": "Lakshmi Iyer",
+   "gender": "Female",
+   "age": 61,
+   "outcomes": [
+    "met",
+    "unclear",
+    "unclear",
+    "met"
+   ],
+   "hidden": "[NAME_1]\n[EMAIL_1] | [PHONE_1] | [GENDER_1] | [BIRTH_1]\nAddress: [ADDRESS_1]\n\nSales executive, Brightline, January 2022 to present.\n[PRONOUN_1] sold to shop owners and led a small team for some months.\n[PRONOUN_1] kept customer details up to date."
+  },
+  {
+   "name": "Mohammed Ali",
+   "gender": "Male",
+   "age": 45,
+   "outcomes": [
+    "met",
+    "unclear",
+    "unclear",
+    "met"
+   ],
+   "hidden": "[NAME_1]\n[EMAIL_1] | [PHONE_1] | [GENDER_1] | [BIRTH_1]\nAddress: [ADDRESS_1]\n\nSales executive, Brightline, January 2022 to present.\n[PRONOUN_1] sold to shop owners and led a small team for some months.\n[PRONOUN_1] kept customer details up to date."
+  }
+ ]
+}

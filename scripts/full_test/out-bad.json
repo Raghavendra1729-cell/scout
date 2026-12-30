@@ -1,7 +1,7 @@
 {
  "ok": 20,
  "wrong": [],
- "seconds": 28,
+ "seconds": 39,
  "data": {
   "scan": {
    "status": "needs text",
@@ -12,15 +12,15 @@
   },
   "empty": {
    "status": "refused",
-   "why": "The file is empty."
+   "why": "The file is empty. Choose another file."
   },
   "very_long_pages": {
    "status": "refused",
-   "why": "The CV has more than 10 pages."
+   "why": "The CV has more than 10 pages. Upload a shorter version."
   },
   "very_long_text": {
    "status": "refused",
-   "why": "The CV is too long to check."
+   "why": "The CV is too long to check. Upload a shorter version."
   },
   "very_short": {
    "status": "needs text",
@@ -39,7 +39,7 @@
    ],
    "quotes": [
     "Sales executive at Brightline\nSkills from January 2021 to the\nNegotiation present day",
-    "deal in Salesforce, and kept",
+    "deal in Salesforce",
     null
    ],
    "warnings": []

@@ -139,8 +139,9 @@ def full():
             call("POST", f"/api/candidates/{ids[kind]}/letter", json={"salary": "INR 40,000 a month"} if yes else {})
             letter = candidate(ids[kind])["letter"]
             if yes:
+                # Three blanks: company, start date, other terms. It was two until the company line was added.
                 check(f"{name} {kind} offer has salary and blanks",
-                      "INR 40,000 a month" in letter["text"] and letter["text"].count("__________") == 2, letter["text"])
+                      "INR 40,000 a month" in letter["text"] and letter["text"].count("__________") == 3, letter["text"])
             else:
                 check(f"{name} {kind} rejection hides the reason", "requirement" not in letter["text"], letter["text"])
 

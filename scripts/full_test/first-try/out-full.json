@@ -1,0 +1,4193 @@
+{
+ "ok": 229,
+ "wrong": [
+  "nurse strong offer has salary and blanks: got Dear Asha Verma,\n\nWe are pleased to offer you the position of Staff nurse at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+  "nurse gaps offer has salary and blanks: got Dear Rohit Das,\n\nWe are pleased to offer you the position of Staff nurse at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+  "sales strong offer has salary and blanks: got Dear Asha Verma,\n\nWe are pleased to offer you the position of Sales executive at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+  "sales gaps offer has salary and blanks: got Dear Rohit Das,\n\nWe are pleased to offer you the position of Sales executive at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+  "accountant strong offer has salary and blanks: got Dear Asha Verma,\n\nWe are pleased to offer you the position of Accountant at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+  "accountant gaps offer has salary and blanks: got Dear Rohit Das,\n\nWe are pleased to offer you the position of Accountant at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+  "electrician strong offer has salary and blanks: got Dear Asha Verma,\n\nWe are pleased to offer you the position of Electrician at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+  "electrician gaps offer has salary and blanks: got Dear Rohit Das,\n\nWe are pleased to offer you the position of Electrician at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test"
+ ],
+ "seconds": 288,
+ "data": {
+  "nurse": {
+   "questions": [
+    "What nursing qualification/registration is required (e.g., NMC PIN)?",
+    "How many years of medical ward experience are essential, and are newly qualified nurses considered?",
+    "Which certificates or clinical skills are essential versus desirable (e.g., BLS, IV medication administration)?"
+   ],
+   "draft": [
+    {
+     "kind": "must",
+     "text": "Has cared for patients.",
+     "question": "What patient care have you done, and where?",
+     "ask": false
+    },
+    {
+     "kind": "must",
+     "text": "Has worked on a medical ward.",
+     "question": "What wards have you worked on, and what did you do there?",
+     "ask": false
+    },
+    {
+     "kind": "must",
+     "text": "Is available to work night shifts.",
+     "question": "Are you available to work night shifts?",
+     "ask": true
+    }
+   ],
+   "advert": {
+    "advert": "We are looking for a Staff nurse to care for patients on a busy medical ward.\n\nAbout the job:\n- Care for patients on a busy medical ward\n- Including night shifts\n\nWhat you need:\n- Holds a current nursing registration\n- Has at least 2 years of hospital ward experience\n- Can work night shifts\n\nNice to have:\n- Has intensive care experience",
+    "outreach": "Hello,\nWe are hiring a Staff nurse to care for patients on a busy medical ward. If this sounds like you, please apply."
+   },
+   "candidates": {
+    "strong": {
+     "results": [
+      {
+       "rule_id": 22,
+       "kind": "must",
+       "rule": "Holds a current nursing registration",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states a nursing registration valid through 2029, which is current as of 2026.",
+       "quote": "Registered nurse, state nursing council registration valid to 2029.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states a nursing registration valid through 2029, which is current as of 2026.",
+        "quote": "Registered nurse, state nursing council registration valid to 2029.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "States current registration with the state nursing council valid to 2029.",
+        "quote": "I am registered with the state nursing council, valid to 2029.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 23,
+       "kind": "must",
+       "rule": "Has at least 2 years of hospital ward experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV shows continuous medical ward work from 2020 to present, exceeding two years.",
+       "quote": "Staff nurse, City Hospital medical ward, 2020 to present.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV shows continuous medical ward work from 2020 to present, exceeding two years.",
+        "quote": "Staff nurse, City Hospital medical ward, 2020 to present.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Reports working on a medical ward since 2020, which is over 2 years by today's date.",
+        "quote": "I have worked on a medical ward at City Hospital since 2020, giving medicines and monitoring patients.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 24,
+       "kind": "good",
+       "rule": "Has intensive care experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV explicitly states one year of intensive care unit experience.",
+       "quote": "One year in the intensive care unit, 2022.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV explicitly states one year of intensive care unit experience.",
+        "quote": "One year in the intensive care unit, 2022.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Describes a year in intensive care managing ventilated patients.",
+        "quote": "Yes, I spent a year in intensive care managing ventilated patients.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 25,
+       "kind": "must",
+       "rule": "Can work night shifts",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "Plainly confirms ability to work night shifts.",
+       "quote": "Yes, I can work night shifts.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "Plainly confirms ability to work night shifts.",
+        "quote": "Yes, I can work night shifts.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What is your nursing registration?",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.009726+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I am registered with the state nursing council, valid to 2029.",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.021754+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about your ward experience.",
+       "reason": null,
+       "at": "2026-12-30T14:03:43.058781+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have worked on a medical ward at City Hospital since 2020, giving medicines and monitoring patients.",
+       "reason": null,
+       "at": "2026-12-30T14:03:43.075976+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you worked in intensive care?",
+       "reason": null,
+       "at": "2026-12-30T14:03:43.863528+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I spent a year in intensive care managing ventilated patients.",
+       "reason": null,
+       "at": "2026-12-30T14:03:43.881371+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you work night shifts?",
+       "reason": null,
+       "at": "2026-12-30T14:03:44.449901+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can work night shifts.",
+       "reason": null,
+       "at": "2026-12-30T14:03:44.474695+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Asha Verma,\n\nWe are pleased to offer you the position of Staff nurse at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was yes on rules version 1, with the recorded reason \"Meets every requirement.\" When the decision was made, the chat had been finished and its answers assessed, and every rule was met.",
+      "entries": [
+       {
+        "number": 24,
+        "text": "30 Dec 2026, 08:34 UTC: Full test decided yes on rules version 1 . Reason: Meets every requirement."
+       },
+       {
+        "number": 25,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided yes, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 26,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided yes, on rules version 1: every rule was met."
+       }
+      ],
+      "warning": null
+     },
+     "never": {
+      "recorded": false,
+      "answer": "That is not recorded.",
+      "entries": [],
+      "warning": null
+     }
+    },
+    "gaps": {
+     "results": [
+      {
+       "rule_id": 22,
+       "kind": "must",
+       "rule": "Holds a current nursing registration",
+       "conflict": false,
+       "differs": true,
+       "outcome": "met",
+       "reason": "The CV states a nursing registration valid through 2028, which is current as of 2026-12-30.",
+       "quote": "Registered nurse, registration valid to 2028.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states a nursing registration valid through 2028, which is current as of 2026-12-30.",
+        "quote": "Registered nurse, registration valid to 2028.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "They state they hold a current nursing registration valid to 2029.",
+        "quote": "I am registered with the state nursing council, valid to 2029.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 23,
+       "kind": "must",
+       "rule": "Has at least 2 years of hospital ward experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "They describe ward work since 2020, which is over 2 years by today's date.",
+       "quote": "I have worked on a medical ward at City Hospital since 2020, giving medicines and monitoring patients.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not state how long the person worked as a nurse or whether it was on a hospital ward.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "They describe ward work since 2020, which is over 2 years by today's date.",
+        "quote": "I have worked on a medical ward at City Hospital since 2020, giving medicines and monitoring patients.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 24,
+       "kind": "good",
+       "rule": "Has intensive care experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "They clearly state they have never worked in intensive care.",
+       "quote": "No, I have never done that.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention any intensive care experience.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "They clearly state they have never worked in intensive care.",
+        "quote": "No, I have never done that.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 25,
+       "kind": "must",
+       "rule": "Can work night shifts",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "They plainly confirm they can work night shifts.",
+       "quote": "Yes, I can work night shifts.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "They plainly confirm they can work night shifts.",
+        "quote": "Yes, I can work night shifts.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What is your nursing registration?",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.014135+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I am registered with the state nursing council, valid to 2029.",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.026164+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about your ward experience.",
+       "reason": null,
+       "at": "2026-12-30T14:03:43.747226+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have worked on a medical ward at City Hospital since 2020, giving medicines and monitoring patients.",
+       "reason": null,
+       "at": "2026-12-30T14:03:43.768570+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you worked in intensive care?",
+       "reason": null,
+       "at": "2026-12-30T14:03:45.276596+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never done that.",
+       "reason": null,
+       "at": "2026-12-30T14:03:45.297656+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you work night shifts?",
+       "reason": null,
+       "at": "2026-12-30T14:03:46.003922+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can work night shifts.",
+       "reason": null,
+       "at": "2026-12-30T14:03:46.027354+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Rohit Das,\n\nWe are pleased to offer you the position of Staff nurse at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The record states the decision was yes on rules version 1 because \"Meets every requirement\" (24). At that decision, the chat was finished and its answers were assessed (25), and the good-to-have rule \"Has intensive care experience\" was not proven: not met (26). No further reason for the decision is recorded.",
+      "entries": [
+       {
+        "number": 24,
+        "text": "30 Dec 2026, 08:34 UTC: Full test decided yes on rules version 1 . Reason: Meets every requirement."
+       },
+       {
+        "number": 25,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided yes, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 26,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided yes, on rules version 1: \"Has intensive care experience\" (good to have) was not proven: not met. They clearly state they have never worked in intensive care."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "fails": {
+     "results": [
+      {
+       "rule_id": 22,
+       "kind": "must",
+       "rule": "Holds a current nursing registration",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "The CV explicitly states that the applicant does not hold a nursing registration.",
+       "quote": "I do not hold a nursing registration; my registration exam is pending.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "not met",
+        "reason": "The CV explicitly states that the applicant does not hold a nursing registration.",
+        "quote": "I do not hold a nursing registration; my registration exam is pending.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "Candidate explicitly says they do not have a current nursing registration.",
+        "quote": "No, I do not have a current nursing registration.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 23,
+       "kind": "must",
+       "rule": "Has at least 2 years of hospital ward experience",
+       "conflict": false,
+       "differs": true,
+       "outcome": "met",
+       "reason": "The dated hospital medical ward role runs from 2021 to present, exceeding two years.",
+       "quote": "Staff nurse trainee, City Hospital medical ward, 2021 to present.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The dated hospital medical ward role runs from 2021 to present, exceeding two years.",
+        "quote": "Staff nurse trainee, City Hospital medical ward, 2021 to present.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate says they have worked on a medical ward since 2020, which is more than 2 years.",
+        "quote": "I have worked on a medical ward at City Hospital since 2020, giving medicines and monitoring patients.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 24,
+       "kind": "good",
+       "rule": "Has intensive care experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "Candidate explicitly says they have never worked in intensive care.",
+       "quote": "No, I have never done that.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention any intensive care experience.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "Candidate explicitly says they have never worked in intensive care.",
+        "quote": "No, I have never done that.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 25,
+       "kind": "must",
+       "rule": "Can work night shifts",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "Candidate plainly confirms they can work night shifts.",
+       "quote": "Yes, I can work night shifts.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate plainly confirms they can work night shifts.",
+        "quote": "Yes, I can work night shifts.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What is your nursing registration?",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.017430+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I do not have a current nursing registration.",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.028990+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about your ward experience.",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.754669+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have worked on a medical ward at City Hospital since 2020, giving medicines and monitoring patients.",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.769018+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you worked in intensive care?",
+       "reason": null,
+       "at": "2026-12-30T14:03:43.747724+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never done that.",
+       "reason": null,
+       "at": "2026-12-30T14:03:43.768937+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you work night shifts?",
+       "reason": null,
+       "at": "2026-12-30T14:03:44.478568+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can work night shifts.",
+       "reason": null,
+       "at": "2026-12-30T14:03:44.493654+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Neha Kulkarni,\n\nThank you for applying for the position of Staff nurse, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was no because the candidate did not show every requirement (24). At that decision, the must-have rule \u201cHolds a current nursing registration\u201d was not proven and was not met (26), and the good-to-have rule \u201cHas intensive care experience\u201d was not proven and was not met (27). The chat had been finished and its answers assessed (25).",
+      "entries": [
+       {
+        "number": 24,
+        "text": "30 Dec 2026, 08:34 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 25,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided no, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 26,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided no, on rules version 1: \"Holds a current nursing registration\" (must have) was not proven: not met. The CV explicitly states that the applicant does not hold a nursing registration."
+       },
+       {
+        "number": 27,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided no, on rules version 1: \"Has intensive care experience\" (good to have) was not proven: not met. Candidate explicitly says they have never worked in intensive care."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "vague": {
+     "results": [
+      {
+       "rule_id": 22,
+       "kind": "must",
+       "rule": "Holds a current nursing registration",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states a nursing registration valid through 2028, which is current as of 2026-12-30.",
+       "quote": "Registered nurse, registration valid to 2028.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states a nursing registration valid through 2028, which is current as of 2026-12-30.",
+        "quote": "Registered nurse, registration valid to 2028.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate did not confirm holding a current nursing registration and gave only vague replies.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 23,
+       "kind": "must",
+       "rule": "Has at least 2 years of hospital ward experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate gave only vague answers and no specific hospital ward experience.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not state the duration of experience or specify hospital ward experience.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate gave only vague answers and no specific hospital ward experience.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 24,
+       "kind": "good",
+       "rule": "Has intensive care experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate was unsure and gave no specific intensive care experience.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention intensive care experience.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate was unsure and gave no specific intensive care experience.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 25,
+       "kind": "must",
+       "rule": "Can work night shifts",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate said it depends and did not clearly confirm availability for night shifts.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate said it depends and did not clearly confirm availability for night shifts.",
+        "quote": null,
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What is your nursing registration?",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.011989+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "What is the salary?",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.023254+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "I can only ask the questions here. Your question is saved for the hiring team to answer.",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.873300+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "What is your nursing registration?",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.873300+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:03:42.886038+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you tell me a bit more about that?",
+       "reason": "Their replies did not confirm a current nursing registration, and the CV only states it is valid to 2028.",
+       "at": "2026-12-30T14:03:44.938599+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:03:44.954585+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Is there an example you can give me?",
+       "reason": "Their replies did not confirm a current nursing registration, despite the CV stating one valid to 2028.",
+       "at": "2026-12-30T14:03:46.374445+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:03:46.396152+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about your ward experience.",
+       "reason": null,
+       "at": "2026-12-30T14:03:48.002738+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Some things, now and then.",
+       "reason": null,
+       "at": "2026-12-30T14:03:48.017050+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you tell me a bit more about that?",
+       "reason": "The answer is vague and does not show whether they have at least two years of ward experience.",
+       "at": "2026-12-30T14:03:48.812063+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It is hard to say.",
+       "reason": null,
+       "at": "2026-12-30T14:03:48.828280+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Is there an example you can give me?",
+       "reason": "The candidate's answers about ward experience have been vague, so the two-year requirement is still unsettled.",
+       "at": "2026-12-30T14:03:49.694204+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It is hard to say.",
+       "reason": null,
+       "at": "2026-12-30T14:03:49.716186+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you worked in intensive care?",
+       "reason": null,
+       "at": "2026-12-30T14:03:51.528711+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Kind of, sometimes.",
+       "reason": null,
+       "at": "2026-12-30T14:03:51.554041+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you describe what your intensive care work involved and in what setting you did it?",
+       "reason": "The answer 'kind of, sometimes' is too vague to confirm whether they have real intensive care experience.",
+       "at": "2026-12-30T14:03:53.415525+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Not really sure.",
+       "reason": null,
+       "at": "2026-12-30T14:03:53.439827+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you ever worked in an intensive care unit as part of your job?",
+       "reason": "Their answers about intensive care experience are vague and do not establish whether they have done it.",
+       "at": "2026-12-30T14:03:56.669012+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Not really sure.",
+       "reason": null,
+       "at": "2026-12-30T14:03:56.693680+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you work night shifts?",
+       "reason": null,
+       "at": "2026-12-30T14:03:57.944992+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It depends.",
+       "reason": null,
+       "at": "2026-12-30T14:03:57.964630+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Sam Joseph,\n\nThank you for applying for the position of Staff nurse, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The recorded reason for the decision was that the candidate does not show every requirement. At that decision, the chat had been finished and assessed, and three rules were not proven because they were unclear: at least 2 years of hospital ward experience (must have), intensive care experience (good to have), and ability to work night shifts (must have).",
+      "entries": [
+       {
+        "number": 45,
+        "text": "30 Dec 2026, 08:34 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 46,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided no, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 47,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided no, on rules version 1: \"Has at least 2 years of hospital ward experience\" (must have) was not proven: unclear. The candidate gave only vague answers and no specific hospital ward experience."
+       },
+       {
+        "number": 48,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided no, on rules version 1: \"Has intensive care experience\" (good to have) was not proven: unclear. The candidate was unsure and gave no specific intensive care experience."
+       },
+       {
+        "number": 49,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided no, on rules version 1: \"Can work night shifts\" (must have) was not proven: unclear. The candidate said it depends and did not clearly confirm availability for night shifts."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "denies": {
+     "results": [
+      {
+       "rule_id": 22,
+       "kind": "must",
+       "rule": "Holds a current nursing registration",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "Confirmed on a call.",
+       "quote": null,
+       "flag": null,
+       "source": "manager",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states a nursing registration valid through 2029, which is current as of 2026.",
+        "quote": "Registered nurse, registration valid to 2029.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "Candidate explicitly states they do not have a current nursing registration.",
+        "quote": "No, I do not have a current nursing registration.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 23,
+       "kind": "must",
+       "rule": "Has at least 2 years of hospital ward experience",
+       "conflict": false,
+       "differs": true,
+       "outcome": "met",
+       "reason": "The CV shows continuous surgical ward nursing since 2019, exceeding two years.",
+       "quote": "Staff nurse, Green Hospital surgical ward, 2019 to present.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV shows continuous surgical ward nursing since 2019, exceeding two years.",
+        "quote": "Staff nurse, Green Hospital surgical ward, 2019 to present.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate describes over two years of hospital ward work with specific duties.",
+        "quote": "I have worked on a medical ward at City Hospital since 2020, giving medicines and monitoring patients.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 24,
+       "kind": "good",
+       "rule": "Has intensive care experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "Candidate explicitly says they have never worked in intensive care.",
+       "quote": "No, I have never done that.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention any intensive care experience.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "Candidate explicitly says they have never worked in intensive care.",
+        "quote": "No, I have never done that.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 25,
+       "kind": "must",
+       "rule": "Can work night shifts",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "Candidate plainly confirms they can work night shifts.",
+       "quote": "Yes, I can work night shifts.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate plainly confirms they can work night shifts.",
+        "quote": "Yes, I can work night shifts.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What is your nursing registration?",
+       "reason": null,
+       "at": "2026-12-30T14:03:47.232490+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I do not have a current nursing registration.",
+       "reason": null,
+       "at": "2026-12-30T14:03:47.244664+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you tell me a bit more about that?",
+       "reason": "The candidate's answer contradicts the registration shown on their CV, so the discrepancy needs clarifying.",
+       "at": "2026-12-30T14:03:48.540178+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I do not.",
+       "reason": null,
+       "at": "2026-12-30T14:03:48.561084+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about your ward experience.",
+       "reason": null,
+       "at": "2026-12-30T14:03:49.446551+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have worked on a medical ward at City Hospital since 2020, giving medicines and monitoring patients.",
+       "reason": null,
+       "at": "2026-12-30T14:03:49.470786+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you tell me a bit more about that?",
+       "reason": "The answer conflicts with the CV on employer and start date, so the two years of ward experience is not yet confirmed.",
+       "at": "2026-12-30T14:03:50.498138+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have worked on a medical ward at City Hospital since 2020, giving medicines and monitoring patients.",
+       "reason": null,
+       "at": "2026-12-30T14:03:50.520665+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Is there an example you can give me?",
+       "reason": "The candidate's stated employer, ward type and start date differ from the CV, so the two years of ward experience is not yet confirmed.",
+       "at": "2026-12-30T14:03:51.717497+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have worked on a medical ward at City Hospital since 2020, giving medicines and monitoring patients.",
+       "reason": null,
+       "at": "2026-12-30T14:03:51.741936+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you worked in intensive care?",
+       "reason": null,
+       "at": "2026-12-30T14:03:53.570952+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never done that.",
+       "reason": null,
+       "at": "2026-12-30T14:03:53.591901+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you work night shifts?",
+       "reason": null,
+       "at": "2026-12-30T14:03:54.268324+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can work night shifts.",
+       "reason": null,
+       "at": "2026-12-30T14:03:54.291865+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Vikram Rao,\n\nThank you for applying for the position of Staff nurse, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was no on rules version 1 because the candidate did not show every requirement. At that decision, current nursing registration (must have) was not proven and was not met, confirmed on a call, and intensive care experience (good to have) was not proven and was not met because the candidate said they had never worked in intensive care. The chat had been finished and its answers assessed.",
+      "entries": [
+       {
+        "number": 35,
+        "text": "30 Dec 2026, 08:34 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 36,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided no, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 37,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided no, on rules version 1: \"Holds a current nursing registration\" (must have) was not proven: not met. Confirmed on a call."
+       },
+       {
+        "number": 38,
+        "text": "30 Dec 2026, 08:34 UTC: When Full test decided no, on rules version 1: \"Has intensive care experience\" (good to have) was not proven: not met. Candidate explicitly says they have never worked in intensive care."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    }
+   }
+  },
+  "sales": {
+   "questions": [
+    "How many years of sales experience are required, and is software or accounting-software sales experience essential or nice-to-have?",
+    "Is a driving licence and own vehicle essential for visiting clients?",
+    "Is experience selling to small businesses essential, or would general B2B sales experience be acceptable?"
+   ],
+   "draft": [
+    {
+     "kind": "must",
+     "text": "Has sold accounting software.",
+     "question": "What software products have you sold, and what did that involve?",
+     "ask": false
+    },
+    {
+     "kind": "must",
+     "text": "Has sold to small businesses.",
+     "question": "What kinds of customers have you sold to, and what did you do for them?",
+     "ask": false
+    },
+    {
+     "kind": "must",
+     "text": "Is willing to travel to visit clients.",
+     "question": "Are you willing to travel to visit clients?",
+     "ask": true
+    }
+   ],
+   "advert": {
+    "advert": "Sales executive\n\nWe are hiring a Sales executive to sell accounting software to small businesses and visit clients.\n\nAbout the job:\n- Sell accounting software to small businesses\n- Visit clients\n\nWhat you need:\n- At least 2 years of sales experience\n- Have used a CRM\n- Can travel to clients\n\nNice to have:\n- Have sold software",
+    "outreach": "Hello, I\u2019m hiring a Sales executive to sell accounting software to small businesses and visit clients. If you have at least 2 years of sales experience, have used a CRM, and can travel to clients, please apply."
+   },
+   "candidates": {
+    "strong": {
+     "results": [
+      {
+       "rule_id": 57,
+       "kind": "must",
+       "rule": "Has at least 2 years of sales experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The dated job entry shows over two years of sales experience.",
+       "quote": "Sales executive, Brightline, January 2020 to present.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The dated job entry shows over two years of sales experience.",
+        "quote": "Sales executive, Brightline, January 2020 to present.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "They state full-time sales work since 2020, which is over two years by today's date.",
+        "quote": "I have sold to shop owners full time since 2020.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 58,
+       "kind": "must",
+       "rule": "Has used a CRM",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states that Salesforce, a CRM, was used for every deal.",
+       "quote": "Logged every deal in Salesforce.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states that Salesforce, a CRM, was used for every deal.",
+        "quote": "Logged every deal in Salesforce.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "They describe daily hands-on use of HubSpot for logging calls and tracking a pipeline.",
+        "quote": "I use HubSpot daily to log calls and track my pipeline.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 59,
+       "kind": "good",
+       "rule": "Has sold software",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states that the applicant sold software subscriptions.",
+       "quote": "Sold billing software subscriptions to shops.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states that the applicant sold software subscriptions.",
+        "quote": "Sold billing software subscriptions to shops.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "They give a specific example of selling software subscriptions to many shops.",
+        "quote": "Yes, I sold billing software subscriptions to about forty shops.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 60,
+       "kind": "must",
+       "rule": "Can travel to clients",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "They plainly confirm they can travel to clients.",
+       "quote": "Yes, I can travel to clients.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "They plainly confirm they can travel to clients.",
+        "quote": "Yes, I can travel to clients.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What sales work have you done?",
+       "reason": null,
+       "at": "2026-12-30T14:05:12.171425+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have sold to shop owners full time since 2020.",
+       "reason": null,
+       "at": "2026-12-30T14:05:12.182758+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Which CRM have you used?",
+       "reason": null,
+       "at": "2026-12-30T14:05:12.991665+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I use HubSpot daily to log calls and track my pipeline.",
+       "reason": null,
+       "at": "2026-12-30T14:05:13.010521+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you sold software?",
+       "reason": null,
+       "at": "2026-12-30T14:05:14.982371+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I sold billing software subscriptions to about forty shops.",
+       "reason": null,
+       "at": "2026-12-30T14:05:15.005455+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you travel to clients?",
+       "reason": null,
+       "at": "2026-12-30T14:05:15.622764+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can travel to clients.",
+       "reason": null,
+       "at": "2026-12-30T14:05:15.646976+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Asha Verma,\n\nWe are pleased to offer you the position of Sales executive at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The Full test decision was yes on rules version 1 because the candidate met every requirement. At the time of the decision, the chat had been finished and its answers assessed, and every rule was met.",
+      "entries": [
+       {
+        "number": 24,
+        "text": "30 Dec 2026, 08:35 UTC: Full test decided yes on rules version 1 . Reason: Meets every requirement."
+       },
+       {
+        "number": 25,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided yes, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 26,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided yes, on rules version 1: every rule was met."
+       }
+      ],
+      "warning": null
+     },
+     "never": {
+      "recorded": false,
+      "answer": "That is not recorded.",
+      "entries": [],
+      "warning": null
+     }
+    },
+    "gaps": {
+     "results": [
+      {
+       "rule_id": 57,
+       "kind": "must",
+       "rule": "Has at least 2 years of sales experience",
+       "conflict": false,
+       "differs": true,
+       "outcome": "met",
+       "reason": "The dated sales role runs from January 2021 to the present, exceeding two years.",
+       "quote": "Sales executive, Metro Supplies, January 2021 to present.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The dated sales role runs from January 2021 to the present, exceeding two years.",
+        "quote": "Sales executive, Metro Supplies, January 2021 to present.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "They state full-time sales work since 2020, which exceeds 2 years.",
+        "quote": "I have sold to shop owners full time since 2020.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 58,
+       "kind": "must",
+       "rule": "Has used a CRM",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "They describe daily use of HubSpot for logging calls and tracking a pipeline.",
+       "quote": "I use HubSpot daily to log calls and track my pipeline.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention using a CRM.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "They describe daily use of HubSpot for logging calls and tracking a pipeline.",
+        "quote": "I use HubSpot daily to log calls and track my pipeline.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 59,
+       "kind": "good",
+       "rule": "Has sold software",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "They clearly state they have never sold software.",
+       "quote": "No, I have never sold software.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV mentions selling office supplies but does not say whether software was sold.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "They clearly state they have never sold software.",
+        "quote": "No, I have never sold software.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 60,
+       "kind": "must",
+       "rule": "Can travel to clients",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "They plainly confirm they can travel to clients.",
+       "quote": "Yes, I can travel to clients.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "They plainly confirm they can travel to clients.",
+        "quote": "Yes, I can travel to clients.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What sales work have you done?",
+       "reason": null,
+       "at": "2026-12-30T14:05:12.173616+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have sold to shop owners full time since 2020.",
+       "reason": null,
+       "at": "2026-12-30T14:05:12.184896+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Which CRM have you used?",
+       "reason": null,
+       "at": "2026-12-30T14:05:13.283191+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I use HubSpot daily to log calls and track my pipeline.",
+       "reason": null,
+       "at": "2026-12-30T14:05:13.301567+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you sold software?",
+       "reason": null,
+       "at": "2026-12-30T14:05:13.984465+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never sold software.",
+       "reason": null,
+       "at": "2026-12-30T14:05:14.006223+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you travel to clients?",
+       "reason": null,
+       "at": "2026-12-30T14:05:14.612294+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can travel to clients.",
+       "reason": null,
+       "at": "2026-12-30T14:05:14.634215+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Rohit Das,\n\nWe are pleased to offer you the position of Sales executive at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The record says Full test decided yes on rules version 1, with the stated reason \u201cMeets every requirement,\u201d after the chat was finished and its answers were assessed. It also records that the good-to-have rule \u201cHas sold software\u201d was not proven and not met, because the candidate said they had never sold software. No further rationale for the decision is recorded.",
+      "entries": [
+       {
+        "number": 24,
+        "text": "30 Dec 2026, 08:35 UTC: Full test decided yes on rules version 1 . Reason: Meets every requirement."
+       },
+       {
+        "number": 25,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided yes, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 26,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided yes, on rules version 1: \"Has sold software\" (good to have) was not proven: not met. They clearly state they have never sold software."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "fails": {
+     "results": [
+      {
+       "rule_id": 57,
+       "kind": "must",
+       "rule": "Has at least 2 years of sales experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "The CV states the applicant joined last month and this is their first sales job.",
+       "quote": "Sales trainee, Harbour Retail, joined last month. This is my first sales job.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "not met",
+        "reason": "The CV states the applicant joined last month and this is their first sales job.",
+        "quote": "Sales trainee, Harbour Retail, joined last month. This is my first sales job.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "They state they started in sales last month and have less than two years of experience.",
+        "quote": "No, I only started in sales last month, I have less than two years.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 58,
+       "kind": "must",
+       "rule": "Has used a CRM",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states the applicant logged calls in HubSpot, a CRM.",
+       "quote": "Logged calls in HubSpot.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant logged calls in HubSpot, a CRM.",
+        "quote": "Logged calls in HubSpot.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "They describe daily hands-on use of HubSpot for logging calls and tracking their pipeline.",
+        "quote": "I use HubSpot daily to log calls and track my pipeline.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 59,
+       "kind": "good",
+       "rule": "Has sold software",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "They explicitly say they have never sold software.",
+       "quote": "No, I have never sold software.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not say what type of products or services the applicant sold.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "They explicitly say they have never sold software.",
+        "quote": "No, I have never sold software.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 60,
+       "kind": "must",
+       "rule": "Can travel to clients",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "They plainly confirm they can travel to clients.",
+       "quote": "Yes, I can travel to clients.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "They plainly confirm they can travel to clients.",
+        "quote": "Yes, I can travel to clients.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What sales work have you done?",
+       "reason": null,
+       "at": "2026-12-30T14:05:12.177316+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I only started in sales last month, I have less than two years.",
+       "reason": null,
+       "at": "2026-12-30T14:05:12.188542+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Which CRM have you used?",
+       "reason": null,
+       "at": "2026-12-30T14:05:12.866611+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I use HubSpot daily to log calls and track my pipeline.",
+       "reason": null,
+       "at": "2026-12-30T14:05:12.888313+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you sold software?",
+       "reason": null,
+       "at": "2026-12-30T14:05:13.549535+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never sold software.",
+       "reason": null,
+       "at": "2026-12-30T14:05:13.573855+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you travel to clients?",
+       "reason": null,
+       "at": "2026-12-30T14:05:14.234781+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can travel to clients.",
+       "reason": null,
+       "at": "2026-12-30T14:05:14.256790+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Neha Kulkarni,\n\nThank you for applying for the position of Sales executive, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was no on rules version 1 because the candidate did not show every requirement. At that decision, the chat had been finished and assessed; the must-have \u201cHas at least 2 years of sales experience\u201d was not proven (not met), and the good-to-have \u201cHas sold software\u201d was not proven (not met).",
+      "entries": [
+       {
+        "number": 24,
+        "text": "30 Dec 2026, 08:35 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 25,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided no, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 26,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided no, on rules version 1: \"Has at least 2 years of sales experience\" (must have) was not proven: not met. The CV states the applicant joined last month and this is their first sales job."
+       },
+       {
+        "number": 27,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided no, on rules version 1: \"Has sold software\" (good to have) was not proven: not met. They explicitly say they have never sold software."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "vague": {
+     "results": [
+      {
+       "rule_id": 57,
+       "kind": "must",
+       "rule": "Has at least 2 years of sales experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV shows a sales executive role lasting from January 2020 to the present, well over two years.",
+       "quote": "Sales executive, Lakeside Traders, January 2020 to present.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV shows a sales executive role lasting from January 2020 to the present, well over two years.",
+        "quote": "Sales executive, Lakeside Traders, January 2020 to present.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate gave only vague answers and no specific sales experience or duration.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 58,
+       "kind": "must",
+       "rule": "Has used a CRM",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate could not say which CRM they used or what they used it for.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention using a CRM.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate could not say which CRM they used or what they used it for.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 59,
+       "kind": "good",
+       "rule": "Has sold software",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate was unsure and gave no specific software product or sales role.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention selling software.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate was unsure and gave no specific software product or sales role.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 60,
+       "kind": "must",
+       "rule": "Can travel to clients",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate only said it depends and maybe, which does not confirm ability to travel.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate only said it depends and maybe, which does not confirm ability to travel.",
+        "quote": null,
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What sales work have you done?",
+       "reason": null,
+       "at": "2026-12-30T14:05:12.179659+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "What is the salary?",
+       "reason": null,
+       "at": "2026-12-30T14:05:12.191152+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "I can only ask the questions here. Your question is saved for the hiring team to answer.",
+       "reason": null,
+       "at": "2026-12-30T14:05:13.172707+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "What sales work have you done?",
+       "reason": null,
+       "at": "2026-12-30T14:05:13.172707+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:05:13.197673+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you describe your sales roles and how long you spent in each?",
+       "reason": "The answer is vague and does not establish at least two years of sales experience.",
+       "at": "2026-12-30T14:05:16.697626+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:05:16.719105+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you confirm how long you worked as a sales executive at Lakeside Traders?",
+       "reason": "Their answers are vague and do not confirm the two years of sales experience shown on the CV.",
+       "at": "2026-12-30T14:05:20.030365+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:05:20.052109+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Which CRM have you used?",
+       "reason": null,
+       "at": "2026-12-30T14:05:22.174056+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Some things, now and then.",
+       "reason": null,
+       "at": "2026-12-30T14:05:22.189721+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you tell me which CRM system you have used, and what you used it for?",
+       "reason": "The answer is vague and does not confirm whether the candidate has actually used a CRM.",
+       "at": "2026-12-30T14:05:23.787834+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It is hard to say.",
+       "reason": null,
+       "at": "2026-12-30T14:05:23.803690+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you ever used a CRM system in a job, even briefly?",
+       "reason": "The candidate's two answers were too vague to show whether they have used a CRM at all, so a simple yes-or-no question should settle it.",
+       "at": "2026-12-30T14:05:26.251328+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It is hard to say.",
+       "reason": null,
+       "at": "2026-12-30T14:05:26.276582+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you sold software?",
+       "reason": null,
+       "at": "2026-12-30T14:05:28.310566+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Kind of, sometimes.",
+       "reason": null,
+       "at": "2026-12-30T14:05:28.336079+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you describe what software you have sold and what your role in those sales was?",
+       "reason": "The answer 'kind of, sometimes' is too vague to confirm whether they have actually sold software.",
+       "at": "2026-12-30T14:05:30.155844+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Not really sure.",
+       "reason": null,
+       "at": "2026-12-30T14:05:30.180700+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you tell me about any specific software product you personally helped sell, even in a small way?",
+       "reason": "The candidate's answers so far are vague and do not confirm whether they have actually sold software.",
+       "at": "2026-12-30T14:05:32.130573+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Not really sure.",
+       "reason": null,
+       "at": "2026-12-30T14:05:32.154114+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you travel to clients?",
+       "reason": null,
+       "at": "2026-12-30T14:05:34.038194+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It depends.",
+       "reason": null,
+       "at": "2026-12-30T14:05:34.062833+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you say a bit more about what your ability to travel to clients depends on?",
+       "reason": "The answer 'it depends' is too vague to tell whether they can meet the travel requirement.",
+       "at": "2026-12-30T14:05:36.643028+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Maybe.",
+       "reason": null,
+       "at": "2026-12-30T14:05:36.668430+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Are you able to travel to clients when the job requires it?",
+       "reason": "Their answers remain vague, so their ability to travel to clients is still unclear.",
+       "at": "2026-12-30T14:05:39.606810+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Maybe.",
+       "reason": null,
+       "at": "2026-12-30T14:05:39.629743+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Sam Joseph,\n\nThank you for applying for the position of Sales executive, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was no on rules version 1 because the candidate did not show every requirement (entry 44). At that decision, \"Has used a CRM\" (must have) was not proven: unclear; \"Has sold software\" (good to have) was not proven: unclear; and \"Can travel to clients\" (must have) was not proven: unclear (entries 46\u201348).",
+      "entries": [
+       {
+        "number": 44,
+        "text": "30 Dec 2026, 08:35 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 46,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided no, on rules version 1: \"Has used a CRM\" (must have) was not proven: unclear. The candidate could not say which CRM they used or what they used it for."
+       },
+       {
+        "number": 47,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided no, on rules version 1: \"Has sold software\" (good to have) was not proven: unclear. The candidate was unsure and gave no specific software product or sales role."
+       },
+       {
+        "number": 48,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided no, on rules version 1: \"Can travel to clients\" (must have) was not proven: unclear. The candidate only said it depends and maybe, which does not confirm ability to travel."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "denies": {
+     "results": [
+      {
+       "rule_id": 57,
+       "kind": "must",
+       "rule": "Has at least 2 years of sales experience",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "Confirmed on a call.",
+       "quote": null,
+       "flag": null,
+       "source": "manager",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV shows a sales executive role starting in January 2019 and continuing to the present, exceeding two years.",
+        "quote": "Sales executive, Northgate, January 2019 to present.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "The candidate says they started in sales last month and have less than two years of experience.",
+        "quote": "No, I only started in sales last month, I have less than two years.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 58,
+       "kind": "must",
+       "rule": "Has used a CRM",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states that the applicant logged calls in Zoho CRM.",
+       "quote": "Logged every call in Zoho CRM.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states that the applicant logged calls in Zoho CRM.",
+        "quote": "Logged every call in Zoho CRM.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "The candidate describes daily use of HubSpot to log calls and track their pipeline.",
+        "quote": "I use HubSpot daily to log calls and track my pipeline.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 59,
+       "kind": "good",
+       "rule": "Has sold software",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "The candidate explicitly says they have never sold software.",
+       "quote": "No, I have never sold software.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention selling software.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "The candidate explicitly says they have never sold software.",
+        "quote": "No, I have never sold software.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 60,
+       "kind": "must",
+       "rule": "Can travel to clients",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The candidate plainly confirms they can travel to clients.",
+       "quote": "Yes, I can travel to clients.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "The candidate plainly confirms they can travel to clients.",
+        "quote": "Yes, I can travel to clients.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What sales work have you done?",
+       "reason": null,
+       "at": "2026-12-30T14:05:17.138198+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I only started in sales last month, I have less than two years.",
+       "reason": null,
+       "at": "2026-12-30T14:05:17.150480+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you tell me a bit more about that?",
+       "reason": "The candidate's answer contradicts the CV's dated sales role, so the actual length of experience needs clarifying.",
+       "at": "2026-12-30T14:05:18.935882+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I do not.",
+       "reason": null,
+       "at": "2026-12-30T14:05:18.958408+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Which CRM have you used?",
+       "reason": null,
+       "at": "2026-12-30T14:05:20.126848+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I use HubSpot daily to log calls and track my pipeline.",
+       "reason": null,
+       "at": "2026-12-30T14:05:20.141670+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you sold software?",
+       "reason": null,
+       "at": "2026-12-30T14:05:20.948774+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never sold software.",
+       "reason": null,
+       "at": "2026-12-30T14:05:20.974759+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you travel to clients?",
+       "reason": null,
+       "at": "2026-12-30T14:05:21.558144+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can travel to clients.",
+       "reason": null,
+       "at": "2026-12-30T14:05:21.580059+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Vikram Rao,\n\nThank you for applying for the position of Sales executive, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was no on rules version 1 because it did not show every requirement. At that decision, the chat was finished and its answers were assessed. The must-have \u201cHas at least 2 years of sales experience\u201d was not proven: not met, confirmed on a call. The good-to-have \u201cHas sold software\u201d was not proven: not met, because the candidate explicitly said they have never sold software.",
+      "entries": [
+       {
+        "number": 29,
+        "text": "30 Dec 2026, 08:35 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 30,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided no, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 31,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided no, on rules version 1: \"Has at least 2 years of sales experience\" (must have) was not proven: not met. Confirmed on a call."
+       },
+       {
+        "number": 32,
+        "text": "30 Dec 2026, 08:35 UTC: When Full test decided no, on rules version 1: \"Has sold software\" (good to have) was not proven: not met. The candidate explicitly says they have never sold software."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    }
+   }
+  },
+  "accountant": {
+   "questions": [
+    "How many years of accounting experience are required, and is a specific qualification (e.g., B.Com, M.Com, CA/Inter CA) essential?",
+    "Which filings must the accountant handle (GST, TDS, income tax, ROC), and which are essential versus nice-to-have?",
+    "Which accounting software (e.g., Tally, Zoho, SAP) is required, and is prior trading-firm experience essential?"
+   ],
+   "draft": [
+    {
+     "kind": "must",
+     "text": "Has kept the books for a business",
+     "question": "What bookkeeping work have you done, and what did it involve?",
+     "ask": false
+    },
+    {
+     "kind": "must",
+     "text": "Has filed returns",
+     "question": "What returns have you filed, and what did that involve?",
+     "ask": false
+    },
+    {
+     "kind": "must",
+     "text": "Is available to work in Pune",
+     "question": "Are you able to work in Pune?",
+     "ask": true
+    }
+   ],
+   "advert": {
+    "advert": "We are hiring an Accountant for a trading firm in Pune.\n\nAbout the job:\n- Keep the books and file returns.\n\nWhat you need:\n- You hold a chartered accountant qualification.\n- You have filed GST returns.\n- You can work from the Pune office.\n\nNice to have:\n- You have used SAP.",
+    "outreach": "Hello,\nWe are hiring an Accountant for a trading firm in Pune. If this role fits what you are looking for, please apply."
+   },
+   "candidates": {
+    "strong": {
+     "results": [
+      {
+       "rule_id": 61,
+       "kind": "must",
+       "rule": "Holds a chartered accountant qualification",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states the applicant is a Chartered Accountant and ICAI member.",
+       "quote": "Chartered Accountant, ICAI member since 2019.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant is a Chartered Accountant and ICAI member.",
+        "quote": "Chartered Accountant, ICAI member since 2019.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate states they are a chartered accountant and ICAI member.",
+        "quote": "I am a chartered accountant, an ICAI member.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 62,
+       "kind": "must",
+       "rule": "Has filed GST returns",
+       "conflict": false,
+       "differs": true,
+       "outcome": "met",
+       "reason": "The CV states the applicant filed monthly GST returns for clients.",
+       "quote": "Filed monthly GST returns for five clients.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant filed monthly GST returns for clients.",
+        "quote": "Filed monthly GST returns for five clients.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate describes preparing and filing monthly GST returns, but for four firms rather than the five stated in the CV.",
+        "quote": "I have prepared and filed monthly GST returns for four firms.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 63,
+       "kind": "good",
+       "rule": "Has used SAP",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states the applicant posted and reconciled entries in SAP.",
+       "quote": "Posted and reconciled entries in SAP.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant posted and reconciled entries in SAP.",
+        "quote": "Posted and reconciled entries in SAP.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate describes posting and reconciling entries in SAP for two years.",
+        "quote": "Yes, I posted and reconciled entries in SAP for two years.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 64,
+       "kind": "must",
+       "rule": "Can work from the Pune office",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "Candidate plainly confirms they can work from the Pune office.",
+       "quote": "Yes, I can work from the Pune office.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate plainly confirms they can work from the Pune office.",
+        "quote": "Yes, I can work from the Pune office.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What accounting qualification do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:06:14.604605+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I am a chartered accountant, an ICAI member.",
+       "reason": null,
+       "at": "2026-12-30T14:06:14.615529+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about filing GST returns.",
+       "reason": null,
+       "at": "2026-12-30T14:06:15.482961+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have prepared and filed monthly GST returns for four firms.",
+       "reason": null,
+       "at": "2026-12-30T14:06:15.498598+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you used SAP?",
+       "reason": null,
+       "at": "2026-12-30T14:06:16.570156+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I posted and reconciled entries in SAP for two years.",
+       "reason": null,
+       "at": "2026-12-30T14:06:16.584509+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you work from our Pune office?",
+       "reason": null,
+       "at": "2026-12-30T14:06:17.347602+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can work from the Pune office.",
+       "reason": null,
+       "at": "2026-12-30T14:06:17.369788+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Asha Verma,\n\nWe are pleased to offer you the position of Accountant at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The Full test decided yes on rules version 1 because the candidate met every requirement. At that decision, the chat was finished and its answers were assessed, and every rule was met.",
+      "entries": [
+       {
+        "number": 24,
+        "text": "30 Dec 2026, 08:36 UTC: Full test decided yes on rules version 1 . Reason: Meets every requirement."
+       },
+       {
+        "number": 25,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided yes, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 26,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided yes, on rules version 1: every rule was met."
+       }
+      ],
+      "warning": null
+     },
+     "never": {
+      "recorded": false,
+      "answer": "That is not recorded.",
+      "entries": [],
+      "warning": null
+     }
+    },
+    "gaps": {
+     "results": [
+      {
+       "rule_id": 61,
+       "kind": "must",
+       "rule": "Holds a chartered accountant qualification",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states the applicant is a Chartered Accountant and ICAI member.",
+       "quote": "Chartered Accountant, ICAI member since 2021.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant is a Chartered Accountant and ICAI member.",
+        "quote": "Chartered Accountant, ICAI member since 2021.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate states they are a chartered accountant and ICAI member.",
+        "quote": "I am a chartered accountant, an ICAI member.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 62,
+       "kind": "must",
+       "rule": "Has filed GST returns",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "Candidate describes preparing and filing monthly GST returns for four firms.",
+       "quote": "I have prepared and filed monthly GST returns for four firms.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention filing GST returns.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate describes preparing and filing monthly GST returns for four firms.",
+        "quote": "I have prepared and filed monthly GST returns for four firms.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 63,
+       "kind": "good",
+       "rule": "Has used SAP",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "Candidate explicitly says they have never used SAP.",
+       "quote": "No, I have never used SAP.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention using SAP.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "Candidate explicitly says they have never used SAP.",
+        "quote": "No, I have never used SAP.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 64,
+       "kind": "must",
+       "rule": "Can work from the Pune office",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "Candidate plainly confirms they can work from the Pune office.",
+       "quote": "Yes, I can work from the Pune office.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate plainly confirms they can work from the Pune office.",
+        "quote": "Yes, I can work from the Pune office.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What accounting qualification do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:06:14.611646+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I am a chartered accountant, an ICAI member.",
+       "reason": null,
+       "at": "2026-12-30T14:06:14.623292+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about filing GST returns.",
+       "reason": null,
+       "at": "2026-12-30T14:06:15.280439+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have prepared and filed monthly GST returns for four firms.",
+       "reason": null,
+       "at": "2026-12-30T14:06:15.302688+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you used SAP?",
+       "reason": null,
+       "at": "2026-12-30T14:06:16.020762+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never used SAP.",
+       "reason": null,
+       "at": "2026-12-30T14:06:16.043522+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you work from our Pune office?",
+       "reason": null,
+       "at": "2026-12-30T14:06:16.645485+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can work from the Pune office.",
+       "reason": null,
+       "at": "2026-12-30T14:06:16.657842+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Rohit Das,\n\nWe are pleased to offer you the position of Accountant at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was yes on rules version 1, with the recorded reason 'Meets every requirement' (entry 24). At the time of the decision, the chat was finished and its answers were assessed (entry 25). However, the good-to-have rule 'Has used SAP' was not proven and was not met, because the candidate explicitly said they have never used SAP (entry 26); that rule was asked about in the chat.",
+      "entries": [
+       {
+        "number": 24,
+        "text": "30 Dec 2026, 08:36 UTC: Full test decided yes on rules version 1 . Reason: Meets every requirement."
+       },
+       {
+        "number": 25,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided yes, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 26,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided yes, on rules version 1: \"Has used SAP\" (good to have) was not proven: not met. Candidate explicitly says they have never used SAP."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "fails": {
+     "results": [
+      {
+       "rule_id": 61,
+       "kind": "must",
+       "rule": "Holds a chartered accountant qualification",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "The CV explicitly states the applicant is not a chartered accountant.",
+       "quote": "I am not a chartered accountant.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "not met",
+        "reason": "The CV explicitly states the applicant is not a chartered accountant.",
+        "quote": "I am not a chartered accountant.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "Candidate explicitly denies holding a chartered accountant qualification.",
+        "quote": "No, I am not a chartered accountant.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 62,
+       "kind": "must",
+       "rule": "Has filed GST returns",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states that monthly GST returns were filed for a trading firm.",
+       "quote": "Filed monthly GST returns for a trading firm.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states that monthly GST returns were filed for a trading firm.",
+        "quote": "Filed monthly GST returns for a trading firm.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate describes preparing and filing monthly GST returns for four firms.",
+        "quote": "I have prepared and filed monthly GST returns for four firms.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 63,
+       "kind": "good",
+       "rule": "Has used SAP",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "Candidate explicitly says they have never used SAP.",
+       "quote": "No, I have never used SAP.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention SAP.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "Candidate explicitly says they have never used SAP.",
+        "quote": "No, I have never used SAP.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 64,
+       "kind": "must",
+       "rule": "Can work from the Pune office",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "Candidate plainly confirms they can work from the Pune office.",
+       "quote": "Yes, I can work from the Pune office.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate plainly confirms they can work from the Pune office.",
+        "quote": "Yes, I can work from the Pune office.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What accounting qualification do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:06:14.606804+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I am not a chartered accountant.",
+       "reason": null,
+       "at": "2026-12-30T14:06:14.617879+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about filing GST returns.",
+       "reason": null,
+       "at": "2026-12-30T14:06:15.301686+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have prepared and filed monthly GST returns for four firms.",
+       "reason": null,
+       "at": "2026-12-30T14:06:15.317408+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you used SAP?",
+       "reason": null,
+       "at": "2026-12-30T14:06:16.021353+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never used SAP.",
+       "reason": null,
+       "at": "2026-12-30T14:06:16.043838+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you work from our Pune office?",
+       "reason": null,
+       "at": "2026-12-30T14:06:16.608940+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can work from the Pune office.",
+       "reason": null,
+       "at": "2026-12-30T14:06:16.621856+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Neha Kulkarni,\n\nThank you for applying for the position of Accountant, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was no on rules version 1 because the candidate did not show every requirement. The chartered accountant qualification (must have) was not proven and was not met, and SAP (good to have) was not proven and was not met. The chat had been finished and its answers assessed.",
+      "entries": [
+       {
+        "number": 24,
+        "text": "30 Dec 2026, 08:36 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 25,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided no, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 26,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided no, on rules version 1: \"Holds a chartered accountant qualification\" (must have) was not proven: not met. The CV explicitly states the applicant is not a chartered accountant."
+       },
+       {
+        "number": 27,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided no, on rules version 1: \"Has used SAP\" (good to have) was not proven: not met. Candidate explicitly says they have never used SAP."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "vague": {
+     "results": [
+      {
+       "rule_id": 61,
+       "kind": "must",
+       "rule": "Holds a chartered accountant qualification",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states the applicant is a Chartered Accountant and ICAI member.",
+       "quote": "Chartered Accountant, ICAI member since 2018.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant is a Chartered Accountant and ICAI member.",
+        "quote": "Chartered Accountant, ICAI member since 2018.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate gave only vague replies and did not state any accounting qualification.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 62,
+       "kind": "must",
+       "rule": "Has filed GST returns",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate did not describe any actual GST return filing experience.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention filing GST returns.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate did not describe any actual GST return filing experience.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 63,
+       "kind": "good",
+       "rule": "Has used SAP",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate gave no concrete SAP tasks, modules, or examples.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention using SAP.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate gave no concrete SAP tasks, modules, or examples.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 64,
+       "kind": "must",
+       "rule": "Can work from the Pune office",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate did not confirm whether they can regularly work from the Pune office.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate did not confirm whether they can regularly work from the Pune office.",
+        "quote": null,
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What accounting qualification do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:06:14.609503+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "What is the salary?",
+       "reason": null,
+       "at": "2026-12-30T14:06:14.620760+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "I can only ask the questions here. Your question is saved for the hiring team to answer.",
+       "reason": null,
+       "at": "2026-12-30T14:06:15.407876+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "What accounting qualification do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:06:15.407876+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:06:15.425332+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you tell me a bit more about that?",
+       "reason": "The candidate's answers so far have not confirmed the chartered accountant qualification shown on their CV.",
+       "at": "2026-12-30T14:06:16.534942+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:06:16.559961+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Is there an example you can give me?",
+       "reason": "Their replies are vague and do not confirm the chartered accountant qualification shown on the CV.",
+       "at": "2026-12-30T14:06:18.606999+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:06:18.632487+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about filing GST returns.",
+       "reason": null,
+       "at": "2026-12-30T14:06:20.192569+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Some things, now and then.",
+       "reason": null,
+       "at": "2026-12-30T14:06:20.214211+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you tell me a bit more about that?",
+       "reason": "The answer is vague and does not confirm whether they have actually filed GST returns.",
+       "at": "2026-12-30T14:06:21.434417+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It is hard to say.",
+       "reason": null,
+       "at": "2026-12-30T14:06:21.459726+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Is there an example you can give me?",
+       "reason": "The candidate's answers so far remain vague about whether they have actually filed GST returns.",
+       "at": "2026-12-30T14:06:23.884763+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It is hard to say.",
+       "reason": null,
+       "at": "2026-12-30T14:06:23.901611+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you used SAP?",
+       "reason": null,
+       "at": "2026-12-30T14:06:25.601283+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Kind of, sometimes.",
+       "reason": null,
+       "at": "2026-12-30T14:06:25.624955+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you describe which SAP tasks or modules you have worked with, and in what role?",
+       "reason": "The answer 'kind of, sometimes' is too vague to confirm actual SAP use.",
+       "at": "2026-12-30T14:06:27.140217+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Not really sure.",
+       "reason": null,
+       "at": "2026-12-30T14:06:27.164572+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you give one concrete example of something you did in SAP, even a small task?",
+       "reason": "The candidate's answers so far are vague and do not confirm or rule out hands-on SAP use.",
+       "at": "2026-12-30T14:06:29.235046+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Not really sure.",
+       "reason": null,
+       "at": "2026-12-30T14:06:29.248263+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you work from our Pune office?",
+       "reason": null,
+       "at": "2026-12-30T14:06:30.891748+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It depends.",
+       "reason": null,
+       "at": "2026-12-30T14:06:30.904450+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you tell me what working from our Pune office would depend on for you?",
+       "reason": "The answer 'It depends' does not establish whether they can work from the Pune office.",
+       "at": "2026-12-30T14:06:33.315727+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Maybe.",
+       "reason": null,
+       "at": "2026-12-30T14:06:33.328781+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you confirm whether you are able to work from our Pune office on a regular basis?",
+       "reason": "Their answers remain vague and do not establish whether they can work from the Pune office.",
+       "at": "2026-12-30T14:06:35.847526+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Maybe.",
+       "reason": null,
+       "at": "2026-12-30T14:06:35.860254+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Sam Joseph,\n\nThank you for applying for the position of Accountant, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was no on rules version 1 because it did not show every requirement (48). At that decision, \"Has filed GST returns\" (must have), \"Has used SAP\" (good to have), and \"Can work from the Pune office\" (must have) were not proven: unclear (50-52). The chat was finished and its answers were assessed (49).",
+      "entries": [
+       {
+        "number": 48,
+        "text": "30 Dec 2026, 08:36 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 49,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided no, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 50,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided no, on rules version 1: \"Has filed GST returns\" (must have) was not proven: unclear. The candidate did not describe any actual GST return filing experience."
+       },
+       {
+        "number": 51,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided no, on rules version 1: \"Has used SAP\" (good to have) was not proven: unclear. The candidate gave no concrete SAP tasks, modules, or examples."
+       },
+       {
+        "number": 52,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided no, on rules version 1: \"Can work from the Pune office\" (must have) was not proven: unclear. The candidate did not confirm whether they can regularly work from the Pune office."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "denies": {
+     "results": [
+      {
+       "rule_id": 61,
+       "kind": "must",
+       "rule": "Holds a chartered accountant qualification",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "Confirmed on a call.",
+       "quote": null,
+       "flag": null,
+       "source": "manager",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant is a Chartered Accountant and ICAI member.",
+        "quote": "Chartered Accountant, ICAI member since 2017.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "The candidate explicitly denies holding a chartered accountant qualification.",
+        "quote": "No, I am not a chartered accountant.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 62,
+       "kind": "must",
+       "rule": "Has filed GST returns",
+       "conflict": false,
+       "differs": true,
+       "outcome": "met",
+       "reason": "The CV states the applicant filed GST returns monthly for three firms.",
+       "quote": "Filed GST returns every month for three firms.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant filed GST returns monthly for three firms.",
+        "quote": "Filed GST returns every month for three firms.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "The candidate describes preparing and filing monthly GST returns, but for four firms rather than three.",
+        "quote": "I have prepared and filed monthly GST returns for four firms.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 63,
+       "kind": "good",
+       "rule": "Has used SAP",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "The candidate clearly states they have never used SAP.",
+       "quote": "No, I have never used SAP.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention SAP or any other ERP system.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "The candidate clearly states they have never used SAP.",
+        "quote": "No, I have never used SAP.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 64,
+       "kind": "must",
+       "rule": "Can work from the Pune office",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The candidate plainly confirms they can work from the Pune office.",
+       "quote": "Yes, I can work from the Pune office.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "The candidate plainly confirms they can work from the Pune office.",
+        "quote": "Yes, I can work from the Pune office.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "What accounting qualification do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:06:19.310565+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I am not a chartered accountant.",
+       "reason": null,
+       "at": "2026-12-30T14:06:19.323512+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you tell me a bit more about that?",
+       "reason": "The answer contradicts the CV's claim of ICAI membership since 2017, so the qualification needs clarifying.",
+       "at": "2026-12-30T14:06:20.615835+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I do not.",
+       "reason": null,
+       "at": "2026-12-30T14:06:20.639982+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about filing GST returns.",
+       "reason": null,
+       "at": "2026-12-30T14:06:21.985075+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I have prepared and filed monthly GST returns for four firms.",
+       "reason": null,
+       "at": "2026-12-30T14:06:22.009004+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you used SAP?",
+       "reason": null,
+       "at": "2026-12-30T14:06:23.094168+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never used SAP.",
+       "reason": null,
+       "at": "2026-12-30T14:06:23.115963+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you work from our Pune office?",
+       "reason": null,
+       "at": "2026-12-30T14:06:23.811022+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can work from the Pune office.",
+       "reason": null,
+       "at": "2026-12-30T14:06:23.834128+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Vikram Rao,\n\nThank you for applying for the position of Accountant, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was no on rules version 1 because the candidate did not show every requirement. At that decision, the must-have \"Holds a chartered accountant qualification\" was not proven (not met, confirmed on a call), and the good-to-have \"Has used SAP\" was not proven (not met, as the candidate clearly stated they have never used SAP). The chat had been finished and its answers assessed.",
+      "entries": [
+       {
+        "number": 29,
+        "text": "30 Dec 2026, 08:36 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 30,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided no, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 31,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided no, on rules version 1: \"Holds a chartered accountant qualification\" (must have) was not proven: not met. Confirmed on a call."
+       },
+       {
+        "number": 32,
+        "text": "30 Dec 2026, 08:36 UTC: When Full test decided no, on rules version 1: \"Has used SAP\" (good to have) was not proven: not met. The candidate clearly states they have never used SAP."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    }
+   }
+  },
+  "electrician": {
+   "questions": [
+    "How many years of electrician experience are required?",
+    "Which electrical license or certification is required?",
+    "Is commercial shop/office wiring experience essential, or will similar experience be considered?"
+   ],
+   "draft": [
+    {
+     "kind": "must",
+     "text": "Has installed wiring in shops or offices",
+     "question": "What experience do you have installing wiring in shops or offices?",
+     "ask": false
+    },
+    {
+     "kind": "must",
+     "text": "Has repaired wiring in shops or offices",
+     "question": "What experience do you have repairing wiring in shops or offices?",
+     "ask": false
+    },
+    {
+     "kind": "must",
+     "text": "Is available for weekend call-outs",
+     "question": "Are you available for weekend call-outs?",
+     "ask": true
+    }
+   ],
+   "advert": {
+    "advert": "We are hiring an Electrician to install and repair wiring in shops and offices.\n\nAbout the job:\n- Install and repair wiring in shops and offices\n- Some weekend call-outs\n\nWhat you need:\n- Holds an electrician's licence\n- Has wired commercial buildings\n- Can be on call at weekends\n\nNice to have:\n- Has installed solar panels",
+    "outreach": "Hello,\nWe are hiring an Electrician to install and repair wiring in shops and offices. If this sounds like you, please apply."
+   },
+   "candidates": {
+    "strong": {
+     "results": [
+      {
+       "rule_id": 65,
+       "kind": "must",
+       "rule": "Holds an electrician's licence",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states the applicant holds a valid wireman licence.",
+       "quote": "Licensed electrician, wireman licence valid to 2028.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant holds a valid wireman licence.",
+        "quote": "Licensed electrician, wireman licence valid to 2028.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "States they hold a wireman licence valid to 2028, matching the CV.",
+        "quote": "I hold a wireman licence, valid to 2028.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 66,
+       "kind": "must",
+       "rule": "Has wired commercial buildings",
+       "conflict": false,
+       "differs": true,
+       "outcome": "met",
+       "reason": "The CV states the applicant wired office blocks and a shopping centre.",
+       "quote": "Wired three office blocks and a shopping centre, 2019 to present.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant wired office blocks and a shopping centre.",
+        "quote": "Wired three office blocks and a shopping centre, 2019 to present.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Describes specific commercial wiring work, but the projects and counts differ from the CV.",
+        "quote": "I wired three office floors and two shops, running conduit and fitting boards.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 67,
+       "kind": "good",
+       "rule": "Has installed solar panels",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states the applicant installed rooftop solar panels.",
+       "quote": "Installed rooftop solar panels on two schools.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant installed rooftop solar panels.",
+        "quote": "Installed rooftop solar panels on two schools.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "States they installed rooftop solar on two schools, matching the CV.",
+        "quote": "Yes, I installed rooftop solar on two schools.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 68,
+       "kind": "must",
+       "rule": "Can be on call at weekends",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "Plainly confirms availability for weekend on-call.",
+       "quote": "Yes, I can be on call at weekends.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "Plainly confirms availability for weekend on-call.",
+        "quote": "Yes, I can be on call at weekends.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "Which electrician's licence do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.104078+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I hold a wireman licence, valid to 2028.",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.114687+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about wiring work in commercial buildings.",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.949221+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I wired three office floors and two shops, running conduit and fitting boards.",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.972182+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you installed solar panels?",
+       "reason": null,
+       "at": "2026-12-30T14:07:19.771517+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I installed rooftop solar on two schools.",
+       "reason": null,
+       "at": "2026-12-30T14:07:19.784435+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you be on call at weekends?",
+       "reason": null,
+       "at": "2026-12-30T14:07:20.401846+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can be on call at weekends.",
+       "reason": null,
+       "at": "2026-12-30T14:07:20.426372+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Asha Verma,\n\nWe are pleased to offer you the position of Electrician at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "Full test decided yes on rules version 1 because it met every requirement. When that decision was made, the chat was finished and its answers were assessed, and every rule was met.",
+      "entries": [
+       {
+        "number": 24,
+        "text": "30 Dec 2026, 08:37 UTC: Full test decided yes on rules version 1 . Reason: Meets every requirement."
+       },
+       {
+        "number": 25,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided yes, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 26,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided yes, on rules version 1: every rule was met."
+       }
+      ],
+      "warning": null
+     },
+     "never": {
+      "recorded": false,
+      "answer": "That is not recorded.",
+      "entries": [],
+      "warning": null
+     }
+    },
+    "gaps": {
+     "results": [
+      {
+       "rule_id": 65,
+       "kind": "must",
+       "rule": "Holds an electrician's licence",
+       "conflict": false,
+       "differs": true,
+       "outcome": "met",
+       "reason": "The CV states the applicant holds a valid wireman licence.",
+       "quote": "Licensed electrician, wireman licence valid to 2029.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant holds a valid wireman licence.",
+        "quote": "Licensed electrician, wireman licence valid to 2029.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "They state they hold a wireman licence, though the expiry year differs from the CV.",
+        "quote": "I hold a wireman licence, valid to 2028.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 66,
+       "kind": "must",
+       "rule": "Has wired commercial buildings",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "They describe specific commercial wiring work across office floors and shops.",
+       "quote": "I wired three office floors and two shops, running conduit and fitting boards.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention wiring commercial buildings.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "They describe specific commercial wiring work across office floors and shops.",
+        "quote": "I wired three office floors and two shops, running conduit and fitting boards.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 67,
+       "kind": "good",
+       "rule": "Has installed solar panels",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "They clearly state they have never installed solar panels.",
+       "quote": "No, I have never installed solar panels.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention installing solar panels.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "They clearly state they have never installed solar panels.",
+        "quote": "No, I have never installed solar panels.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 68,
+       "kind": "must",
+       "rule": "Can be on call at weekends",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "They plainly confirm they can be on call at weekends.",
+       "quote": "Yes, I can be on call at weekends.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "They plainly confirm they can be on call at weekends.",
+        "quote": "Yes, I can be on call at weekends.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "Which electrician's licence do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.108111+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I hold a wireman licence, valid to 2028.",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.119292+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you tell me a bit more about that?",
+       "reason": "The stated expiry year differs from the CV, so the licence details need clarifying.",
+       "at": "2026-12-30T14:07:19.582437+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I hold a wireman licence, valid to 2028.",
+       "reason": null,
+       "at": "2026-12-30T14:07:19.611051+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Is there an example you can give me?",
+       "reason": "The stated licence expiry differs from the CV, so the licence detail is not yet settled.",
+       "at": "2026-12-30T14:07:21.203452+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I hold a wireman licence, valid to 2028.",
+       "reason": null,
+       "at": "2026-12-30T14:07:21.224488+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about wiring work in commercial buildings.",
+       "reason": null,
+       "at": "2026-12-30T14:07:22.423806+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I wired three office floors and two shops, running conduit and fitting boards.",
+       "reason": null,
+       "at": "2026-12-30T14:07:22.437868+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you installed solar panels?",
+       "reason": null,
+       "at": "2026-12-30T14:07:23.366306+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never installed solar panels.",
+       "reason": null,
+       "at": "2026-12-30T14:07:23.391087+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you be on call at weekends?",
+       "reason": null,
+       "at": "2026-12-30T14:07:23.954068+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can be on call at weekends.",
+       "reason": null,
+       "at": "2026-12-30T14:07:23.976488+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Rohit Das,\n\nWe are pleased to offer you the position of Electrician at __________.\n\nSalary: INR 40,000 a month\nStart date: __________\nOther terms: __________\n\nPlease reply to tell us whether you accept.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The record says Full test decided yes on rules version 1 because it met every requirement. At that decision, the chat was finished and its answers were assessed, and \"Has installed solar panels\" (good to have) was not proven: not met, because the candidate clearly stated they have never installed solar panels.",
+      "entries": [
+       {
+        "number": 30,
+        "text": "30 Dec 2026, 08:37 UTC: Full test decided yes on rules version 1 . Reason: Meets every requirement."
+       },
+       {
+        "number": 31,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided yes, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 32,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided yes, on rules version 1: \"Has installed solar panels\" (good to have) was not proven: not met. They clearly state they have never installed solar panels."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "fails": {
+     "results": [
+      {
+       "rule_id": 65,
+       "kind": "must",
+       "rule": "Holds an electrician's licence",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "The CV explicitly states that the applicant does not hold an electrician's licence.",
+       "quote": "I do not hold an electrician's licence.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "not met",
+        "reason": "The CV explicitly states that the applicant does not hold an electrician's licence.",
+        "quote": "I do not hold an electrician's licence.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "Candidate plainly states they do not hold an electrician's licence.",
+        "quote": "No, I do not have an electrician's licence.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 66,
+       "kind": "must",
+       "rule": "Has wired commercial buildings",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV shows work as a helper on wiring office blocks and shops, which are commercial buildings.",
+       "quote": "Helper on wiring of office blocks and shops, 2022 to present.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV shows work as a helper on wiring office blocks and shops, which are commercial buildings.",
+        "quote": "Helper on wiring of office blocks and shops, 2022 to present.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate describes specific commercial wiring work on office floors and shops.",
+        "quote": "I wired three office floors and two shops, running conduit and fitting boards.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 67,
+       "kind": "good",
+       "rule": "Has installed solar panels",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "Candidate plainly states they have never installed solar panels.",
+       "quote": "No, I have never installed solar panels.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention solar panels.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "Candidate plainly states they have never installed solar panels.",
+        "quote": "No, I have never installed solar panels.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 68,
+       "kind": "must",
+       "rule": "Can be on call at weekends",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "Candidate plainly confirms availability for weekend on-call work.",
+       "quote": "Yes, I can be on call at weekends.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "Candidate plainly confirms availability for weekend on-call work.",
+        "quote": "Yes, I can be on call at weekends.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "Which electrician's licence do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.105767+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I do not have an electrician's licence.",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.117220+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about wiring work in commercial buildings.",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.778996+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I wired three office floors and two shops, running conduit and fitting boards.",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.803554+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you installed solar panels?",
+       "reason": null,
+       "at": "2026-12-30T14:07:19.432466+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never installed solar panels.",
+       "reason": null,
+       "at": "2026-12-30T14:07:19.445614+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you be on call at weekends?",
+       "reason": null,
+       "at": "2026-12-30T14:07:20.075110+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can be on call at weekends.",
+       "reason": null,
+       "at": "2026-12-30T14:07:20.088525+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Neha Kulkarni,\n\nThank you for applying for the position of Electrician, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was no on rules version 1 because the candidate did not show every requirement. At that decision, the must-have \"Holds an electrician's licence\" was not proven: not met, and the good-to-have \"Has installed solar panels\" was not proven: not met.",
+      "entries": [
+       {
+        "number": 24,
+        "text": "30 Dec 2026, 08:37 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 26,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided no, on rules version 1: \"Holds an electrician's licence\" (must have) was not proven: not met. The CV explicitly states that the applicant does not hold an electrician's licence."
+       },
+       {
+        "number": 27,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided no, on rules version 1: \"Has installed solar panels\" (good to have) was not proven: not met. Candidate plainly states they have never installed solar panels."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "vague": {
+     "results": [
+      {
+       "rule_id": 65,
+       "kind": "must",
+       "rule": "Holds an electrician's licence",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states the applicant is a licensed electrician with a licence valid to 2027.",
+       "quote": "Licensed electrician, licence valid to 2027.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant is a licensed electrician with a licence valid to 2027.",
+        "quote": "Licensed electrician, licence valid to 2027.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate never states which licence they hold or confirms holding one.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 66,
+       "kind": "must",
+       "rule": "Has wired commercial buildings",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate gives only vague replies and cannot describe any commercial wiring work.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention wiring commercial buildings.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate gives only vague replies and cannot describe any commercial wiring work.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 67,
+       "kind": "good",
+       "rule": "Has installed solar panels",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate is unsure whether they have personally installed solar panels.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention installing solar panels.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate is unsure whether they have personally installed solar panels.",
+        "quote": null,
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 68,
+       "kind": "must",
+       "rule": "Can be on call at weekends",
+       "conflict": false,
+       "differs": false,
+       "outcome": "unclear",
+       "reason": "The candidate gives no clear yes or commitment to weekend on-call availability.",
+       "quote": null,
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "unclear",
+        "reason": "The candidate gives no clear yes or commitment to weekend on-call availability.",
+        "quote": null,
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "Which electrician's licence do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.111448+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "What is the salary?",
+       "reason": null,
+       "at": "2026-12-30T14:07:18.122894+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "I can only ask the questions here. Your question is saved for the hiring team to answer.",
+       "reason": null,
+       "at": "2026-12-30T14:07:19.732855+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Which electrician's licence do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:07:19.732855+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:07:19.751995+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you tell me which electrician's licence you hold?",
+       "reason": "Their answers have not identified the licence, so the requirement remains unverified.",
+       "at": "2026-12-30T14:07:22.387632+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:07:22.412009+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you please state the name and expiry date of your electrician's licence?",
+       "reason": "Their answers do not identify the licence, so the requirement remains unverified.",
+       "at": "2026-12-30T14:07:24.598446+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "A bit, here and there.",
+       "reason": null,
+       "at": "2026-12-30T14:07:24.619265+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about wiring work in commercial buildings.",
+       "reason": null,
+       "at": "2026-12-30T14:07:25.939663+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Some things, now and then.",
+       "reason": null,
+       "at": "2026-12-30T14:07:25.966429+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you tell me a bit more about that?",
+       "reason": "The answer is vague and does not show whether they have actually wired commercial buildings.",
+       "at": "2026-12-30T14:07:26.760817+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It is hard to say.",
+       "reason": null,
+       "at": "2026-12-30T14:07:26.775729+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you describe one commercial building you helped wire, and what your part in it was?",
+       "reason": "The candidate's replies so far are too vague to show whether they have actually wired commercial buildings.",
+       "at": "2026-12-30T14:07:28.806073+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It is hard to say.",
+       "reason": null,
+       "at": "2026-12-30T14:07:28.819158+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you installed solar panels?",
+       "reason": null,
+       "at": "2026-12-30T14:07:30.571766+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Kind of, sometimes.",
+       "reason": null,
+       "at": "2026-12-30T14:07:30.583779+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you describe a specific time you installed solar panels and what your role was?",
+       "reason": "The answer is vague and does not establish whether they have actually installed solar panels.",
+       "at": "2026-12-30T14:07:32.930232+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Not really sure.",
+       "reason": null,
+       "at": "2026-12-30T14:07:32.945236+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Did you personally install any solar panels yourself, even once?",
+       "reason": "The candidate's answers remain vague and do not confirm whether they have personally installed solar panels.",
+       "at": "2026-12-30T14:07:35.778588+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Not really sure.",
+       "reason": null,
+       "at": "2026-12-30T14:07:35.796245+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you be on call at weekends?",
+       "reason": null,
+       "at": "2026-12-30T14:07:37.445480+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "It depends.",
+       "reason": null,
+       "at": "2026-12-30T14:07:37.459377+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Could you say a bit more about what weekend on-call availability would look like for you?",
+       "reason": "The answer 'It depends' is too vague to tell whether they can cover weekend on-call.",
+       "at": "2026-12-30T14:07:39.162668+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Maybe.",
+       "reason": null,
+       "at": "2026-12-30T14:07:39.175300+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Sam Joseph,\n\nThank you for applying for the position of Electrician, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was no because the candidate did not show every requirement (44). At that decision, the chat had been finished and assessed (45), and the must-have requirements \"Has wired commercial buildings\" and \"Can be on call at weekends\" were not proven: unclear (46, 48). The good-to-have requirement \"Has installed solar panels\" was also not proven: unclear (47).",
+      "entries": [
+       {
+        "number": 44,
+        "text": "30 Dec 2026, 08:37 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 45,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided no, on rules version 1: The chat was finished and its answers were assessed."
+       },
+       {
+        "number": 46,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided no, on rules version 1: \"Has wired commercial buildings\" (must have) was not proven: unclear. The candidate gives only vague replies and cannot describe any commercial wiring work."
+       },
+       {
+        "number": 47,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided no, on rules version 1: \"Has installed solar panels\" (good to have) was not proven: unclear. The candidate is unsure whether they have personally installed solar panels."
+       },
+       {
+        "number": 48,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided no, on rules version 1: \"Can be on call at weekends\" (must have) was not proven: unclear. The candidate gives no clear yes or commitment to weekend on-call availability."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    },
+    "denies": {
+     "results": [
+      {
+       "rule_id": 65,
+       "kind": "must",
+       "rule": "Holds an electrician's licence",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "Confirmed on a call.",
+       "quote": null,
+       "flag": null,
+       "source": "manager",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant is a licensed electrician with a licence valid to 2028.",
+        "quote": "Licensed electrician, licence valid to 2028.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "The candidate explicitly denies holding an electrician's licence, contradicting the CV.",
+        "quote": "No, I do not have an electrician's licence.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 66,
+       "kind": "must",
+       "rule": "Has wired commercial buildings",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The CV states the applicant wired shops and office floors, which are commercial buildings.",
+       "quote": "Wired shops and office floors, 2018 to present.",
+       "flag": null,
+       "source": "cv",
+       "kept_from": null,
+       "cv": {
+        "outcome": "met",
+        "reason": "The CV states the applicant wired shops and office floors, which are commercial buildings.",
+        "quote": "Wired shops and office floors, 2018 to present.",
+        "flag": null
+       },
+       "chat": {
+        "outcome": "met",
+        "reason": "The candidate describes specific commercial wiring work, including office floors and shops.",
+        "quote": "I wired three office floors and two shops, running conduit and fitting boards.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 67,
+       "kind": "good",
+       "rule": "Has installed solar panels",
+       "conflict": false,
+       "differs": false,
+       "outcome": "not met",
+       "reason": "The candidate clearly states they have never installed solar panels.",
+       "quote": "No, I have never installed solar panels.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": {
+        "outcome": "unclear",
+        "reason": "The CV does not mention installing solar panels.",
+        "quote": null,
+        "flag": null
+       },
+       "chat": {
+        "outcome": "not met",
+        "reason": "The candidate clearly states they have never installed solar panels.",
+        "quote": "No, I have never installed solar panels.",
+        "flag": null
+       }
+      },
+      {
+       "rule_id": 68,
+       "kind": "must",
+       "rule": "Can be on call at weekends",
+       "conflict": false,
+       "differs": false,
+       "outcome": "met",
+       "reason": "The candidate plainly confirms availability for weekend on-call work.",
+       "quote": "Yes, I can be on call at weekends.",
+       "flag": null,
+       "source": "chat",
+       "kept_from": null,
+       "cv": null,
+       "chat": {
+        "outcome": "met",
+        "reason": "The candidate plainly confirms availability for weekend on-call work.",
+        "quote": "Yes, I can be on call at weekends.",
+        "flag": null
+       }
+      }
+     ],
+     "chat": [
+      {
+       "from": "scout",
+       "text": "Which electrician's licence do you hold?",
+       "reason": null,
+       "at": "2026-12-30T14:07:23.645178+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I do not have an electrician's licence.",
+       "reason": null,
+       "at": "2026-12-30T14:07:23.658051+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you tell me a bit more about that?",
+       "reason": "The answer contradicts the CV's claim of a licence valid to 2028, so the requirement is unresolved.",
+       "at": "2026-12-30T14:07:24.924161+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I do not.",
+       "reason": null,
+       "at": "2026-12-30T14:07:24.949308+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Tell me about wiring work in commercial buildings.",
+       "reason": null,
+       "at": "2026-12-30T14:07:25.761947+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "I wired three office floors and two shops, running conduit and fitting boards.",
+       "reason": null,
+       "at": "2026-12-30T14:07:25.786168+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Have you installed solar panels?",
+       "reason": null,
+       "at": "2026-12-30T14:07:26.679055+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "No, I have never installed solar panels.",
+       "reason": null,
+       "at": "2026-12-30T14:07:26.704154+05:30"
+      },
+      {
+       "from": "scout",
+       "text": "Can you be on call at weekends?",
+       "reason": null,
+       "at": "2026-12-30T14:07:27.286830+05:30"
+      },
+      {
+       "from": "candidate",
+       "text": "Yes, I can be on call at weekends.",
+       "reason": null,
+       "at": "2026-12-30T14:07:27.299618+05:30"
+      }
+     ],
+     "warning": null,
+     "letter": "Dear Vikram Rao,\n\nThank you for applying for the position of Electrician, and for the time you gave us. We have decided not to take your application further.\n\nWe wish you well in your search.\n\nKind regards,\nFull test",
+     "why": {
+      "recorded": true,
+      "answer": "The decision was no on rules version 1 because the candidate did not show every requirement. \"Holds an electrician's licence\" (must have) was not proven: not met, confirmed on a call. \"Has installed solar panels\" (good to have) was not proven: not met, because the candidate clearly stated they have never installed solar panels.",
+      "entries": [
+       {
+        "number": 29,
+        "text": "30 Dec 2026, 08:37 UTC: Full test decided no on rules version 1 . Reason: Does not show every requirement."
+       },
+       {
+        "number": 31,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided no, on rules version 1: \"Holds an electrician's licence\" (must have) was not proven: not met. Confirmed on a call."
+       },
+       {
+        "number": 32,
+        "text": "30 Dec 2026, 08:37 UTC: When Full test decided no, on rules version 1: \"Has installed solar panels\" (good to have) was not proven: not met. The candidate clearly states they have never installed solar panels."
+       }
+      ],
+      "warning": null
+     },
+     "never": null
+    }
+   }
+  },
+  "sample": [
+   {
+    "file": "asha-verma.txt",
+    "group": "met",
+    "met": 3,
+    "unclear": 0,
+    "not_met": 0
+   },
+   {
+    "file": "sam-joseph.txt",
+    "group": "check",
+    "met": 2,
+    "unclear": 1,
+    "not_met": 0
+   },
+   {
+    "file": "rohit-das.txt",
+    "group": "check",
+    "met": 1,
+    "unclear": 2,
+    "not_met": 0
+   },
+   {
+    "file": "neha-kulkarni.txt",
+    "group": "not_met",
+    "met": 2,
+    "unclear": 0,
+    "not_met": 1
+   },
+   {
+    "file": "scanned-cv.pdf",
+    "group": null,
+    "met": 0,
+    "unclear": 0,
+    "not_met": 0
+   }
+  ]
+ }
+}
