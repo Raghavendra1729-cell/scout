@@ -73,7 +73,7 @@ export default function DecisionBar({ candidate, focus, onSave }) {
           ) : (
             <>
               <strong>Should {candidate.name || 'this person'} go ahead?</strong>
-              {candidate.suggestion && <span> Scout suggests: {SUGGESTED[candidate.suggestion.choice][0].toLowerCase()}. You decide.</span>}
+              {candidate.suggestion && <span className="decide-more"> Scout suggests: {SUGGESTED[candidate.suggestion.choice][0].toLowerCase()}. You decide.</span>}
             </>
           )}
         </p>
