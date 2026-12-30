@@ -58,5 +58,5 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 
 - A candidate or applicant never receives rules, results, reasons or other people.
 - Files over 5 MB or 10 pages, or of the wrong type, are refused with a plain message.
-- **No rate limits in v0.** The site is open, so anyone can upload, apply or ask and spend AI credits. An answer is at most 2,000 characters and a chat has at most two follow-ups per question and eight in all.
+- **No rate limits.** The site is open, so anyone can upload, apply or ask and spend AI credits. An answer is at most 2,000 characters and a chat has at most two follow-ups per question and eight in all.
 - A failed AI call returns a clear error and can be retried. Nothing is half saved.

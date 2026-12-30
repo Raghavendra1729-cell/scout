@@ -1,119 +1,94 @@
 <!doctype html>
-<!-- The source of architecture.pdf. To change it: edit, open in Chrome, print to PDF with background graphics on. -->
+<!-- The source of architecture.pdf and architecture.png. To change them: edit this, open it in Chrome, print to PDF. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Scout architecture</title>
+<title>Scout: how it works</title>
 <link rel="stylesheet" href="../frontend/src/styles/fonts.css">
 <style>
   @page { size: 297mm 210mm; margin: 0; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --blue: #1f3fd6; --ink: #12172b; --desk: #e8ecf4; --line: #b9c2d8; --wash: #dfe5fb; }
-  body { width: 297mm; height: 210mm; padding: 8mm 10mm 7mm; background: #fff; color: var(--ink); font: 3.75mm/1.28 'Atkinson Hyperlegible Next', sans-serif;
-    -webkit-print-color-adjust: exact; print-color-adjust: exact; display: flex; flex-direction: column; overflow: hidden; }
-  h1, h2, h3, .who { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; letter-spacing: -0.01em; }
-  header { display: flex; align-items: baseline; gap: 5mm; }
-  h1 { font-size: 9mm; line-height: 1; }
-  header p { font-size: 4.1mm; }
-  h2 { font-size: 5mm; margin: 4mm 0 2mm; }
+  :root { --blue: #1f3fd6; --ink: #12172b; --grey: #dde3f0; }
+  body { width: 297mm; height: 210mm; padding: 11mm 13mm; background: #fff; color: var(--ink); overflow: hidden;
+    font: 4.3mm/1.3 'Atkinson Hyperlegible Next', sans-serif; display: flex; flex-direction: column;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1, h2, h3 { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
+  h1 { font-size: 10mm; }
+  h2 { font-size: 6mm; margin-bottom: 4mm; }
+  h3 { font-size: 5.4mm; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9mm; }
 
-  /* The agent: five steps, and in each who does what */
-  .agent { display: grid; grid-template-columns: 27mm repeat(5, 1fr); gap: 1.6mm 3mm; }
-  .step { position: relative; font-size: 4.7mm; line-height: 1; padding: 0 0 1mm 1mm; }
-  .step + .step::before { content: ''; position: absolute; left: -9mm; top: 1.9mm; width: 6.4mm; height: 0.6mm; background: var(--ink); }
-  .step + .step::after { content: ''; position: absolute; left: -3.2mm; top: 0.95mm; border: 1.25mm solid transparent; border-left: 2.1mm solid var(--ink); border-right: 0; }
-  .who { font-size: 4.3mm; line-height: 1.05; display: flex; align-items: center; padding: 0 2.5mm; }
-  .cell, .who { border: 0.45mm solid var(--ink); border-radius: 1mm; }
-  .cell { padding: 1.7mm 2.4mm; }
-  .cell p + p { margin-top: 0.9mm; }
+  .tag { display: inline-block; border: 0.4mm solid var(--ink); border-radius: 0.8mm; padding: 0.1mm 1.9mm 0.3mm; font-weight: 700; font-size: 3.9mm; }
   .ai { background: var(--blue); border-color: var(--blue); color: #fff; }
-  .code { background: var(--desk); border-color: var(--line); }
-  .person { background: #fff; }
-  .ink { background: var(--ink); color: #fff; }
+  .code { background: var(--grey); border-color: var(--grey); }
+  .key { display: flex; gap: 5mm; align-items: center; }
 
-  /* What it runs on: three rows. Every line starts and ends at the box it belongs to */
-  .tech { flex: 1; min-height: 0; display: grid; grid-template-columns: 36mm 9mm 82mm 1fr 45mm; font-size: 4mm; }
-  .box { border: 0.45mm solid var(--ink); border-radius: 1mm; background: #fff; padding: 1.8mm 2.6mm; }
-  .box h3 { font-size: 4.3mm; line-height: 1.15; }
-  .rows { display: grid; grid-template-rows: repeat(3, 1fr); }
-  .rows > div { display: flex; flex-direction: column; justify-content: center; }
-  .server { background: var(--desk); border: 0.45mm solid var(--line); border-radius: 1.5mm; 
-    display: grid; grid-template-columns: 30mm 8mm 1fr; }
-  .stores { padding: 2mm 0 2mm 2.5mm; gap: 2mm; }
-  .stores .box { justify-content: center; }
-  .app { background: #fff; border: 0.45mm solid var(--ink); border-radius: 1mm; padding: 0 2.6mm; margin: -0.45mm; }
-  .line { position: relative; height: 0.6mm; background: var(--ink); margin: 0 2.4mm 0 0.5mm; }
-  .line::after { content: ''; position: absolute; right: -2mm; top: -0.95mm; border: 1.25mm solid transparent; border-left: 2.1mm solid var(--ink); border-right: 0; }
-  .line.back { margin: 0 0.5mm 0 2.4mm; }
-  .line.back::after { right: auto; left: -2mm; border: 1.25mm solid transparent; border-right: 2.1mm solid var(--ink); border-left: 0; }
-  .out > div { display: grid; justify-content: stretch; align-content: stretch; grid-template-rows: 1fr 0.6mm 1fr; }
-  .out p { align-self: end; padding: 0 2.6mm 1.2mm; }
-  .out .line { background: var(--blue); }
-  .out .line::after { border-left-color: var(--blue); }
-  .bar { background: var(--ink); color: #fff; border-radius: 0.6mm; padding: 0 1.2mm; white-space: nowrap; }
-  .box.model { background: var(--blue); border-color: var(--blue); color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 2.5mm; }
+  .row { display: flex; align-items: stretch; }
+  .row > * { flex: 1 1 0; }
+  .arrow { flex: 0 0 8mm; position: relative; }
+  .arrow::before { content: ''; position: absolute; left: 1mm; right: 2.6mm; top: calc(50% - 0.35mm); height: 0.7mm; background: var(--ink); }
+  .arrow::after { content: ''; position: absolute; right: 1mm; top: calc(50% - 1.5mm); border: 1.5mm solid transparent; border-left: 2.4mm solid var(--ink); border-right: 0; }
+
+  .steps { margin-bottom: 9mm; }
+  .step { border: 0.5mm solid var(--ink); border-radius: 1.5mm; padding: 3.4mm 3mm 3.6mm; }
+  .number { display: block; font: 800 8mm/1 'Bricolage Grotesque', sans-serif; margin-bottom: 1.4mm; }
+  .step p { margin-top: 3mm; }
+  .step .tag { display: table; margin-bottom: 0.9mm; }
+
+  .part { border: 0.5mm solid var(--ink); border-radius: 1.5mm; padding: 3.4mm; display: flex; flex-direction: column; }
+  .part p { margin: 1.6mm 0 2.4mm; }
+  .part small { margin-top: auto; font-size: 3.9mm; line-height: 1.25; color: #4a5170; }
+  footer { margin-top: auto; }
+  footer p + p { margin-top: 1mm; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Scout</h1>
-  <p>An AI recruiter, from a job description to an offer. The steps are fixed, and nobody is chosen or rejected by the AI.</p>
+  <h1>How Scout works</h1>
+  <div class="key"><span><b class="tag ai">AI</b> reads and writes</span><span><b class="tag code">Code</b> checks and saves</span><span><b class="tag">Person</b> decides</span></div>
 </header>
 
-<h2>The agent: five steps in order</h2>
-<section class="agent">
-  <span></span>
-  <h3 class="step">1. Source</h3><h3 class="step">2. Screen</h3><h3 class="step">3. Converse</h3><h3 class="step">4. Offer</h3><h3 class="step">5. Track</h3>
-
-  <div class="who ai">AI reads and writes</div>
-  <div class="cell ai"><p>Asks what is missing. Drafts rules, questions and the advert.</p></div>
-  <div class="cell ai"><p>Judges each rule: met, not met or unclear, with the line that shows it.</p></div>
-  <div class="cell ai"><p>Asks up to 2 follow-ups per question. Reads the answers.</p></div>
-  <div class="cell ai"><p>Points out an unfair reason in the manager's decision. It does not write the letter.</p></div>
-  <div class="cell ai"><p>Answers “why?” from the saved record only.</p></div>
-
-  <div class="who code">Code checks and saves</div>
-  <div class="cell code"><p>Refuses unfair rules. Shows every line that was left out.</p></div>
-  <div class="cell code"><p>Hides personal details. Looks for each line in the CV. Not there: unclear. Counts the match score.</p></div>
-  <div class="cell code"><p>Same questions for all. Proof must be their own words.</p></div>
-  <div class="cell code"><p>Suggests offer, check first or no, by fixed steps. Fills a letter template.</p></div>
-  <div class="cell code"><p>Saves who, when and why. Records are added, never changed.</p></div>
-
-  <div class="who ink">A person decides</div>
-  <div class="cell person"><p>Approves the rules and the advert. Adds CVs or shares the link.</p></div>
-  <div class="cell person"><p>Reads the marked CV. Invites to the chat.</p></div>
-  <div class="cell person"><p>Settles it when the CV and the chat differ.</p></div>
-  <div class="cell person"><p>Says yes or no, and why. Types the terms, sends the letter.</p></div>
-  <div class="cell person"><p>Checks any result, now or months later.</p></div>
+<h2>From a job to an offer, in six steps</h2>
+<section class="row steps">
+  <div class="step"><span class="number">1</span><h3>Rules</h3>
+    <p><b class="tag ai">AI</b>Drafts the rules from the job.</p>
+    <p><b class="tag">Person</b>Approves them.</p></div>
+  <div class="arrow"></div>
+  <div class="step"><span class="number">2</span><h3>Source</h3>
+    <p><b class="tag">Person</b>Adds CVs, or shares the apply link.</p>
+    <p><b class="tag code">Code</b>Hides personal details.</p></div>
+  <div class="arrow"></div>
+  <div class="step"><span class="number">3</span><h3>Screen</h3>
+    <p><b class="tag ai">AI</b>Judges each rule and quotes the CV.</p>
+    <p><b class="tag code">Code</b>Checks the quote. Counts the score.</p></div>
+  <div class="arrow"></div>
+  <div class="step"><span class="number">4</span><h3>Converse</h3>
+    <p><b class="tag ai">AI</b>Interviews by chat. Same main questions for all.</p>
+    <p><b class="tag code">Code</b>Suggests what to do next.</p></div>
+  <div class="arrow"></div>
+  <div class="step"><span class="number">5</span><h3>Offer</h3>
+    <p><b class="tag">Person</b>Says yes or no, with a reason.</p>
+    <p><b class="tag code">Code</b>Fills in the letter, for a person to send.</p></div>
+  <div class="arrow"></div>
+  <div class="step"><span class="number">6</span><h3>Track</h3>
+    <p><b class="tag code">Code</b>Keeps a record of every step.</p>
+    <p><b class="tag ai">AI</b>Answers “why?” from that record.</p></div>
 </section>
 
-<h2>What it runs on: one server, in Docker, and one AI model outside</h2>
-<section class="tech">
-  <div class="box rows">
-    <div><h3>In a browser</h3><p>Manager, after typing a name</p></div>
-    <div><p>Applicant, by the job’s apply link</p></div>
-    <div><p>Candidate, by a private chat link</p></div>
-  </div>
-  <div class="rows"><div><div class="line"></div></div></div>
-  <div class="server">
-    <div class="rows stores">
-      <div class="box"><h3>Caddy</h3><p>HTTPS</p></div>
-      <div class="box"><h3>Postgres</h3><p>Results, record, waiting list</p></div>
-      <div class="box"><h3>CV files</h3><p>On the disk</p></div>
-    </div>
-    <div class="rows"><div><div class="line"></div></div><div><div class="line back"></div></div><div><div class="line back"></div></div></div>
-    <div class="rows app">
-      <div><h3>FastAPI</h3><p>Pages and API</p></div>
-      <div><h3>Worker</h3><p>Checks waiting CVs. First asks who it is.</p></div>
-      <div><p>Then hides that, and asks about each rule.</p></div>
-    </div>
-  </div>
-  <div class="rows out">
-    <div><p><strong>Job text, chat answers, decision reasons, the record for “why?”,</strong> with known personal details hidden</p><div class="line"></div></div>
-    <div><p><strong>To find who it is:</strong> the CV without <span class="bar">email</span> <span class="bar">phone</span> <span class="bar">links</span></p><div class="line"></div></div>
-    <div><p><strong>To judge:</strong> also without <span class="bar">name</span> <span class="bar">address</span> <span class="bar">age</span> <span class="bar">gender</span></p><div class="line"></div></div>
-  </div>
-  <div class="box model"><h3>AI model, outside</h3><p>DeepSeek V4.1 Flash on Together, through Hugging Face</p><p>Sends text back. It cannot open or change anything in Scout.</p></div>
+<h2>Inside the app: what happens when a CV is added</h2>
+<section class="row">
+  <div class="part"><h3>Page</h3><p>The manager drops a CV on the page.</p><small>React</small></div>
+  <div class="arrow"></div>
+  <div class="part"><h3>Controller</h3><p>Takes the file and answers the page.</p><small>FastAPI</small></div>
+  <div class="arrow"></div>
+  <div class="part"><h3>Service</h3><p>Hides details, asks the AI, checks the answer.</p><small>Python, and DeepSeek V4.1 Flash through Hugging Face</small></div>
+  <div class="arrow"></div>
+  <div class="part"><h3>Model</h3><p>Saves the result with its reason.</p><small>Postgres</small></div>
 </section>
+
+<footer>
+  <p><b>Runs on</b> one server, with Docker. Only the AI model is outside.</p>
+  <p><b>Privacy:</b> one AI call finds the name, address, age and gender. Code hides them before another AI call judges the CV.</p>
+</footer>
 </body>
 </html>

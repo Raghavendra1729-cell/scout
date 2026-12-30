@@ -3,27 +3,27 @@
 Scout helps a hiring manager go from a job description to an offer. One rule shapes all of it:
 **AI reads and writes, code checks and saves, a person decides.**
 
-## One CV, from upload to offer
+## From a job to an offer
 
 | Step | What happens | Who | Where |
 |---|---|---|---|
-| 0 | The manager adds a job. Scout asks up to 3 questions and drafts rules. Every line that became no rule is shown with why, and the manager can add it back. The manager edits and approves the rules as version 1 | AI drafts, person approves | `intake.py`, `fairness.py`, `approval.py` |
-| 1 | A CV is uploaded, or sent through the apply link | person | `controllers/candidates.py`, `controllers/advert.py` |
-| 2 | Text is read from the PDF, Word or text file, in a separate process. A scan is kept and waits for pasted text | code | `extract.py` |
-| 3 | A row is saved with status **waiting** | code | `cvs.py`, `models/screenings.py` |
-| 4 | The background worker takes it | code | `worker.py` |
-| 5 | Code takes out emails, phones and links. Then **one AI call reads the CV, name included, only to find** the name, address, age and gender. Code swaps them all for markers like `[NAME_1]`. The AI call that judges gets only that text | code, AI finds, code removes | `hide.py`, `screen.py` |
-| 6 | The AI judges each rule: met, not met or unclear, with a reason and a quote | AI | `screen.py`, `ai/prompts.py` |
-| 7 | Code looks for the quote in the CV. Not there means **unclear**, with a flag | code | `quotes.py`, `screen.py` |
-| 8 | Results are saved with the rules version and model. The candidate is put in one of three groups, and the match score is counted | code | `scoring.py` |
-| 9 | The manager invites them. If a must-have already failed, the next step is the decision and the chat is a choice. Same main questions for everyone, at most 2 follow-ups per question and 8 in a chat | person, then AI | `chat.py`, `follow_ups.py` |
-| 10 | Chat answers become results, with the candidate's own words. Something said under one question counts for every rule. Met against not met is a conflict for the manager. By fixed steps, code suggests: go ahead to an offer, check first, or do not go ahead | AI, checked by code | `answers.py`, `scoring.py` |
-| 11 | The manager settles what differs, then says yes or no, with a reason. An unfair-looking reason is pointed out. The score and the suggestion are saved with the decision, as they were shown | **person** | `controllers/decisions.py` |
-| 12 | Scout fills an offer template with what the manager typed. The manager edits, approves and sends it | code, then person | `letters.py` |
+| **1. Rules** | Scout asks up to 3 questions about the job and drafts rules | AI | `intake.py` |
+| | Unfair rules are refused. Lines that became no rule are shown, with why | code and AI | `fairness.py`, `intake.py` |
+| | The manager edits and approves them as version 1 | **person** | `approval.py` |
+| **2. Source** | CVs are uploaded, or sent through the apply link | **person** | `controllers/candidates.py`, `controllers/advert.py` |
+| | The text is read and the CV waits its turn | code | `extract.py`, `cvs.py`, `worker.py` |
+| **3. Screen** | Code takes out emails, phones and links. One AI call finds the name, address, age and gender, and code hides them as `[NAME_1]` and so on | code and AI | `hide.py`, `screen.py` |
+| | Another AI call, which gets only that text, judges each rule: met, not met or unclear, with a quote | AI | `screen.py`, `ai/prompts.py` |
+| | The quote must be in the CV. If not, the result is **unclear** | code | `quotes.py` |
+| | The candidate gets one of three groups and a match score | code | `scoring.py` |
+| **4. Converse** | The manager invites them. Everyone gets the same main questions, with at most 2 follow-ups each and 8 in a chat | person, then AI | `chat.py`, `follow_ups.py` |
+| | The answers become results, with the candidate's own words as proof | AI, checked by code | `answers.py` |
+| | Scout suggests: go ahead to an offer, check first, or do not go ahead | code | `scoring.py` |
+| **5. Offer** | The manager settles what differs, then says yes or no with a reason | **person** | `controllers/decisions.py` |
+| | A letter is filled in with what the manager typed. The manager approves and sends it | code, then **person** | `letters.py` |
+| **6. Track** | Every step is saved with who, when and why. **Ask why** answers from that record only | code, then AI | `models/events.py`, `why.py` |
 
 Files without a folder are in `services/`.
-
-At any time, **Ask why** answers a question using only the saved record (`why.py`).
 
 Two things that are easy to ask about:
 
@@ -39,7 +39,7 @@ It is MVC, with one extra layer for the work itself:
 
 | Part | Folder | Its one job |
 |---|---|---|
-| **M**odel | `models/` | The database. Every SQL query is here and nowhere else |
+| **M**odel | `models/` | The database. Every query of the app is here |
 | **V**iew | `frontend/` | The pages a person sees |
 | **C**ontroller | `controllers/` | Takes a web request, checks it, calls the others, answers |
 | Services | `services/` | What a recruiter does: read a CV, hide, check, chat, score. The AI calls are here too |

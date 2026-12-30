@@ -1,8 +1,8 @@
-# Scout: v0 requirements
+# Scout: requirements
 
 Scout is an AI recruiter that works with a hiring manager from role to offer. It recommends and records. **A person decides.**
 
-One builder, about 15 hours. Users: hiring manager, candidate, auditor.
+Users: hiring manager, candidate, auditor. Every point below is built, unless it is under "Not building".
 
 ## Functional requirements
 
@@ -60,7 +60,7 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 - **Explainable:** reasons are saved when the decision is made, not generated later, with the model and provider used.
 - **Same input, same result:** the same CV checked against the same rule version returns the saved result. Only a failed check can be run again from the pages.
 - **Safe input:** text in a CV or chat is information, never an instruction to Scout.
-- **Privacy:** CVs and secrets are not committed to git. v0 is an open demo: anyone with the site can see the manager's view and every upload, so only made-up CVs belong in it, and each screen says so.
+- **Privacy:** CVs and secrets are not committed to git. It is an open demo: anyone with the site can see the manager's view and every upload, so only made-up CVs belong in it, and each screen says so.
 - **Failures are visible:** an unreadable file or failed AI call is shown and can be retried. It never counts against the candidate.
 - **Easy to use:** a new tester can run a job end to end without help.
 
@@ -72,12 +72,6 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 - **LinkedIn or web scraping:** terms of service and consent problems.
 - **Automatic rejection or hiring, a score given by the AI:** a person decides, and a number from an AI cannot be explained. The match score is counted by code (F15a).
 - **Sending email, calendar booking:** setup time, little value here.
-- **Login and roles:** none in v0, so a reviewer can try it at once. Anyone types a name, which is recorded and **not verified**. A real version needs proper accounts.
+- **Login and roles:** none, so a reviewer can try it at once. Anyone types a name, which is recorded and **not verified**. A real version needs proper accounts.
 - **Reading scans (OCR):** quotes would be checked against an AI's reading; the manager pastes the text.
 - **HR system integrations, e-signature, negotiation:** not needed to show the journey.
-
-## If time runs short
-
-1. **Must be solid:** rules and approval, upload, screening with proof, groups, decision, records.
-2. **Keep simple:** advert, apply link, outreach, chat interview, offer draft, sample job, ask why.
-3. **Drop first:** visual polish, then free-text "ask why" (the candidate record still shows why).

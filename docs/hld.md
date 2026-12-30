@@ -1,59 +1,48 @@
-# Scout: architecture
+# Scout: how it is built
 
-The same on one printed page: [architecture.pdf](architecture.pdf).
+![How Scout works, in six steps](architecture.png)
 
-Scout is one agent with a fixed set of steps. **AI** reads and writes language, **code** controls what happens next and records it, and a **person** approves and decides.
+Scout is one agent with fixed steps. **AI** reads and writes, **code** checks and saves, a **person** decides.
 
-```mermaid
-flowchart TB
-    subgraph S1["1. Set up the job"]
-        direction LR
-        J["Manager adds job"]:::person --> D["Draft rules and questions, flag unfair ones"]:::ai --> AP["Manager approves"]:::person --> AD["Draft advert and outreach"]:::ai --> OK["Manager approves"]:::person
-    end
-    subgraph S2["2. Source and screen"]
-        direction LR
-        CV["CVs: apply link or upload"]:::code --> H["Hide personal details: AI finds them, code removes them"]:::ai --> S["Judge each rule, with a quote"]:::ai --> Q["Check quotes, group, count the score"]:::code
-    end
-    subgraph S3["3. Interview"]
-        direction LR
-        IV["Manager invites"]:::person --> C["Same main questions, plus follow-ups"]:::ai --> U["Update results, flag conflicts"]:::ai --> SU["Suggest: offer, check first or no"]:::code
-    end
-    subgraph S4["4. Decide and offer"]
-        direction LR
-        DEC["Manager: yes or no, with reason"]:::person --> O["Fill the offer or rejection template"]:::code --> SEND["Person sends it"]:::person
-        ASK["Ask why: answers from the record"]:::ai
-    end
-    subgraph TECH["Runs on: Oracle VM (ARM), Docker. Every step is saved."]
-        direction LR
-        CA["Existing Caddy: HTTPS"] -->|edge network| APP["FastAPI: React, API, worker, checks"]
-        APP --> PG[("Postgres: data, waiting work, audit record")]
-        APP --> FS[("Disk: CV files")]
-        APP --> LLM["DeepSeek on Together, via Hugging Face"]
-    end
-    S1 --> S2 --> S3 --> S4 --> TECH
-    classDef ai fill:#dbeafe,stroke:#1d4ed8,color:#000
-    classDef person fill:#fef3c7,stroke:#b45309,color:#000
-    classDef code fill:#e5e7eb,stroke:#374151,color:#000
-```
+## One CV, step by step
 
-Blue = AI, yellow = person, grey = code.
+1. A CV is uploaded, or sent through the apply link. It is saved as *waiting*.
+2. A worker takes it. Code reads the text. If there is none, as in a scan, the manager pastes it.
+3. Personal details are hidden.
+4. The AI judges each rule: met, not met or unclear, and quotes a line.
+5. Code looks for that line in the CV. If it is not there, the result is *unclear*.
+6. Code saves the results with the rules version and the model, and counts the score.
+7. The manager invites the candidate to the chat, and the answers update the results.
+8. Code suggests: offer, check first or no.
+9. The manager says yes or no, with a reason.
+10. Code fills in the letter with what the manager typed. The manager approves and sends it.
 
-## One CV, upload to decision
+## The parts
 
-Saved and marked *waiting* → worker picks it up → code extracts the text (or asks the manager to paste it) → personal details hidden → AI judges each rule → code verifies each quote, else *unclear* → results saved with rule version and model → grouped and scored by code → interview → code suggests offer, check first or no → manager decides → code fills the letter template, with only what the manager typed → manager approves and sends it.
-
-## Restarts and 30 CVs
-
-A background worker in the app checks a few CVs at a time. **No Redis: the waiting list is a status in Postgres.** After a restart, unfinished checks go back to *waiting*, so a few AI calls may repeat. A failed check is shown to the manager to retry; one cut off 3 times is too. This assumes one app process.
-
-## Why
-
-| Choice | Reason |
+| Part | What it does |
 |---|---|
-| Fixed steps, not a free-roaming agent | Every decision can be explained and audited |
-| FastAPI, React, Postgres | Known well; one backend, no microservices |
-| Docker on the existing VM | Free and always on; its Caddy gets one site file, other apps are untouched |
+| Pages, in React | What the manager, the applicant and the candidate see |
+| App, in FastAPI | Answers the pages, and does the work of the six steps |
+| Worker, inside the app | Checks a few waiting CVs at a time |
+| Postgres | All data, the waiting list and the record. Old records cannot be changed |
+| Disk | The CV files |
+| Caddy | HTTPS. It was already on the server |
+| AI model | DeepSeek V4.1 Flash on Together, through Hugging Face. The only part outside the server |
 
-## Access and limits
+## If the server restarts
 
-**There is no login in v0:** anyone with the site types a name, which is recorded but not verified, and can see everything uploaded. A real version needs proper accounts. Each candidate has a private chat link; Postgres is not on the shared network. CV text goes to an outside model provider: once to find name, address, age and gender (emails, phones and links already removed by code), then again with those hidden, to judge it. So one AI call does read the name, and the one that judges does not. Hiding details reduces bias but does not remove it. One server, no backups in v0.
+Nothing is lost. The waiting list is a status in Postgres, so unfinished checks go back to *waiting*. A check that fails, or
+is cut off 3 times, is shown to the manager to try again. This works because there is one app process.
+
+## What leaves the server
+
+1. **To find who it is:** the CV, after code has removed emails, phone numbers and links.
+2. **To judge it:** the same CV, now also without name, address, age and gender.
+3. **For the rest:** the job text, chat answers, decision reasons and the record for "why?", with known personal details hidden.
+
+So one AI call does read the name, and the one that judges does not. Hiding lowers bias but does not remove it.
+
+## Limits
+
+- No login: anyone with the site types a name. It is saved but not checked, and they can see everything.
+- One server and no backups.

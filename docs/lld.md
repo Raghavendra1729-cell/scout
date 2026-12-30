@@ -27,7 +27,7 @@ Controllers use services and models, services use models, never the other way ro
 
 Tasks in `prompts.py`: questions about the job, draft rules, check fairness (of rules, adverts and follow-ups), check a decision reason, find personal details, screen, next interview turn, judge chat answers, write the advert, ask why. Tests use a fake client and spend no credits.
 
-**Screening prompt, changed from the test:** pick the single line that proves the rule **most directly** (a dated job title over a profile summary).
+**Screening prompt:** pick the single line that proves the rule **most directly** (a dated job title over a profile summary).
 
 **Interview questions** are open, and code replaces a follow-up that gives the answer away. Only things like shifts, place or start date are asked as yes or no.
 
@@ -54,27 +54,3 @@ The stage is worked out from the saved rows (`waiting.py` gives the next step). 
 - Scout can never move anyone to *decided* or *sent*.
 - A manager may change a decision; it is a new row with a new reason.
 - If rules change, undecided candidates are checked again. Decided ones are checked too, keep their decision and are flagged.
-
-## Build order, as planned
-
-Each piece ends with its tests passing and the app deployed.
-
-| # | Piece | Done when |
-|---|---|---|
-| 1 | **Empty app live on the VM** | HTTPS page and `/health` show app and database up; other apps unaffected |
-| 2 | Database and record | Tables made; tests show edit and delete are refused |
-| 3 | Name entry, job, rules typed by hand and approved | A version is saved with who and when |
-| 4 | **One real PDF CV, upload to result with proof** | On the live site: each rule, quote and reason |
-| 5 | Scout asks questions and drafts rules; unfair rules refused | A pasted or uploaded job gives approvable rules |
-| 6 | Many CVs: worker, groups, paste text, retry | A restart halfway loses nothing |
-| 7 | Candidate record, decision with reason | The auditor view is complete |
-| 8 | Chat interview and result updates | Test chat changes an unclear rule, old result kept |
-| 9 | Offer and message drafts | Terms come only from the manager |
-| 10 | Apply link, advert, outreach | A stranger can apply |
-| 11 | Home list, sample job, try as candidate | A new tester needs no help |
-| 12 | Ask why | Cites the record or says "not recorded" |
-| 13 | Fairness test, other roles, recording, diagram | Ready to submit |
-
-If time runs short, cut 12, then the outreach in 10. Keep 13.
-
-For piece 4, use your own CV or a made-up PDF: it goes to an outside model provider, so not someone else's without consent.
