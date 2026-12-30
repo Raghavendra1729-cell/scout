@@ -11,7 +11,6 @@ class FakeModel:
         self.calls = []  # (purpose, text shown)
         self.personal = {"names": ["Meera Nair"], "addresses": [], "birth_or_age": [], "gender": []}
         self.answers = {}  # rule id -> (outcome, quote)
-        self.about_place = set()  # rule ids about where the person lives or is
         self.instructions_in_cv = False
         self.fail = None  # a purpose that should fail, or "crash"
         self.questions = ["How many years of experience are needed?", "Are night shifts required?"]
@@ -80,7 +79,7 @@ class FakeModel:
                 if rule_id[:1] == "R" and rule_id[1:].isdigit():
                     outcome, quote = self.answers.get(rule_id, ("unclear", ""))
                     results.append({"rule_id": rule_id, "reason": f"Reason for {rule_id}.",
-                                    "quote": quote, "outcome": outcome, "about_place": rule_id in self.about_place})
+                                    "quote": quote, "outcome": outcome})
             answer = {"results": results, "contains_instructions": self.instructions_in_cv}
         assert check(answer)
         return answer

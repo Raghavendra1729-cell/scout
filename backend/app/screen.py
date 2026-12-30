@@ -113,6 +113,10 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
     by_id = {result["rule_id"]: result for result in answer["results"]}
     results = [_verify(by_id[f"R{number}"], text, hidden, markers) | {"rule_id": rule["id"]}
                for number, rule in enumerate(new, 1)]
+    for rule, result in zip(new, results):
+        # Not "the CV does not say": it may say so, and we hid it.
+        if result["ai_said"] == "unclear" and _about_place(rule["text"], markers):
+            result["reason"] = PLACE
     if (answer["contains_instructions"] or prompts.WRAPPER.search(text)) and INSTRUCTIONS not in warnings:
         warnings.append(INSTRUCTIONS)
 
@@ -215,6 +219,17 @@ def _save_kept_only(database_url, screening_id, candidate_id, job_id, kept):
 
 
 PLACE = "The address is hidden from the AI on purpose, so place is asked in the chat."
+LIVES = re.compile(r"(?i)\b(?:lives?|living|resides?|residing|resident|based|located|local) (?:in|of|to|at|near|within|close|around)\b")
+STREET_WORDS = {"road", "lane", "street", "near", "house", "flat", "floor", "block", "park", "city", "town", "village",
+                "district", "state", "india", "made", "colony", "sector", "office", "shop"}
+
+
+def _about_place(rule_text, markers):
+    """Whether the rule asks where the person lives, or names a place that is in the address we hid.
+    Code decides this: asking the AI for it as well made its other answers less steady."""
+    address = " ".join(value for marker, value in markers.items() if marker.startswith("[ADDRESS_")).lower()
+    places = {word for word in re.findall(r"[^\W\d_]{4,}", address)} - STREET_WORDS
+    return bool(address) and bool(LIVES.search(rule_text) or places & set(re.findall(r"\w+", rule_text.lower())))
 
 
 def _verify(answer, text, hidden, markers):
@@ -223,8 +238,6 @@ def _verify(answer, text, hidden, markers):
     checked = {"outcome": said, "quote": None, "hidden_quote": None, "reason": answer["reason"].strip(),
                "flag": None, "ai_said": said}
     if said == "unclear":
-        if answer.get("about_place") and "[ADDRESS_" in hidden:
-            checked["reason"] = PLACE  # not "the CV does not say": it does, and we hid it
         return checked
 
     # The model saw look-alike angle brackets, so turn them back before looking.
