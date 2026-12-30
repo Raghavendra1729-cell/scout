@@ -16,14 +16,14 @@ def questions(model, job):
 
 
 def draft(model, job, asked, answers):
-    """Returns (rules, refused). Anything unfair is taken out, whoever asked for it."""
-    answered = list(zip(asked, answers))
-    answer = model.ask("draft rules", prompts.DRAFT, prompts.job_text(job["title"], job["description"], answered),
+    """Returns (rules, refused, left out). Anything unfair is taken out, whoever asked for it."""
+    lines = _lines(job["description"], zip(asked, answers))
+    answer = model.ask("draft rules", prompts.DRAFT, prompts.draft_text(job["title"], lines),
                        prompts.DRAFT_SHAPE, prompts.draft_ok)
-    refused = [{"text": item["text"].strip().translate(prompts.WRITTEN), "why": item["why"].strip()}
-               for item in answer["refused"]]
+    refused, left_out = ([{"text": item["text"].strip().translate(prompts.WRITTEN), "why": item["why"].strip()}
+                          for item in answer.get(key, [])] for key in ("refused", "left_out"))
 
-    rules = []
+    rules, used = [], set()
     for rule in answer["rules"][:MAX_RULES]:
         text, question = (" ".join(value.translate(prompts.WRITTEN).split())[:500]
                           for value in (rule["text"], rule["question"]))
@@ -33,10 +33,49 @@ def draft(model, job, asked, answers):
         else:
             ask = bool(rule.get("ask_in_interview", rule.get("ask"))) and bool(question)
             rules.append({"kind": rule["kind"], "text": text, "question": question or None, "ask": ask})
+            used.update(rule.get("lines", []))
 
     # The plain wording is also looked for in what the manager wrote, so it is caught even if the AI says nothing.
-    written = re.split(r"(?<=[.!?])\s+|\n+", "\n".join([job["description"], *answers]))
-    for item in fairness.refused_by_code(sentence.strip()[:500] for sentence in written if sentence.strip()):
+    for item in fairness.refused_by_code(line[:500] for line in lines):
         if not any(earlier["text"].lower() in item["text"].lower() for earlier in refused):
             refused.append(item)
-    return rules, refused
+    return rules, refused, left_out + _missed(job["title"], lines, rules, used, refused + left_out)
+
+
+def _lines(description, answered):
+    """What the manager wrote, one sentence at a time. An answer keeps its question, or "yes" would mean nothing."""
+    lines = [line.strip(" \t-*•·") for line in re.split(r"(?<=[.!?])\s+|\n+", description)]
+    lines += [f"{question} {' '.join(answer.split())}" for question, answer in answered if answer.strip()]
+    return [line for line in lines if any(char.isalnum() for char in line)]
+
+
+# Words that ask for nothing by themselves.
+_FILLER = set("""a an the and or of in on at to for from with as by is are be been being have has had must should will would can
+    could may we our us you your they their who that this these those it its if not no only also any all some very
+    want wants wanted need needs needed looking look someone somebody person people candidate candidates applicant
+    applicants prefer preferred required requirement please ideally ideal plus role job""".split())
+
+
+def _words(text):
+    """The words that carry meaning, cut to five letters so that lead, leads and leading are close to the same."""
+    return {word[:5] for word in re.findall(r"\w+", text.lower()) if word not in _FILLER and len(word) > 1}
+
+
+def _missed(title, lines, rules, used, explained):
+    """The AI must say what became of every line. Code checks that it did: what it skipped is shown as well."""
+    in_rules = _words(" ".join([title, *(f"{rule['text']} {rule['question'] or ''}" for rule in rules)]))
+    missed = []
+    for number, line in enumerate(lines, 1):
+        plain = " ".join(line.lower().split())
+        quoted = [" ".join(item["text"].lower().split()).strip(" .") for item in explained]
+        if line.endswith(":") or any(plain.strip(" .") in quote for quote in quoted):
+            continue  # a heading, or explained as a whole
+        parts = [quote for quote in quoted if quote and quote in plain]
+        if number in used and not parts:
+            continue
+        for part in parts:
+            plain = plain.replace(part, " ")
+        if _words(plain) - in_rules or (not parts and number not in used):
+            why = "Scout used or refused only part of this line." if parts else "Scout did not say what it did with this line."
+            missed.append({"text": line, "why": f"{why} Add it if the job needs it."})
+    return missed

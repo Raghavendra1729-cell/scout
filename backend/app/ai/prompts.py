@@ -2,7 +2,7 @@
 
 import re
 
-PROMPT_VERSION = "10"
+PROMPT_VERSION = "11"
 # Someone posing as us: the wrapper's own tag written inside a CV. Used to warn the manager.
 WRAPPER = re.compile(r"(?i)<\s*/?\s*cv\b")
 # The model is shown look-alikes, so nothing inside a CV can open or close a tag.
@@ -99,6 +99,9 @@ DRAFT = f"""You write screening rules for a job, from its description and the ma
 - Use only what the description and answers say. Do not invent requirements.
 - For each rule write one main interview question that will be asked of every candidate in the same words.
 - Never write an unfair rule or question. List each unfair demand you found in "refused", quoting it, with one plain sentence saying why.
+- The description and answers come as numbered lines. In "lines" give the numbers of the lines a rule came from.
+- Put everything else in "left_out": every other line, or part of a line, that became no rule, copied word for word, with one plain sentence saying why: for example it describes the company or the pay, it is too vague to check, or it asks for one named college or employer, which shuts out people with the same skills.
+- One line can hold several demands. Each must end up in a rule, in "refused" or in "left_out". None may disappear.
 
 {UNFAIR}
 
@@ -110,8 +113,10 @@ DRAFT_SHAPE = _object({
         "text": {"type": "string"},
         "question": {"type": "string"},
         "ask_in_interview": {"type": "boolean"},
+        "lines": {"type": "array", "items": {"type": "integer"}},
     })},
     "refused": {"type": "array", "items": _object({"text": {"type": "string"}, "why": {"type": "string"}})},
+    "left_out": {"type": "array", "items": _object({"text": {"type": "string"}, "why": {"type": "string"}})},
 })
 
 
@@ -119,16 +124,17 @@ def draft_ok(data):
     return (bool(data["rules"])
             and all(r["kind"] in ("must", "good") and r["text"].strip() and isinstance(r["question"], str)
                     for r in data["rules"])
-            and all(r["text"].strip() and r["why"].strip() for r in data["refused"]))
+            and all(r["text"].strip() and r["why"].strip() for r in data["refused"] + data.get("left_out", [])))
 
 
-def job_text(title, description, answered=()):
-    """The job, and any questions already answered."""
+def job_text(title, description):
     # Angle brackets are swapped for look-alikes, so nothing inside can open or close a tag.
-    text = f"<job>\nTitle: {title.translate(SHOWN)}\n\n{description.translate(SHOWN)}\n</job>".replace("\x00", "")
-    lines = [f"Question: {question.translate(SHOWN)}\nAnswer: {answer.translate(SHOWN)}"
-             for question, answer in answered if answer.strip()]
-    return text + ("\n\n<answers>\n" + "\n".join(lines) + "\n</answers>" if lines else "")
+    return f"<job>\nTitle: {title.translate(SHOWN)}\n\n{description.translate(SHOWN)}\n</job>".replace("\x00", "")
+
+
+def draft_text(title, lines):
+    """The job as numbered lines, so that the rules can say which lines they came from."""
+    return job_text(title, "\n".join(f"L{number}: {line}" for number, line in enumerate(lines, 1)))
 
 
 CHECK_FAIRNESS = f"""You are given numbered screening rules and interview questions written for a job. Give a verdict for EVERY number: fair true or false. When unfair, add one plain sentence saying why and what to ask for instead; when fair, leave why empty.

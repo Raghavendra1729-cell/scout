@@ -220,7 +220,7 @@ def draft_rules(job_id: int, body: Answers, name: Manager, request: Request):
     with _connect(request) as connection:
         before = rules.draft(connection, job_id)
 
-    drafted, refused = intake.draft(state.model, job, asked, body.answers)
+    drafted, refused, left_out = intake.draft(state.model, job, asked, body.answers)
 
     fairness.record(state.database_url, "Scout", job_id, refused)
     with _connect(request) as connection:
@@ -228,11 +228,12 @@ def draft_rules(job_id: int, body: Answers, name: Manager, request: Request):
         # The AI call takes a while: the manager may have written or approved rules meanwhile.
         if rules.versions(connection, job_id) or rules.draft(connection, job_id) != before:
             raise HTTPException(409, "The rules were changed while Scout was drafting. Reload the page.")
-        saved = {"questions": asked, "answers": body.answers, "refused": refused}
+        saved = {"questions": asked, "answers": body.answers, "refused": refused, "left_out": left_out}
         connection.execute("update jobs set intake = %s where id = %s", [Jsonb(saved), job_id])
-        events.write(connection, name, "questions answered", job_id=job_id, details={"answers": body.answers})
+        events.write(connection, name, "questions answered", job_id=job_id,
+                     details={"answers": body.answers, "left_out": left_out})
         rules.save_draft(connection, job_id, drafted, "Scout")
-    return {"rules": drafted, "refused": refused}
+    return {"rules": drafted, "refused": refused, "left_out": left_out}
 
 
 @router.put("/jobs/{job_id}/rules")

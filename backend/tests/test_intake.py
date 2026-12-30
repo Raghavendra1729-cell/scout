@@ -241,3 +241,53 @@ def test_scout_suggests_which_rules_to_ask_in_the_interview(manager, model):
     drafted = manager.post(f"/api/jobs/{add_job(manager)}/draft", json={"answers": []}).json()["rules"]
 
     assert [r["ask"] for r in drafted] == [False, True]
+
+
+def left_out(manager, model, description, rules=(), refused=(), listed=(), answers=()):
+    """What the manager is told was left out, for a draft in which the AI said these things."""
+    model.draft = {"rules": list(rules) or [rule("Registration", question="?") | {"lines": [1]}],
+                   "refused": list(refused), "left_out": list(listed)}
+    job_id = add_job(manager, description=description)
+    if answers:
+        manager.post(f"/api/jobs/{job_id}/questions")
+    answer = manager.post(f"/api/jobs/{job_id}/draft", json={"answers": list(answers)}).json()
+    assert job(manager, job_id)["intake"]["left_out"] == answer["left_out"]  # kept, so it can be seen later
+    return answer["left_out"]
+
+
+COLLEGE = {"text": "from IIT only", "why": "It names one college."}
+GRADUATES = {"text": "recent graduates", "why": "It mostly rules out older applicants."}
+
+
+def test_what_the_ai_left_out_is_shown_with_its_reason(manager, model):
+    assert left_out(manager, model, "Registration needed.\nRecent graduates from IIT only.",
+                    refused=[GRADUATES], listed=[COLLEGE]) == [COLLEGE]
+
+
+def test_the_rest_of_a_refused_line_cannot_disappear(manager, model):
+    [item] = left_out(manager, model, "Registration needed.\nRecent graduates from IIT only.", refused=[GRADUATES])
+
+    assert item["text"] == "Recent graduates from IIT only." and "part of this line" in item["why"]
+
+
+def test_the_rest_of_a_line_is_noticed_even_if_a_rule_came_from_it(manager, model):
+    [item] = left_out(manager, model, "Registration needed, recent graduates from IIT only.", refused=[GRADUATES])
+
+    assert "IIT" in item["text"]
+
+
+def test_a_line_the_ai_said_nothing_about_is_shown(manager, model):
+    items = left_out(manager, model, "Registration needed.\nRequirements:\nMust own a car.", answers=["", "Yes, two a week"])
+
+    assert [item["text"] for item in items] == ["Must own a car.", 'Are night shifts required? Yes, two a week']
+    assert all("did not say" in item["why"] for item in items)
+
+
+def test_nothing_is_shown_when_every_line_is_used_or_explained(manager, model):
+    assert left_out(manager, model, "Registration needed.\nWe want recent graduates only.", refused=[GRADUATES]) == []
+
+
+def test_the_ai_sees_the_lines_numbered(manager, model):
+    left_out(manager, model, "Registration needed. Must own a car.")
+
+    assert "L1: Registration needed.\nL2: Must own a car." in model.shown("draft rules")[0]
