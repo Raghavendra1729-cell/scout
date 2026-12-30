@@ -61,6 +61,16 @@ def code_check(text):
     return next((why for why, pattern in PATTERNS if re.search(pattern, plain)), None)
 
 
+# A candidate who cannot do something for one of these reasons may have a right to be met halfway.
+_PROTECTED = re.compile(r"(?i)\b(?:church|mosque|masjid|temple|gurdwara|synagogue|pray(?:er|ers|ing)?|namaz|sabbath|religio\w+|ramadan|ramzan"
+                        r"|pregnan\w+|maternity|paternity|breastfeed\w*|disab\w+|wheelchair|epilep\w+|diabet\w+|surgery|illness"
+                        r"|child ?care|my (?:kids?|child|children|son|daughter|baby))\b")
+
+
+def protected_reason(text):
+    return bool(_PROTECTED.search(text))
+
+
 def refused_by_code(texts):
     return [{"text": text, "why": why} for text in texts if (why := code_check(text))]
 

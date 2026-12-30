@@ -6,7 +6,7 @@ A rule can have a result from the CV, from the chat, and from the manager:
 Different details alone, such as another year, change no result and no score. They only make the suggestion "check first".
 """
 
-from app import hide
+from app import fairness, hide
 from app.screen import INSTRUCTIONS
 
 ORDER = ["met", "check", "not_met"]
@@ -114,29 +114,58 @@ def flagged(connection, candidate_id):
         [candidate_id, INSTRUCTIONS, candidate_id]).fetchone() is not None
 
 
-def suggestion(results, to_ask, tricked):
-    """What Scout suggests after the chat, by fixed steps from the rules: {choice: offer, check or no, why}. A person decides.
+def _never_asked(connection, candidate_id, results):
+    """Must-haves whose wording is newer than the chat. What was said about the old wording does not count for them."""
+    asked = {row["text"] for row in connection.execute(
+        """select r.text from interviews i join rules r on r.id = any(i.rule_ids)
+           where i.candidate_id = %s and i.status = 'assessed'""", [candidate_id])}
+    with_question = {row["id"] for row in connection.execute(
+        "select id from rules where id = any(%s) and main_question is not null", [[r["rule_id"] for r in results]])}
+    return [r for r in results if r["kind"] == "must" and r["outcome"] == "met" and r["source"] == "cv"
+            and r["rule"] not in asked and r["rule_id"] in with_question]
 
-    `tricked`: the CV or the chat tried to instruct the AI, so its results are never enough for an offer."""
+
+def _protected(connection, candidate_id, failed):
+    """Whether the candidate gave religion, health or family as the reason for not meeting one of these rules."""
+    said = connection.execute(
+        """select m.text from messages m join interviews i on i.id = m.interview_id join rules r on r.id = m.rule_id
+           where i.candidate_id = %s and m.sender = 'candidate' and r.text = any(%s)""",
+        [candidate_id, [r["rule"] for r in failed]]).fetchall()
+    return any(fairness.protected_reason(row["text"]) for row in said)
+
+
+def suggest(connection, candidate_id, results, to_ask):
+    """What Scout suggests after the chat."""
+    failed = [r for r in results if r["kind"] == "must" and r["outcome"] == "not met"]
+    return suggestion(results, to_ask, tricked=flagged(connection, candidate_id),
+                      protected=bool(failed) and _protected(connection, candidate_id, failed),
+                      never_asked=_never_asked(connection, candidate_id, results))
+
+
+def suggestion(results, to_ask, tricked=False, protected=False, never_asked=()):
+    """By fixed steps from the rules: {choice: offer, check or no, why}. A person decides."""
     must = [r for r in results if r["kind"] == "must"]
 
     def named(found):
         return "; ".join(r["rule"].rstrip(".") for r in found)
 
     if failed := [r for r in must if r["outcome"] == "not met"]:
-        return {"choice": "no", "why": f"Must-have not met: {named(failed)}."}
-    disagree = [r for r in results if r["conflict"]]
-    differs = [r for r in must if r["differs"]]
-    still_open = [r for r in must if r["outcome"] == "unclear" and not r["conflict"]] + [r for r in to_ask if r["kind"] == "must"]
+        why = f"Must-have not met: {named(failed)}."
+        if protected:
+            return {"choice": "check", "why": f"{why} They gave a reason to do with religion, health or family. Get advice "
+                                              "before you say no: you may have to look for a way to make it work."}
+        return {"choice": "no", "why": why}
     reasons = []
-    if tricked:
+    if tricked:  # so its results are never enough for an offer
         reasons.append("The CV or the chat holds instructions aimed at an AI. Read it yourself.")
-    if disagree:
+    if disagree := [r for r in results if r["conflict"]]:
         reasons.append(f"The CV and the chat disagree about: {named(disagree)}.")
-    if differs:
+    if differs := [r for r in must if r["differs"]]:
         reasons.append(f"Still met, but the chat gives different details from the CV: {named(differs)}.")
-    if still_open:
+    if still_open := [r for r in must if r["outcome"] == "unclear" and not r["conflict"]] + [r for r in to_ask if r["kind"] == "must"]:
         reasons.append(f"Still not clear: {named(still_open)}.")
+    if never_asked:
+        reasons.append(f"The rules changed after the chat, so this was not asked as it is written now: {named(never_asked)}. Invite them again.")
     if reasons:
         return {"choice": "check", "why": " ".join(reasons)}
     return {"choice": "offer", "why": "Every must-have is met and nothing is left to check."}

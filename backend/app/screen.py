@@ -235,7 +235,7 @@ def _about_place(rule_text, markers):
 def _verify(answer, text, hidden, markers):
     """The AI's answer, accepted only if its quote is really in the CV."""
     said = answer["outcome"].replace("_", " ")
-    checked = {"outcome": said, "quote": None, "hidden_quote": None, "reason": answer["reason"].strip(),
+    checked = {"outcome": said, "quote": None, "hidden_quote": None, "reason": hide.neutral(answer["reason"].strip()),
                "flag": None, "ai_said": said}
     if said == "unclear":
         return checked

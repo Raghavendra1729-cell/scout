@@ -63,3 +63,57 @@ def test_different_details_can_be_settled_so_that_check_first_can_end(manager, v
     after = detail(manager, seen["id"])
     assert after["suggestion"]["choice"] == "offer"
     assert "differ" not in after["suggestion"]["why"]  # it did differ: do not claim it never did
+
+
+def test_a_rule_reworded_after_the_chat_is_never_enough_for_an_offer(manager, visitor, model):
+    """What they said, and what the manager settled, belongs to the old wording. The page must say so."""
+    seen, chat = interviewed(manager, model)
+    denial = "I never had a target to meet."
+    finish(visitor, model, chat, [denial, *ANSWERS[1:]], GOOD | {"R1": ("not_met", denial)})
+    rules = detail_rules(manager, seen["job_id"])
+    rules[0]["text"] = "Has met a yearly sales target"
+
+    manager.post(f"/api/jobs/{seen['job_id']}/approve", json={"rules": rules, "base_version": 1})
+    work(manager)
+
+    after = detail(manager, seen["id"])
+    assert after["results"][0]["outcome"] == "met"  # the CV alone still says so
+    assert after["suggestion"]["choice"] == "check"
+    assert "changed after the chat" in after["suggestion"]["why"] and "yearly sales target" in after["suggestion"]["why"]
+
+
+def detail_rules(manager, job_id):
+    return [{"kind": r["kind"], "text": r["text"], "question": r["question"] or "", "ask": r["ask"]}
+            for r in manager.get(f"/api/jobs/{job_id}").json()["versions"][0]["rules"]]
+
+
+def test_a_religious_reason_is_never_a_plain_no(manager, visitor, model):
+    seen, chat = interviewed(manager, model)
+    sunday = "Not on Sundays, I am at church all day."
+    finish(visitor, model, chat, [*ANSWERS[:2], sunday], GOOD | {"R3": ("not_met", sunday)})
+
+    suggested = detail(manager, seen["id"])["suggestion"]
+
+    assert suggested["choice"] == "check"
+    assert "not met: Can work nights" in suggested["why"] and "Get advice" in suggested["why"]
+
+
+def test_a_guessed_gender_is_taken_out_of_a_reason():
+    from app import hide
+
+    assert hide.neutral("Says she cannot work Sundays because of her church. I asked her.") == (
+        "Says the candidate cannot work Sundays because of their church. I asked them.")
+    assert hide.neutral("He has the licence.") == "The candidate has the licence."
+
+
+def test_a_chat_of_vague_answers_still_ends(manager, visitor, model, database):
+    from app import chat as chat_module
+
+    seen, chat = interviewed(manager, model)
+    model.follow_up = ("Can you tell me more?", "It was vague.")
+    chat_module_cap, chat_module.MAX_IN_ONE_CHAT = chat_module.MAX_IN_ONE_CHAT, 3
+    try:
+        finish(visitor, model, chat, ["Hm."] * 6, {})  # 3 questions and 3 follow-ups, not 6
+    finally:
+        chat_module.MAX_IN_ONE_CHAT = chat_module_cap
+    assert detail(manager, seen["id"])["chat"]["status"] == "assessed"

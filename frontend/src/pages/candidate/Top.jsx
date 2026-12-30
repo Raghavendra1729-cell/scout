@@ -84,6 +84,9 @@ export default function Top({ candidate, people, place, phone, actions, onPlace,
       {candidate.latest_version > candidate.version && (
         <p className="note">The rules are now version {candidate.latest_version}. This result is for version {candidate.version}.</p>
       )}
+      {decision?.choice === 'yes' && candidate.results?.some((r) => r.kind === 'must' && r.outcome === 'not met') && (
+        <p className="note"><strong>The decision is yes, and a must-have is not met.</strong> Look at it again before you send an offer.</p>
+      )}
       {decision && candidate.latest_version > decision.version && (
         <p className="note">The decision was made on rules version {decision.version}. The rules have changed since.</p>
       )}

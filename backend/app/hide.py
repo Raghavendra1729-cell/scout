@@ -167,3 +167,17 @@ def readable(text, markers):
 def in_words(text):
     """"[ADDRESS_1]" as "(address hidden)", for a line of plain text."""
     return text and re.sub(r"\[([A-Z]+)_\d+\]", lambda match: f"({'age' if match[1] == 'BIRTH' else match[1].lower()} hidden)", text)
+
+
+_NEUTRAL = {"he": "the candidate", "she": "the candidate", "him": "them", "his": "their", "hers": "theirs",
+            "himself": "themselves", "herself": "themselves"}
+
+
+def neutral(reason):
+    """The AI is never told the gender, so a "she" in its reason is a guess. A stored reason must not hold one."""
+    def swap(match):
+        word = match[0].lower()
+        # "her licence" is their licence, "asked her." is asked them.
+        found = _NEUTRAL.get(word) or ("their" if re.match(r"\s+\w", reason[match.end():]) else "them")
+        return found.capitalize() if match[0][0].isupper() else found
+    return PRONOUN.sub(swap, reason)

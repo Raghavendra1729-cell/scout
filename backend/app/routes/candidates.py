@@ -93,7 +93,7 @@ def suggestion_for(connection, candidate_id, interview, results, to_ask):
     """Only after a chat whose answers were read. Before that there is nothing to suggest."""
     if not (results and interview and interview["status"] == "assessed"):
         return None
-    return grouping.suggestion(results, to_ask, grouping.flagged(connection, candidate_id))
+    return grouping.suggest(connection, candidate_id, results, to_ask)
 
 
 def _history(connection, job_id, candidate_id):

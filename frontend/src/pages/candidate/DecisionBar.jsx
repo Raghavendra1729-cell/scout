@@ -15,6 +15,14 @@ export default function DecisionBar({ candidate, focus, onSave }) {
   const [current] = candidate.decisions ?? []
   const unasked = (candidate.to_ask ?? []).filter((item) => item.kind === 'must').map((item) => item.rule.replace(/\.$/, ''))
 
+  // Deciding against the evidence is allowed, but never by accident.
+  const failed = (candidate.results ?? []).some((result) => result.kind === 'must' && result.outcome === 'not met')
+  const { suggestion } = candidate
+  let against = ''
+  if (choice === 'yes' && suggestion && suggestion.choice !== 'offer') against = suggestion.why
+  else if (choice === 'yes' && failed) against = 'A must-have is not met.'
+  else if (choice === 'no' && suggestion?.choice === 'offer') against = suggestion.why
+
   useEffect(() => { if (focus) yes.current?.focus() }, [focus])
   useEffect(() => { if (choice) box.current?.focus() }, [choice])
 
@@ -48,7 +56,8 @@ export default function DecisionBar({ candidate, focus, onSave }) {
             Why {choice}? Your name and this reason are kept in the record.
             <textarea ref={box} rows="2" maxLength={2000} value={reason} onChange={(e) => { setReason(e.target.value); setWarning('') }} />
           </label>
-          {!current && unasked.length > 0 && <p className="note">Not asked yet: {unasked.join('; ')}. You can invite them to chat first, or decide anyway.</p>}
+          {against && <p className="note"><strong>{suggestion ? `Scout suggests: ${SUGGESTED[suggestion.choice][0].toLowerCase()}.` : 'Look at this first.'}</strong> {against} You can still decide {choice}: say why, for the record.</p>}
+          {!current && !suggestion && unasked.length > 0 && <p className="note">Not asked yet: {unasked.join('; ')}. You can invite them to chat first, or decide anyway.</p>}
           {warning && (
             <div className="note">
               <p><strong>This reason may be unfair, so it is not saved yet.</strong> {warning}</p>

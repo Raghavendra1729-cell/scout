@@ -103,7 +103,7 @@ def entries(connection, candidate_id, job_id):
         add(now, _score(lead, "is", score["now"], grouping.points(results, to_ask)))
     last = _last_of_chat(connection, candidate_id, now)
     if results and last == "chat assessed":
-        now_suggested = grouping.suggestion(results, to_ask, grouping.flagged(connection, candidate_id))
+        now_suggested = grouping.suggest(connection, candidate_id, results, to_ask)
         add(now, _suggested(f"{lead} Scout suggests", now_suggested["choice"], now_suggested["why"]))
     return [pieces for _, _, pieces in found]
 

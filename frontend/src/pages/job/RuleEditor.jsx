@@ -64,7 +64,7 @@ export default function RuleEditor({ id, start, latest, drafted, added, onSaved,
   return (
     <form className="rule-editor" onSubmit={approve}>
       <h2>{latest ? 'Change the rules' : drafted ? 'Check the rules Scout drafted' : 'Write the rules'}</h2>
-      <p className="hint">Every CV is checked against these. Press a rule to change its words or its interview question.</p>
+      <p className="hint">Every CV is checked against these. Press a rule to change its words or its interview question.{latest && ' If you change the words of a rule, what people said about it in a chat no longer counts.'}</p>
       <ol className="rule-edit">
         {rules.map((rule, index) => (
           <RuleRow key={index} number={index + 1} rule={rule} open={open === index} why={why(rule)}

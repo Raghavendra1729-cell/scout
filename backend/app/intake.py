@@ -40,10 +40,15 @@ def draft(model, job, asked, answers):
         if not any(earlier["text"].lower() in item["text"].lower() for earlier in refused):
             refused.append(item)
     # A scrap such as "Nice to have:" or "We need a sales executive with" asks for nothing.
-    left_out = [item for item in left_out if key_words(item["text"]) - key_words(job["title"])]
+    left_out = [item for item in left_out if key_words(item["text"]) - key_words(job["title"]) and not HEADING.fullmatch(item["text"].strip())]
     return rules, refused, left_out + _missed(job["title"], lines, rules, used, refused + left_out)
 
 
+# Headings of a job description, with nothing after them.
+HEADING = re.compile(r"(?i)(?:about(?: (?:us|you|the \w+(?: \w+)?))?|who we (?:are|want|need)|(?:key |main |your )?(?:responsibilities|duties)|the role"
+                     r"|what you(?:'ll| will)? (?:do|bring|need|get)|what we offer|we offer|(?:key |job )?(?:requirements|qualifications|skills)"
+                     r"|(?:must|nice|good)[ -](?:to[ -])?haves?|preferred|desirable|essential|benefits|perks|location|how to apply"
+                     r"|job (?:description|summary|purpose))\W*")
 WRAPPED = 50  # characters. A shorter line was ended on purpose, a longer one may only have run out of paper
 
 
@@ -85,7 +90,7 @@ def _missed(title, lines, rules, used, explained):
     for number, line in enumerate(lines, 1):
         plain = " ".join(line.lower().split())
         quoted = [" ".join(item["text"].lower().split()).strip(" .") for item in explained]
-        if line.endswith(":") or any(plain.strip(" .") in quote for quote in quoted):
+        if line.endswith(":") or HEADING.fullmatch(line) or any(plain.strip(" .") in quote for quote in quoted):
             continue  # a heading, or explained as a whole
         parts = [quote for quote in quoted if quote and quote in plain]
         if number in used and not parts:

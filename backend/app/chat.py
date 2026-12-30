@@ -8,7 +8,8 @@ from app import db, events, fairness, hide, quotes
 from app.ai import prompts
 from app.ai.client import ModelError
 
-MAX_FOLLOW_UPS = 2
+MAX_FOLLOW_UPS = 2  # for one question
+MAX_IN_ONE_CHAT = 8  # so that a chat with many vague answers still ends
 LABELS = {"telegram", "insta", "instagram", "skype", "whatsapp", "phone", "mobile", "email", "mail", "gmail",
           "linkedin", "twitter", "signal", "contact", "number", "handle"}
 CANDIDATE = "Candidate"
@@ -135,7 +136,8 @@ def advance(database_url, interview_id, model):
 
     follow_up, dropped, replaced = None, None, None
     used = sum(1 for m in item if m["follow_up_reason"])
-    if found and found["follow_up"] and not only_a_question and used < MAX_FOLLOW_UPS:
+    in_all = sum(1 for m in said if m["follow_up_reason"])
+    if found and found["follow_up"] and not only_a_question and used < MAX_FOLLOW_UPS and in_all < MAX_IN_ONE_CHAT:
         follow_up, dropped, replaced = _follow_up(model, found, rule, asked, used)
 
     with db.connect(database_url) as connection:
@@ -174,7 +176,7 @@ def _read_reply(model, interview, rule, cv, asked):
 def _follow_up(model, found, rule, asked, used):
     """(to ask, dropped, replaced): each is a (question, reason or why) pair or None."""
     question = " ".join(found["question"].translate(prompts.WRITTEN).split())[:500]
-    reason = found["reason"].strip()[:500]
+    reason = hide.neutral(found["reason"].strip())[:500]
     if hide.MARKER.search(question):
         return None, (question, "It contained a marker in place of a personal detail."), None
     # No person reads a follow-up before the candidate does, so code and the fairness check both do.
@@ -303,7 +305,7 @@ def assess(database_url, interview_id, model):
 def _verify(found, interview, item):
     """The AI's answer, accepted only if its quote is something the candidate really wrote."""
     said = found["outcome"].replace("_", " ")
-    checked = {"outcome": said, "quote": None, "message_id": None, "reason": found["reason"].strip(), "flag": None}
+    checked = {"outcome": said, "quote": None, "message_id": None, "reason": hide.neutral(found["reason"].strip()), "flag": None}
     if said == "unclear":
         return checked
 

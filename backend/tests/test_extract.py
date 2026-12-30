@@ -128,3 +128,19 @@ def test_if_the_reading_process_dies_the_app_carries_on(monkeypatch):
 
     with pytest.raises(extract.Unreadable, match="could not be opened"):
         extract.read(pdf(lines("Meera Nair")), "cv.pdf")
+
+
+def test_unknown_bullets_do_not_make_a_pdf_unreadable(monkeypatch):
+    line = "(cid:127) Checked the stock and expiry dates every week"
+    monkeypatch.setattr(extract, "_apart", lambda data, ending: ("\n".join([line] * 12), None))
+
+    text = extract.read(b"%PDF", "cv.pdf")
+
+    assert text.text.splitlines()[0] == "- Checked the stock and expiry dates every week"
+
+
+def test_a_text_of_unknown_letters_is_still_unreadable(monkeypatch):
+    monkeypatch.setattr(extract, "_apart", lambda data, ending: ("\n".join(["(cid:12)(cid:9)(cid:33) (cid:4)"] * 12), None))
+
+    with pytest.raises(extract.Unreadable):
+        extract.read(b"%PDF", "cv.pdf")

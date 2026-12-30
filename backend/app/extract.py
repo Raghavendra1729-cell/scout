@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 import resource
 import subprocess
 import sys
@@ -18,6 +19,8 @@ from docx.oxml.ns import qn
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PAGES = 10
+# How pdfplumber writes a bullet whose letter it does not know. Only at the start of a line: a whole text like this is unreadable.
+BULLET = re.compile(r"(?m)^[ \t]*\(cid:\d+\)[ \t]*(?!\(cid:)(?=\S)")
 MAX_CHARS = 40_000
 MIN_CHARS = 50  # fewer than this and there is nothing to judge
 TYPES = (".pdf", ".docx", ".txt")
@@ -106,6 +109,7 @@ def read(data, file_name):
 
     # NFKC turns joined letters such as "ﬁ" back into "fi", so quotes can match.
     text = unicodedata.normalize("NFKC", text.replace("\x00", "")).strip()
+    text = BULLET.sub("- ", text)
     if len(text) > MAX_CHARS:
         raise Refused("The CV is too long to check. Upload a shorter version.")
 

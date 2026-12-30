@@ -571,3 +571,21 @@ test('details told differently can be settled before the decision', async () => 
   await waitFor(() => expect(calls.find((c) => c.key === 'POST /api/candidates/9/resolve').body).toEqual(
     { rule_id: 20, outcome: 'met', reason: 'They changed jobs in May.', seen: '4-9' }))
 })
+
+test('deciding against the suggestion is possible, but never by accident', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, decisions: [], suggestion: { choice: 'no', why: 'Must-have not met: Used a CRM.' } }] })
+  render(<Candidate id={9} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Yes' }))
+  const bar = screen.getByRole('region', { name: 'Decision' })
+  expect(bar.textContent).toContain('Scout suggests: do not go ahead. Must-have not met: Used a CRM. You can still decide yes')
+  fireEvent.click(screen.getByRole('button', { name: 'No' }))
+  expect(bar.textContent).not.toContain('You can still decide')
+})
+
+test('a yes that no longer fits the results is pointed out at the top', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, decisions: [{ ...decision, choice: 'yes' }] }] })
+  render(<Candidate id={9} />)
+
+  expect((await screen.findByText(/The decision is yes, and a must-have is not met/)).closest('header')).toBeTruthy()
+})
