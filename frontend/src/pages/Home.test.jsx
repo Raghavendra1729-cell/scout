@@ -23,7 +23,8 @@ test('one row per job says how many people are at each step, and leads to the fi
         { job_id: 3, candidate_id: 12, title: 'Cook', who: 'scan.pdf', what: 'could not be read, paste its text' },
         { job_id: 3, candidate_id: 13, title: 'Cook', who: 'Omar', what: 'send the offer and mark it as sent' },
       ],
-      jobs: [{ id: 7, title: 'Ward nurse', version: null }, { id: 3, title: 'Cook', version: 2 }],
+      jobs: [{ id: 7, title: 'Ward nurse', version: null, cvs: 0, done: 0 }, { id: 4, title: 'Porter', version: 1, cvs: 2, done: 2 },
+        { id: 3, title: 'Cook', version: 2, cvs: 8, done: 3, is_sample: true }],
     }],
   })
   render(<Home go={() => {}} />)
@@ -31,6 +32,11 @@ test('one row per job says how many people are at each step, and leads to the fi
   expect(await screen.findByRole('heading', { name: '5 people are waiting for you' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Write and approve the rules' }).getAttribute('href')).toBe('/jobs/7')
   expect(screen.getByRole('link', { name: 'Cook' }).getAttribute('href')).toBe('/jobs/3')
+  const row = (title) => screen.getByRole('rowheader', { name: new RegExp(title) }).textContent
+  expect(row('Cook')).toBe('CookSample8 CVs, 3 done')
+  expect(row('Porter')).toBe('Porter2 CVs, all done')
+  // Jobs that need someone come first.
+  expect(screen.getAllByRole('rowheader').map((th) => th.querySelector('a').textContent)).toEqual(['Ward nurse', 'Cook', 'Porter'])
   const count = (name) => screen.getByRole('link', { name })
   expect(count('2 to invite for Cook, start with Asha').getAttribute('href')).toBe('/candidates/9')
   expect(count('1 to decide for Cook, start with Ravi').getAttribute('href')).toBe('/candidates/10')

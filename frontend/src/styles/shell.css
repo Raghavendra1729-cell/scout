@@ -1,5 +1,5 @@
 /* The blue sidebar and the space beside it. On a phone the sidebar is a top bar with a menu. */
-.shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 100dvh; }
+.shell { display: grid; grid-template-columns: 16rem minmax(0, 1fr); min-height: 100dvh; }
 .side { background: var(--blue); color: #fff; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 0.75rem 1rem; position: sticky; top: 0; height: 100dvh; }
 .side :focus-visible { outline-color: #fff; }
 .side a { color: #fff; text-decoration: none; }
@@ -11,6 +11,7 @@
 .side-menu li a:hover { background: var(--blue-deep); }
 .side-menu li a[aria-current] { background: #fff; color: var(--blue); font-weight: 700; }
 .side h2 { font-size: 1rem; padding: 0 0.6rem 0.35rem; }
+.side-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-empty { padding: 0.45rem 0.6rem; }
 .side-jobs { flex: 1; min-height: 6rem; overflow-y: auto; }
 .waiting-count { font-weight: 700; font-variant-numeric: tabular-nums; }

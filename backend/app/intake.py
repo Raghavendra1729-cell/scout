@@ -39,6 +39,8 @@ def draft(model, job, asked, answers):
     for item in fairness.refused_by_code(line[:500] for line in lines):
         if not any(earlier["text"].lower() in item["text"].lower() for earlier in refused):
             refused.append(item)
+    # A scrap such as "Nice to have:" or "We need a sales executive with" asks for nothing.
+    left_out = [item for item in left_out if _words(item["text"]) - _words(job["title"])]
     return rules, refused, left_out + _missed(job["title"], lines, rules, used, refused + left_out)
 
 
@@ -53,7 +55,7 @@ def _lines(description, answered):
 _FILLER = set("""a an the and or of in on at to for from with as by is are be been being have has had must should will would can
     could may we our us you your they their who that this these those it its if not no only also any all some very
     want wants wanted need needs needed looking look someone somebody person people candidate candidates applicant
-    applicants prefer preferred required requirement please ideally ideal plus role job""".split())
+    applicants prefer preferred required requirement please ideally ideal plus role job nice""".split())
 
 
 def _words(text):

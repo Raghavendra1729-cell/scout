@@ -291,3 +291,9 @@ def test_the_ai_sees_the_lines_numbered(manager, model):
     left_out(manager, model, "Registration needed. Must own a car.")
 
     assert "L1: Registration needed.\nL2: Must own a car." in model.shown("draft rules")[0]
+
+
+def test_scraps_that_ask_for_nothing_are_not_listed(manager, model):
+    scraps = [{"text": "Nice to have:", "why": "A label."}, {"text": "We need a staff nurse with", "why": "The role."}]
+
+    assert left_out(manager, model, "Registration needed.", listed=[*scraps, COLLEGE]) == [COLLEGE]

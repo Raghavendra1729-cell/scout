@@ -13,6 +13,17 @@ function Count({ items, title, job }) {
   )
 }
 
+/** Done means they were told yes or no. */
+function Cvs({ total, done }) {
+  if (!total) return <span className="cvs hint">No CVs yet</span>
+  return (
+    <span className="cvs hint">
+      {total} {total === 1 ? 'CV' : 'CVs'}, {done === total ? 'all' : done} done
+      <span className="cvs-line" aria-hidden="true"><span style={{ width: `${(100 * done) / total}%` }} /></span>
+    </span>
+  )
+}
+
 function Jobs({ home }) {
   return (
     <table className="jobs">
@@ -24,6 +35,8 @@ function Jobs({ home }) {
           <tr key={job.id}>
             <th scope="row">
               <a href={`/jobs/${job.id}`}>{job.title}</a>
+              {job.is_sample && <span className="hint tag">Sample</span>}
+              {job.version && <Cvs total={job.cvs} done={job.done} />}
               {job.todo && job.version && <span className="hint">{job.todo}</span>}
             </th>
             {job.version ? COLUMNS.map((column) => (

@@ -48,7 +48,7 @@ export default function DecisionBar({ candidate, focus, onSave }) {
             Why {choice}? Your name and this reason are kept in the record.
             <textarea ref={box} rows="2" maxLength={2000} value={reason} onChange={(e) => { setReason(e.target.value); setWarning('') }} />
           </label>
-          {unasked.length > 0 && <p className="note">Not asked yet: {unasked.join('; ')}. You can invite them to chat first, or decide anyway.</p>}
+          {!current && unasked.length > 0 && <p className="note">Not asked yet: {unasked.join('; ')}. You can invite them to chat first, or decide anyway.</p>}
           {warning && (
             <div className="note">
               <p><strong>This reason may be unfair, so it is not saved yet.</strong> {warning}</p>

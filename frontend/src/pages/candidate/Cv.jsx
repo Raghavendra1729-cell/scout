@@ -37,7 +37,7 @@ export default function Cv({ candidate, active, stroke, onPick }) {
       </div>
       <p className="paper-foot hint">
         <span>
-          {asAi ? 'This is all the AI was given: names and personal details were hidden from it.'
+          {asAi ? 'This is what the AI step that judges was given. Code took out contact details first. Then one AI step read the CV, only to find the name and address, so they could be hidden too.'
             : `The text of ${candidate.file_name}${candidate.pasted_by ? `, pasted by ${candidate.pasted_by}` : ''}. Personal details are hidden on this page.`}
         </span>
         <button type="button" className="plain" onClick={() => setAsAi(!asAi)}>{asAi ? 'Show the CV' : 'Show what the AI saw'}</button>

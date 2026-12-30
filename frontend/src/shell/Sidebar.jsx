@@ -32,7 +32,7 @@ export default function Sidebar({ home, path, jobId, name, onLogout }) {
               return (
                 <li key={job.id}>
                   <a href={`/jobs/${job.id}`} aria-current={here(jobId === job.id)}>
-                    <span>{job.title}</span>
+                    <span className="side-title" title={job.title}>{job.title}</span>
                     {count > 0 && <span className="waiting-count">{count}<span className="unseen"> waiting for you</span></span>}
                   </a>
                 </li>

@@ -18,7 +18,7 @@ export function nextStep({ next, next_is_yours: yours }) {
 }
 
 /** The short track under the name. `title` is for a phone, `text` says how it went. */
-export function track({ status, chat, decisions = [], letter }) {
+export function track({ status, chat, decisions = [], letter, next }) {
   const checked = status === 'done'
   const [decision] = decisions
   const mine = decision && letter && !letter.out_of_date && letter.kind === (decision.choice === 'yes' ? 'offer' : 'rejection')
@@ -33,20 +33,25 @@ export function track({ status, chat, decisions = [], letter }) {
       text: mine ? (letter.sent_by ? 'Letter sent' : letter.approved_by ? 'Letter approved' : 'Letter drafted') : 'Letter' },
   ]
   if (!steps.some((step) => step.state === 'now')) {
-    const first = steps.find((step) => step.state === 'later' && step.text !== 'No chat')
+    const noChat = decision || /decision/.test(next ?? '') // a chat that was skipped is not what comes next
+    const first = steps.find((step) => step.state === 'later' && !(noChat && step.title === 'Chat'))
     if (first) first.state = 'now'
   }
   return steps
 }
 
-/** The result in one line, in must-haves. "CV" is said while something is still to be asked. */
+/** The result in one line, in must-haves: { parts: [{ outcome, text }], rest }. What is not met and what is unclear are both said. */
 export function verdict({ results, to_ask: toAsk = [] }) {
   const musts = results.filter((result) => result.kind === 'must')
-  const count = (outcome) => musts.filter((result) => result.outcome === outcome).length
-  const of = (number) => (musts.length === 1 ? 'The must-have is' : number === musts.length ? `All ${number} must-haves` : `${number} of ${musts.length} must-haves`)
-  if (!musts.length) return { outcome: 'unclear', text: 'Nothing in the CV to check' }
-  if (musts.length > 1 && count('not met') === musts.length) return { outcome: 'not-met', text: `None of the ${musts.length} must-haves met` }
-  if (count('not met')) return { outcome: 'not-met', text: `${of(count('not met'))} not met` }
-  if (count('unclear')) return { outcome: 'unclear', text: `${of(count('unclear'))} unclear` }
-  return { outcome: 'met', text: toAsk.length ? `${of(musts.length)} met in the CV` : `${of(musts.length)} met` }
+  const total = musts.length
+  if (!total) return { parts: [{ outcome: 'unclear', text: 'Nothing in the CV to check' }], rest: '' }
+  const parts = [['not met', 'not-met'], ['unclear', 'unclear']].map(([outcome, css]) => (
+    { outcome: css, text: `${musts.filter((result) => result.outcome === outcome).length} ${outcome}` })).filter(({ text }) => !text.startsWith('0'))
+  if (parts.length) return { parts, rest: total === 1 ? 'of 1 must-have' : `of ${total} must-haves` }
+  const all = total === 1 ? 'The must-have is met' : `All ${total} must-haves met`
+  return { parts: [{ outcome: 'met', text: toAsk.length ? `${all} in the CV` : all }], rest: '' }
 }
+
+/** Whether a chat could still add something. When it is not the next step, inviting stays a choice. */
+export const canInvite = ({ status, chat, decisions = [], results, to_ask: toAsk = [] }) =>
+  status === 'done' && !chat && !decisions.length && (toAsk.length > 0 || results.some((result) => result.outcome === 'unclear'))

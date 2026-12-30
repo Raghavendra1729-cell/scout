@@ -7,11 +7,15 @@ export const COLUMNS = [
 ]
 
 export function rows({ jobs, waiting }) {
-  return jobs.map((job) => {
+  const listed = jobs.map((job) => {
     const items = waiting.filter((item) => item.job_id === job.id)
     const row = { ...job, todo: items.find((item) => !item.who)?.what } // about the job itself: its rules
     for (const { key } of COLUMNS) row[key] = []
     for (const item of items) if (item.who) row[COLUMNS.find((column) => column.is.test(item.what)).key].push(item)
     return row
   })
+  // Jobs that need someone come first. Otherwise the newest is on top, as the server sends them.
+  return [...listed.filter((row) => waitingIn(row)), ...listed.filter((row) => !waitingIn(row))]
 }
+
+const waitingIn = (row) => row.todo || COLUMNS.some(({ key }) => row[key].length)

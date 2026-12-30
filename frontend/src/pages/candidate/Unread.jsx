@@ -25,6 +25,7 @@ export default function Unread({ candidate, onPaste }) {
       <form className="paper unread" onSubmit={paste}>
         <h2>This CV could not be read</h2>
         <p>{candidate.error} This person has not been judged. Open {candidate.file_name} yourself and paste its text here.</p>
+        {candidate.is_sample && <p>The sample is a picture of a page: <a href="/api/sample/scan" target="_blank" rel="noreferrer">Open the scan</a> and type a few of its lines.</p>}
         <label>
           Text of the CV
           <textarea rows="10" value={text} onChange={(e) => setText(e.target.value)} />

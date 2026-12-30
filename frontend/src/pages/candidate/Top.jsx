@@ -1,5 +1,5 @@
 import { Action } from '../../ui.jsx'
-import { nextStep, track, verdict } from './steps.js'
+import { canInvite, nextStep, track, verdict } from './steps.js'
 
 function Track({ candidate, phone }) {
   return (
@@ -41,15 +41,26 @@ export default function Top({ candidate, people, place, phone, actions, onPlace,
   return (
     <header className="top">
       <div className="crumbs">
-        <a href={`/jobs/${candidate.job_id}`}>{candidate.job_title}</a>
+        <a href={`/jobs/${candidate.job_id}`}>{candidate.job_title}{candidate.is_sample && ' (sample)'}</a>
         <Neighbours people={people} id={candidate.id} />
       </div>
       <div className="who">
         <div>
           <h1>{candidate.name || candidate.file_name}</h1>
-          {result && <div className="result"><strong className={`pen ${result.outcome}`}>{result.text}</strong>{left > 0 && <p>{left} more to ask in the chat</p>}</div>}
+          {result && (
+            <div className="result">
+              {result.parts.map((part) => <strong key={part.text} className={`pen ${part.outcome}`}>{part.text}</strong>)}
+              {result.rest && <span>{result.rest}</span>}
+              {left > 0 && !decision && <span>{left} more to ask in the chat</span>}
+            </div>
+          )}
         </div>
-        <Next candidate={candidate} place={place} actions={actions} onPlace={onPlace} />
+        <div className="next">
+          {canInvite(candidate) && nextStep(candidate)?.run !== 'invite' && (
+            <Action className="quiet" working="Making the link…" run={actions.invite}>Invite to chat</Action>
+          )}
+          <Next candidate={candidate} place={place} actions={actions} onPlace={onPlace} />
+        </div>
       </div>
       <div className="track-row">
         <Track candidate={candidate} phone={phone} />

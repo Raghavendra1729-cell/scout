@@ -13,7 +13,7 @@ import Tabs from './candidate/Tabs.jsx'
 import Top from './candidate/Top.jsx'
 import Unread from './candidate/Unread.jsx'
 import { marksIn, said } from './candidate/marks.js'
-import { nextStep } from './candidate/steps.js'
+import { canInvite } from './candidate/steps.js'
 
 const TABS = [['cv', 'CV'], ['chat', 'Chat'], ['letter', 'Letter'], ['history', 'History']]
 
@@ -134,7 +134,7 @@ export default function Candidate({ id, onJob = () => {}, onChange = () => {} })
           <div className="sheet" id="sheet" role="tabpanel" aria-labelledby={`tab-${shown}`} tabIndex={-1}>
             {shown === 'rules' && (rules || unread)}
             {shown === 'cv' && (checked ? <Cv candidate={candidate} {...marks} /> : unread)}
-            {shown === 'chat' && <Conversation candidate={candidate} {...marks} inviting={nextStep(candidate)?.run === 'invite'} onInvite={actions.invite} />}
+            {shown === 'chat' && <Conversation candidate={candidate} {...marks} inviting={canInvite(candidate)} onInvite={actions.invite} />}
             {shown === 'letter' && <Letter candidate={candidate} reload={reload} />}
             {shown === 'history' && <History entries={candidate.history} />}
           </div>

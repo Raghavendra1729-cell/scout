@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { fakeServer } from '../test/server.js'
 import Candidate from './Candidate.jsx'
@@ -352,9 +352,58 @@ test('the short result counts must-haves only, and extras apart', async () => {
   fakeServer({ 'GET /api/candidates/9': [200, { ...done, group: 'not_met', good_met: 0, good_total: 1 }] })
   render(<Candidate id={9} />)
 
-  expect(await screen.findByText('1 of 2 must-haves not met')).toBeTruthy()
+  expect((await screen.findByText('1 not met')).className).toContain('not-met')
+  expect(screen.getByText('of 2 must-haves')).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Must have 1 of 2 met' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Good to have 0 of 1 met' })).toBeTruthy()
+})
+
+test('the result line hides nothing: not met and unclear are both said', async () => {
+  const unclear = (rule) => ({ source: 'cv', kind: 'must', rule, outcome: 'unclear', reason: 'Not said.', quote: null, flag: null })
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, group: 'not_met',
+    results: [done.results[1], unclear('Drives'), unclear('Speaks Tamil'), unclear('Has a licence')] }] })
+  render(<Candidate id={9} />)
+
+  expect((await screen.findByText('1 not met')).className).toContain('not-met')
+  expect(screen.getByText('3 unclear').className).toContain('unclear')
+  expect(screen.getByText('of 4 must-haves')).toBeTruthy()
+})
+
+const open = { to_ask: [{ kind: 'must', rule: 'Works until 2 am.', question: 'Can you?' }], group: 'not_met', seen: '4-9', chat: null }
+
+test('someone who failed a must-have is decided next, and inviting stays a choice', async () => {
+  const calls = fakeServer({
+    'GET /api/candidates/9': [200, { ...done, ...open, next: 'ready for your decision', next_is_yours: true }],
+    'POST /api/candidates/9/invite': [201, { path: '/chat/abc' }],
+  })
+  render(<Candidate id={9} />)
+
+  expect((await screen.findByRole('button', { name: 'Decide yes or no' })).className).not.toContain('quiet')
+  const invite = screen.getByRole('button', { name: 'Invite to chat' })
+  expect(invite.className).toContain('quiet')
+  expect(screen.getByRole('list', { name: 'Where this person is' }).querySelector('[aria-current]').textContent).toBe('Decision')
+  fireEvent.click(invite)
+  await waitFor(() => expect(calls.some((c) => c.key === 'POST /api/candidates/9/invite')).toBe(true))
+})
+
+test('after a decision nothing suggests inviting them first', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, ...open, decisions: [decision], history: [], next: 'draft the rejection', next_is_yours: true }] })
+  render(<Candidate id={9} />)
+
+  await screen.findByText(/No, decided by Asha/)
+  expect(screen.getByRole('heading', { name: 'Never asked' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+  await tab('Chat')
+  expect(screen.queryByText(/Not asked yet|decide anyway|more to ask/)).toBeNull()
+  expect(screen.queryByRole('button', { name: /Invite/ })).toBeNull()
+})
+
+test('the sample scan can be opened, so that its text can be typed', async () => {
+  const scan = { ...done, status: 'needs text', error: 'It may be a scan.', results: [] }
+  fakeServer({ 'GET /api/candidates/9': [200, { ...scan, is_sample: true }] })
+  render(<Candidate id={9} />)
+
+  expect((await screen.findByRole('link', { name: 'Open the scan' })).getAttribute('href')).toBe('/api/sample/scan')
 })
 
 test('deciding while a must-have was never asked is pointed out', async () => {

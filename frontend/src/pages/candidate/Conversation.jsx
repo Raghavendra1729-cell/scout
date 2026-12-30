@@ -31,7 +31,7 @@ function Link({ chat, sample }) {
 
 /** The chat tab: the link to send, then what was said, with the proof lines marked. */
 export default function Conversation({ candidate, active, stroke, inviting, onPick, onInvite }) {
-  const { chat, results, applied_contact: contact } = candidate
+  const { chat, results, applied_contact: contact, decisions = [] } = candidate
   const box = useRef(null)
   const messages = useMemo(() => {
     const placed = new Set() // a line is marked once, in the first answer that has it
@@ -47,8 +47,8 @@ export default function Conversation({ candidate, active, stroke, inviting, onPi
     box.current?.querySelector(`mark[data-rules~="${stroke.rule}"]`)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
   }, [stroke])
 
-  // The invite button is the main button at the top when it is the next step, so it is not repeated here.
-  const again = (!chat || ['assessed', 'wants person'].includes(chat.status)) && !inviting && (
+  // At the top there is an invite button for as long as it helps, so it is not repeated here. After a decision there is none.
+  const again = !decisions.length && (!chat || ['assessed', 'wants person'].includes(chat.status)) && !inviting && (
     <Action className="quiet" working="Making the link…" run={onInvite}>{chat ? 'Invite again, new questions only' : 'Invite to chat'}</Action>
   )
 
@@ -56,8 +56,8 @@ export default function Conversation({ candidate, active, stroke, inviting, onPi
     <div className="paper chat-paper" ref={box}>
       {!chat && (
         <>
-          <h2>No chat yet</h2>
-          <p>Scout asks your approved questions by chat, and marks the answers here in the candidate's own words. You send them the link.</p>
+          <h2>{decisions.length ? 'There was no chat' : 'No chat yet'}</h2>
+          <p>{decisions.length > 0 && 'The decision was made without one. '}Scout asks your approved questions by chat, and marks the answers here in the candidate's own words. You send them the link.</p>
         </>
       )}
       {chat && STATE[chat.status] && <p><strong>{STATE[chat.status]}</strong></p>}

@@ -18,18 +18,18 @@ function Line({ part, source, onShow }) {
   )
 }
 
-function Missing({ result, chat }) {
+function Missing({ result, chat, decided }) {
   if (result.source === 'manager') return null
   const asked = chat?.status === 'assessed' && result.chat
   return (
     <p className="hint">
       {asked ? 'Neither the CV nor the chat has a line that shows this.' : 'No line in the CV shows this.'}
-      {!chat && ' Scout can ask about it in the chat.'}
+      {!chat && !decided && ' Scout can ask about it in the chat.'}
     </p>
   )
 }
 
-function Detail({ result, chat, phone, marked, onShow, onSettle }) {
+function Detail({ result, chat, decided, phone, marked, onShow, onSettle }) {
   const { source = 'cv' } = result
   if (result.conflict) {
     return (
@@ -46,7 +46,7 @@ function Detail({ result, chat, phone, marked, onShow, onSettle }) {
     <>
       <p>{result.reason}</p>
       {source === 'manager' && <p className="hint">Settled by the manager.</p>}
-      {result.quote ? repeat && <Line part={said(result, source) ?? result} source={source} onShow={onShow} /> : <Missing result={result} chat={chat} />}
+      {result.quote ? repeat && <Line part={said(result, source) ?? result} source={source} onShow={onShow} /> : <Missing result={result} chat={chat} decided={decided} />}
       {result.flag && <p className="note">{result.flag}</p>}
       {result.differs && (
         <p className="hint">The chat gives different details: {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}</p>
@@ -60,7 +60,7 @@ const GROUPS = [['must', 'Must have'], ['good', 'Good to have']]
 
 /** One line per rule. The open one shows the reason, and its line is marked on the CV. */
 export default function Rules({ candidate, active, phone, marked, onPick, onShow, onSettle }) {
-  const { results, to_ask: toAsk = [], chat } = candidate
+  const { results, to_ask: toAsk = [], chat, decisions = [] } = candidate
   const listed = results.map((result, index) => ({ result, index }))
   return (
     <>
@@ -83,7 +83,7 @@ export default function Rules({ candidate, active, phone, marked, onPick, onShow
                     </button>
                     {open && (
                       <div className="rule-detail">
-                        <Detail result={result} chat={chat} phone={phone} marked={marked.has(index)} onShow={(source) => onShow(index, source)}
+                        <Detail result={result} chat={chat} decided={decisions.length > 0} phone={phone} marked={marked.has(index)} onShow={(source) => onShow(index, source)}
                           onSettle={(outcome, reason) => onSettle(result.rule_id, outcome, reason)} />
                       </div>
                     )}
@@ -96,7 +96,7 @@ export default function Rules({ candidate, active, phone, marked, onPick, onShow
       })}
       {toAsk.length > 0 && (
         <section>
-          <h2>To ask in the chat</h2>
+          <h2>{decisions.length ? 'Never asked' : 'To ask in the chat'}</h2>
           <ul className="to-ask">
             {toAsk.map((item) => (
               <li key={item.rule}>{item.rule}<span className="hint">{item.kind === 'must' ? 'Must have. ' : 'Good to have. '}{item.question}</span></li>
