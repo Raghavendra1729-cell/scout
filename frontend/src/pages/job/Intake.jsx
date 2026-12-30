@@ -42,7 +42,7 @@ export default function Intake({ id, known, onDrafted, onManual }) {
       ))}
       <Problem>{error}</Problem>
       <div className="buttons">
-        {questions && <Button busy={busy} working="Drafting, this takes a moment…">Draft the rules</Button>}
+        {questions && <Button busy={busy} working="Drafting, this can take up to a minute…">Draft the rules</Button>}
         <button type="button" className="quiet" disabled={busy} onClick={onManual}>Write the rules myself</button>
       </div>
     </form>

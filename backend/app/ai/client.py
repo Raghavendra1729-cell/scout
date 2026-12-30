@@ -9,6 +9,8 @@ from app import db
 
 ATTEMPTS = 2
 TIMEOUT_SECONDS = 90
+# Room for the answer and for the model's hidden thinking before it. Drafting rules has used up to 11,500.
+MAX_TOKENS = 16000
 
 
 class ModelError(Exception):
@@ -37,7 +39,7 @@ class Model:
         body = {
             "model": self.name,
             "temperature": 0,
-            "max_tokens": 6000,
+            "max_tokens": MAX_TOKENS,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}},
         }
@@ -58,6 +60,8 @@ class Model:
             self._record(purpose, usage, ok=data is not None)
             if data is not None:
                 return data
+            if usage:  # it answered, but not usably: thinking may have used up the room, so the last try goes without
+                body = body | {"reasoning": {"enabled": False}}
         raise ModelError(f"{problem} Try again.")
 
     def _read(self, reply, check):

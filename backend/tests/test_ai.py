@@ -62,6 +62,23 @@ def test_a_bad_answer_is_tried_once_more(database, bad):
     assert [row["ok"] for row in calls(database)] == [False, True]
 
 
+def test_a_try_lost_to_thinking_is_followed_by_one_without_it(database):
+    """The model can spend its whole allowance on hidden thinking and send back nothing."""
+    model, sent = make(database, reply("", finish="length"), reply('{"ok": 2}'))
+
+    assert ask(model) == {"ok": 2}
+    first, second = sent
+    assert first["max_tokens"] == second["max_tokens"] == 16000
+    assert "reasoning" not in first and second["reasoning"] == {"enabled": False}
+
+
+def test_a_busy_service_is_asked_the_same_thing_again(database):
+    model, sent = make(database, Temporary("busy"), reply('{"ok": 2}'))
+
+    assert ask(model) == {"ok": 2}
+    assert sent[0] == sent[1]
+
+
 def test_it_gives_up_after_two_tries(database):
     model, sent = make(database, reply("no"), reply("still no"), reply('{"ok": 1}'))
 
