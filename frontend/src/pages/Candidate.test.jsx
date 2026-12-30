@@ -1,32 +1,56 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { fakeServer } from '../test/server.js'
 import Candidate from './Candidate.jsx'
 
 const done = {
   id: 9, job_id: 7, job_title: 'Sales', name: 'Meera Nair', file_name: 'meera.pdf', status: 'done', error: null,
-  version: 1, latest_version: 1, warnings: [], hidden_text: '[NAME_1]\nClosed 118% of target', model: 'm',
+  version: 1, latest_version: 1, warnings: [], hidden_text: '[NAME_1]\nClosed 118% of target\nNo CRM used',
+  cv_text: 'Meera Nair\nClosed 118% of target\nNo CRM used', model: 'm',
   results: [
-    { kind: 'must', rule: 'Met a target', outcome: 'met', reason: 'Above target.', quote: 'Closed 118% of target', flag: null },
-    { kind: 'must', rule: 'Used a CRM', outcome: 'not met', reason: 'Says none.', quote: 'No CRM used', flag: null },
-    { kind: 'good', rule: 'Coached others', outcome: 'unclear', reason: 'Nothing said.', quote: null,
+    { source: 'cv', kind: 'must', rule: 'Met a target', outcome: 'met', reason: 'Above target.', quote: 'Closed 118% of target', flag: null },
+    { source: 'cv', kind: 'must', rule: 'Used a CRM', outcome: 'not met', reason: 'Says none.', quote: 'No CRM used', flag: null },
+    { source: 'cv', kind: 'good', rule: 'Coached others', outcome: 'unclear', reason: 'Nothing said.', quote: null,
       flag: 'The AI answered "met" but its proof is not in the CV, so this is unclear.' },
   ],
 }
 
-test('each rule shows its outcome, reason and line from the CV side by side', async () => {
+// The rules are a list of buttons, and the open one shows its reason. Returns the rule's row.
+const rule = (name) => screen.findByRole('button', { name: new RegExp(`^\\d+ ?${name}`) })
+async function openRule(name) {
+  const button = await rule(name)
+  if (button.getAttribute('aria-expanded') === 'false') fireEvent.click(button)
+  return (await rule(name)).closest('li')
+}
+const tab = async (name) => fireEvent.click(await screen.findByRole('tab', { name }))
+
+test('each rule shows its outcome and reason, with its line marked in the CV', async () => {
   fakeServer({ 'GET /api/candidates/9': [200, done] })
   render(<Candidate id={9} />)
 
   expect(await screen.findByRole('heading', { name: 'Meera Nair' })).toBeTruthy()
-  const rows = screen.getAllByRole('row').slice(1).map((row) => row.textContent)
-  expect(rows[0]).toContain('Met a target')
-  expect(rows[0]).toContain('Above target.')
-  expect(rows[0]).toContain('Closed 118% of target')
-  expect(rows[1]).toContain('Not met')
-  expect(rows[2]).toContain('Unclear')
-  expect(rows[2]).toContain('its proof is not in the CV')
-  expect(screen.getByText('What the AI saw')).toBeTruthy()
+  expect((await rule('Used a CRM')).getAttribute('aria-expanded')).toBe('true') // what is not met is read first
+  expect((await rule('Used a CRM')).textContent).toContain('Not met')
+  expect((await openRule('Met a target')).textContent).toContain('Above target.')
+  const mark = screen.getByText('Closed 118% of target')
+  expect(mark.tagName).toBe('MARK')
+  expect(mark.className).toContain('met')
+  expect(mark.className).toContain('active')
+  expect((await openRule('Coached others')).textContent).toContain('its proof is not in the CV')
+  expect((await rule('Coached others')).textContent).toContain('Unclear')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Show what the AI saw' }))
+  expect(screen.getByText('name hidden')).toBeTruthy()
+})
+
+test('clicking a marked line opens its rule', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, done] })
+  render(<Candidate id={9} />)
+
+  fireEvent.click(await screen.findByText('Closed 118% of target'))
+  expect((await rule('Met a target')).getAttribute('aria-expanded')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'Rule 2: Not met. Open it.' })) // the same by keyboard
+  expect((await rule('Used a CRM')).getAttribute('aria-expanded')).toBe('true')
 })
 
 test('an unreadable CV says so and shows no result', async () => {
@@ -35,11 +59,11 @@ test('an unreadable CV says so and shows no result', async () => {
 
   expect(await screen.findByText(/This CV could not be read/)).toBeTruthy()
   expect(screen.getByText(/It may be a scan/)).toBeTruthy()
-  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.queryByRole('heading', { name: /Must have/ })).toBeNull()
 })
 
 test('a failed check can be retried and is not held against the person', async () => {
-  let candidate = { ...done, status: 'failed', error: 'The AI service did not answer.', results: [] }
+  let candidate = { ...done, status: 'failed', error: 'The AI service did not answer.', results: [], next: 'the check failed, try again', next_is_yours: true }
   const calls = fakeServer({
     'GET /api/candidates/9': () => [200, candidate],
     'POST /api/candidates/9/check': () => {
@@ -49,11 +73,11 @@ test('a failed check can be retried and is not held against the person', async (
   })
   render(<Candidate id={9} />)
 
-  expect(await screen.findByText(/not a judgement on the candidate/)).toBeTruthy()
-  expect(screen.queryByRole('table')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText(/says nothing about the candidate/)).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: /Must have/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Try the check again' }))
 
-  expect(await screen.findByRole('table')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: /Must have/ })).toBeTruthy()
   expect(calls.some((c) => c.key === 'POST /api/candidates/9/check')).toBe(true)
 })
 
@@ -69,7 +93,7 @@ test('interview-only rules are listed as still to be asked', async () => {
   fakeServer({ 'GET /api/candidates/9': [200, { ...done, to_ask: [{ kind: 'must', rule: 'Works until 2 am', question: 'Can you?' }] }] })
   render(<Candidate id={9} />)
 
-  expect(await screen.findByText('To be asked in the interview')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'To ask in the chat' })).toBeTruthy()
   expect(screen.getByText('Works until 2 am')).toBeTruthy()
 })
 
@@ -84,14 +108,14 @@ test('text can be pasted for a CV that could not be read', async () => {
   })
   render(<Candidate id={9} />)
 
-  fireEvent.change(await screen.findByLabelText('Paste the text of the CV'), { target: { value: 'Meera Nair, sales' } })
+  fireEvent.change(await screen.findByLabelText('Text of the CV'), { target: { value: 'Meera Nair, sales' } })
   fireEvent.click(screen.getByRole('button', { name: 'Check this text' }))
 
-  expect(await screen.findByText(/waiting to be checked/)).toBeTruthy()
+  expect(await screen.findByText(/Waiting to be checked/)).toBeTruthy()
   expect(calls.find((c) => c.key === 'PUT /api/candidates/9/text').body).toEqual({ text: 'Meera Nair, sales' })
 
   candidate = done
-  expect(await screen.findByRole('table', {}, { timeout: 4000 })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: /Must have/ }, { timeout: 4000 })).toBeTruthy()
 })
 
 const decision = { choice: 'no', reason: 'No software sales.', decided_by: 'Asha', decided_at: '2026-12-30T10:00:00Z', version: 1 }
@@ -107,15 +131,15 @@ test('the manager decides, but not without a reason', async () => {
   })
   render(<Candidate id={9} />)
 
-  fireEvent.click(await screen.findByLabelText('No'))
-  fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'No' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save no' }))
   expect(await screen.findByText('Write the reason for your decision.')).toBeTruthy()
   expect(calls.some((c) => c.key.startsWith('POST'))).toBe(false)
 
-  fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'No software sales.' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+  fireEvent.change(screen.getByLabelText(/^Why no\?/), { target: { value: 'No software sales.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save no' }))
 
-  expect(await screen.findByText(/Decided No by Asha/)).toBeTruthy()
+  expect(await screen.findByText(/No, decided by Asha/)).toBeTruthy()
   expect(calls.find((c) => c.key === 'POST /api/candidates/9/decision').body).toEqual({ choice: 'no', reason: 'No software sales.', seen: '4-9', keep: false })
 })
 
@@ -131,14 +155,15 @@ test('an old decision stays visible and the history is in order', async () => {
   }] })
   render(<Candidate id={9} />)
 
-  expect(await screen.findByText(/Decided Yes by Asha/)).toBeTruthy()
-  expect(screen.getByText(/The rules changed after this decision/)).toBeTruthy()
-  expect(screen.getByText(/Earlier: No by Asha/)).toBeTruthy()
+  expect(await screen.findByText(/Yes, decided by Asha/)).toBeTruthy()
+  expect(screen.getByText(/The rules have changed since/)).toBeTruthy()
+  await tab('History')
   const entries = [...screen.getByRole('list', { name: 'History' }).children].map((li) => li.textContent)
   expect(entries[0]).toContain('Asha approved rules version 1')
   expect(entries[1]).toContain('Scout checked the CV against rules version 1')
   expect(entries[1]).toContain('Above target.')
-  expect(entries[2]).toContain('Asha decided No')
+  expect(entries[2]).toContain('Asha decided no')
+  expect(entries[2]).toContain('No software sales.')
 })
 
 test('an unfair reason is pointed out, and the manager can change it or keep it', async () => {
@@ -153,15 +178,15 @@ test('an unfair reason is pointed out, and the manager can change it or keep it'
   })
   render(<Candidate id={9} />)
 
-  fireEvent.click(await screen.findByLabelText('No'))
-  fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Too old.' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save decision' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'No' }))
+  fireEvent.change(screen.getByLabelText(/^Why no\?/), { target: { value: 'Too old.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save no' }))
 
   expect(await screen.findByText(/It judges age/)).toBeTruthy()
-  expect(screen.getByLabelText('Reason').value).toBe('Too old.')
+  expect(screen.getByLabelText(/^Why no\?/).value).toBe('Too old.')
   fireEvent.click(screen.getByRole('button', { name: 'Keep this reason and save' }))
 
-  expect(await screen.findByText(/Decided No by Asha/)).toBeTruthy()
+  expect(await screen.findByText(/No, decided by Asha/)).toBeTruthy()
   expect(calls.filter((c) => c.key.startsWith('POST')).map((c) => c.body.keep)).toEqual([false, true])
 })
 
@@ -184,6 +209,7 @@ test('on a real job the manager gets the private link to send, not to open', asy
   })
   render(<Candidate id={9} />)
 
+  await tab('Chat')
   fireEvent.click(await screen.findByRole('button', { name: 'Invite to chat' }))
 
   expect(await screen.findByText(/\/chat\/abc/)).toBeTruthy()
@@ -215,15 +241,19 @@ test('what was said in chat is marked, and a conflict shows both and can be sett
   })
   render(<Candidate id={9} />)
 
-  const [first, second] = (await screen.findAllByRole('row')).slice(1).map((row) => row.textContent)
-  expect(first).toContain('From the CV')
+  const first = (await openRule('Met a target')).textContent // open already: a conflict comes first
+  expect(first).toContain('In the CV')
   expect(first).toContain('Closed 118% of target')
-  expect(first).toContain('Said in chat')
+  expect(first).toContain('In the chat')
   expect(first).toContain('I never had a target.')
-  expect(second).toContain('Said in chat')
+  const second = await openRule('Used a CRM')
+  expect(second.textContent).toContain('I used HubSpot.')
+  fireEvent.click(within(second).getByRole('button', { name: 'In the chat' }))
+  expect(screen.getByText('I used HubSpot.', { selector: 'mark' })).toBeTruthy()
   expect(screen.getByText(/instructions aimed at an AI/)).toBeTruthy()
   expect(screen.getByText(/No length of time given/)).toBeTruthy()
 
+  await openRule('Met a target')
   fireEvent.click(screen.getByLabelText('It is met'))
   fireEvent.change(screen.getByLabelText('Why'), { target: { value: 'Checked by phone.' } })
   fireEvent.click(screen.getByRole('button', { name: 'Settle it' }))
@@ -246,11 +276,12 @@ test('after a yes the manager types the terms, then approves and marks the offer
   })
   render(<Candidate id={9} />)
 
+  await tab('Letter')
   fireEvent.change(await screen.findByLabelText('Salary'), { target: { value: '30000' } })
   fireEvent.change(screen.getByLabelText('Company name'), { target: { value: 'Lake View Foods' } })
   fireEvent.click(screen.getByRole('button', { name: 'Draft the offer' }))
-  fireEvent.change(await screen.findByLabelText('Letter'), { target: { value: 'Dear Meera, new words' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Letter' }), { target: { value: 'Dear Meera, new words' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Approve the offer' }))
   fireEvent.click(await screen.findByRole('button', { name: 'I have sent it' }))
 
   expect(await screen.findByText(/Marked as sent by Asha/)).toBeTruthy()
@@ -263,6 +294,7 @@ test('on the sample job the manager can try the chat as the candidate', async ()
     chat: { status: 'invited', warning: null, path: '/chat/abc', messages: [] } }] })
   render(<Candidate id={9} />)
 
+  await tab('Chat')
   expect((await screen.findByRole('link', { name: 'Try the chat as this candidate' })).getAttribute('href')).toBe('/chat/abc')
 })
 
@@ -273,13 +305,15 @@ test('asking why shows the answer and the record entries it rests on', async () 
   })
   render(<Candidate id={9} />)
 
+  fireEvent.click(await screen.findByRole('button', { name: 'Ask why' }))
+  expect(screen.getByRole('button', { name: 'Which rules are not proven, and why?' })).toBeTruthy()
   fireEvent.change(await screen.findByLabelText('Your question'), { target: { value: 'Why not?' } })
   fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
 
   expect(await screen.findByText('Decided no for experience.')).toBeTruthy()
   expect(screen.getByText('Asha decided no')).toBeTruthy()
   expect(screen.queryByText(/Entry 4/)).toBeNull() // the numbers match nothing else on the page
-  expect(calls.at(-1).body).toEqual({ question: 'Why not?' })
+  expect(calls.find((c) => c.key === 'POST /api/candidates/9/ask').body).toEqual({ question: 'Why not?' })
 })
 
 test('both met with different details stays met, with a small note and the chat line', async () => {
@@ -289,9 +323,9 @@ test('both met with different details stays met, with a small note and the chat 
   }] }] })
   render(<Candidate id={9} />)
 
-  const row = (await screen.findAllByRole('row'))[1].textContent
+  const row = (await openRule('Met a target')).textContent
   expect(row).toContain('Met')
-  expect(row).toContain('The chat gives different details.')
+  expect(row).toContain('The chat gives different details:')
   expect(row).toContain('Three and a half years there.')
   expect(screen.queryByRole('button', { name: 'Settle it' })).toBeNull()
 })
@@ -301,7 +335,8 @@ test('a decision made on older rules says so at the top, next to the decision', 
   fakeServer({ 'GET /api/candidates/9': [200, { ...done, version: 2, latest_version: 2, group: 'met', good_total: 0, decisions: [decided] }] })
   render(<Candidate id={9} />)
 
-  expect((await screen.findByText(/Decision: No/)).closest('.verdict').textContent).toContain('made on rules version 1')
+  expect((await screen.findByText(/The decision was made on rules version 1/)).closest('header')).toBeTruthy()
+  expect(screen.getByText(/No, decided by Asha/).closest('p').textContent).toContain('rules version 1')
 })
 
 test('the history shows the answer that was given to a question', async () => {
@@ -309,6 +344,7 @@ test('the history shows the answer that was given to a question', async () => {
   fakeServer({ 'GET /api/candidates/9': [200, { ...done, history }] })
   render(<Candidate id={9} />)
 
+  await tab('History')
   expect((await screen.findByRole('list', { name: 'History' })).textContent).toContain('Asha did.')
 })
 
@@ -316,7 +352,9 @@ test('the short result counts must-haves only, and extras apart', async () => {
   fakeServer({ 'GET /api/candidates/9': [200, { ...done, group: 'not_met', good_met: 0, good_total: 1 }] })
   render(<Candidate id={9} />)
 
-  expect(await screen.findByText(/Must-haves: 1 met, 1 not met, 0 unclear\. 0 of 1 good-to-haves met/)).toBeTruthy()
+  expect(await screen.findByText('1 of 2 must-haves not met')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Must have 1 of 2 met' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Good to have 0 of 1 met' })).toBeTruthy()
 })
 
 test('deciding while a must-have was never asked is pointed out', async () => {
@@ -324,8 +362,9 @@ test('deciding while a must-have was never asked is pointed out', async () => {
     to_ask: [{ kind: 'must', rule: 'Works until 2 am.', question: 'Can you?' }, { kind: 'good', rule: 'Drives', question: 'Do you?' }] }] })
   render(<Candidate id={9} />)
 
-  const warned = await screen.findByText(/has not been asked yet/)
-  expect(warned.textContent).toContain('Works until 2 am. Invite') // one full stop, not two
+  fireEvent.click(await screen.findByRole('button', { name: 'Yes' }))
+  const warned = await screen.findByText(/Not asked yet/)
+  expect(warned.textContent).toContain('Works until 2 am. You can invite') // one full stop, not two
   expect(warned.textContent).not.toContain('Drives')
 })
 
@@ -335,6 +374,7 @@ test('a sent letter is not replaced by one stray click', async () => {
   fakeServer({ 'GET /api/candidates/9': [200, { ...done, decisions: [{ ...decision, choice: 'yes' }], history: [], letter: sent }] })
   render(<Candidate id={9} />)
 
+  await tab('Letter')
   await screen.findByText(/Marked as sent by Asha/)
   expect(screen.getByText('Write a new one').closest('details').open).toBe(false)
   expect(screen.getByRole('button', { name: 'Draft the offer', hidden: true }).closest('details')).toBeTruthy()
@@ -344,7 +384,8 @@ test('an offer sent before the decision became no is pointed out, with the rejec
   fakeServer({ 'GET /api/candidates/9': [200, { ...done, decisions: [decision], history: [], letter: sent }] })
   render(<Candidate id={9} />)
 
-  expect(await screen.findByText(/An offer was already marked as sent/)).toBeTruthy()
+  await tab('Letter')
+  expect(await screen.findByText(/An earlier offer was already marked as sent/)).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Draft the rejection' }).closest('details')).toBeNull()
 })
 
@@ -353,7 +394,8 @@ test('changing an approved letter says to approve it again', async () => {
     letter: { ...sent, sent_by: null } }] })
   render(<Candidate id={9} />)
 
-  fireEvent.change(await screen.findByLabelText('Letter'), { target: { value: 'Dear Meera, more' } })
+  await tab('Letter')
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Letter' }), { target: { value: 'Dear Meera, more' } })
 
-  expect(screen.getByText(/Press Approve again/)).toBeTruthy()
+  expect(screen.getByText(/Approve it again/)).toBeTruthy()
 })

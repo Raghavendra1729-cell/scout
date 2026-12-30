@@ -1,5 +1,6 @@
-/* One font (the device's own), one main colour (ink blue). Green, red and amber only ever mean a result. */
-:root {
+/* The look of the pages that are not redesigned yet. Deleted when they are. */
+.old {
+  color: var(--ink); background: #fff; line-height: 1.55;
   --main: #2148b0;
   --main-dark: #17358a;
   --main-soft: #eaf0fc;
@@ -14,10 +15,8 @@
   --unsure: #7d4b00;
   --unsure-mark: #ffe9ab;
 }
+.old {
 
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 1rem; line-height: 1.55; margin: 0; color: var(--ink); background: #fff; overflow-wrap: break-word; }
 main { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1.25rem 5rem; }
 main.narrow { max-width: 38rem; }
 h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 0.75rem; }
@@ -28,7 +27,7 @@ ul, ol { margin: 0 0 0.75rem; padding-left: 1.25rem; }
 a { color: var(--main); text-underline-offset: 0.15em; }
 section { border-top: 1px solid var(--line); padding-top: 1.5rem; margin-top: 2rem; scroll-margin-top: 1rem; }
 
-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.75rem max(1.25rem, calc(50% - 29.75rem)); border-bottom: 1px solid var(--line); }
+header.unused { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.75rem max(1.25rem, calc(50% - 29.75rem)); border-bottom: 1px solid var(--line); }
 .brand { font-size: 1.25rem; font-weight: 700; text-decoration: none; }
 header span { color: var(--muted); font-size: 0.9rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
 .demo { background: var(--paper); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 0.8rem; line-height: 1.4; padding: 0.35rem 1.25rem; margin: 0; max-width: none; text-align: center; }
@@ -48,7 +47,6 @@ button.plain { background: none; border: 0; color: var(--main); text-decoration:
 button.plain:hover:not(:disabled) { background: none; }
 button:disabled { opacity: 0.65; cursor: default; }
 .spin { width: 0.9em; height: 0.9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
 .buttons { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; margin: 0.75rem 0; }
 .action { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
@@ -138,4 +136,5 @@ q { background: var(--unsure-mark); padding: 0.1em 0.3em; line-height: 1.9; box-
   td { border: 0; padding: 0.25rem 0; }
   .wide, main.narrow button:not(.plain) { width: 100%; }
   main.narrow .action { align-items: stretch; }
+}
 }

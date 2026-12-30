@@ -1,47 +1,61 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import { useEffect, useState } from 'react'
+import * as api from '../api.js'
 import { fakeServer } from '../test/server.js'
-import Home from './Home.jsx'
+import HomePage from './Home.jsx'
 
-test('shows what is waiting before the list of jobs, grouped by job with counts', async () => {
+// App.jsx loads this for the page, because the sidebar shows it too.
+function Home({ go }) {
+  const [home, setHome] = useState(null)
+  useEffect(() => { api.getHome().then(setHome) }, [])
+  return <HomePage home={home} go={go} />
+}
+
+test('one row per job says how many people are at each step, and leads to the first of them', async () => {
   fakeServer({
     'GET /api/home': [200, {
       waiting: [
         { job_id: 7, candidate_id: null, title: 'Ward nurse', who: null, what: 'Write and approve the rules' },
         { job_id: 3, candidate_id: 9, title: 'Cook', who: 'Asha', what: 'invite to chat' },
         { job_id: 3, candidate_id: 10, title: 'Cook', who: 'Ravi', what: 'ready for your decision' },
+        { job_id: 3, candidate_id: 11, title: 'Cook', who: 'Mira', what: 'invite to chat' },
+        { job_id: 3, candidate_id: 12, title: 'Cook', who: 'scan.pdf', what: 'could not be read, paste its text' },
+        { job_id: 3, candidate_id: 13, title: 'Cook', who: 'Omar', what: 'send the offer and mark it as sent' },
       ],
       jobs: [{ id: 7, title: 'Ward nurse', version: null }, { id: 3, title: 'Cook', version: 2 }],
     }],
   })
   render(<Home go={() => {}} />)
 
-  expect((await screen.findByRole('link', { name: 'Write and approve the rules' })).getAttribute('href')).toBe('/jobs/7')
-  expect(screen.getByRole('link', { name: 'Asha' }).getAttribute('href')).toBe('/candidates/9')
-  expect(screen.getByRole('link', { name: 'Invite to chat' }).getAttribute('href')).toBe('/candidates/9')
-  expect(screen.getByRole('heading', { name: 'Waiting for you (3)' })).toBeTruthy()
-  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Ward nurse (1)', 'Cook (2)'])
-  expect(screen.getByText('Rules version 2')).toBeTruthy()
-  expect(screen.getByText('No approved rules')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: '5 people are waiting for you' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Write and approve the rules' }).getAttribute('href')).toBe('/jobs/7')
+  expect(screen.getByRole('link', { name: 'Cook' }).getAttribute('href')).toBe('/jobs/3')
+  const count = (name) => screen.getByRole('link', { name })
+  expect(count('2 to invite for Cook, start with Asha').getAttribute('href')).toBe('/candidates/9')
+  expect(count('1 to decide for Cook, start with Ravi').getAttribute('href')).toBe('/candidates/10')
+  expect(count('1 to send for Cook, start with Omar').getAttribute('href')).toBe('/candidates/13')
+  expect(count('1 to sort out for Cook, start with scan.pdf').getAttribute('href')).toBe('/candidates/12')
 })
 
-test('with no jobs, the one thing to do is add one', async () => {
+test('with no jobs, three steps say what to do, starting with adding one', async () => {
   fakeServer({ 'GET /api/home': [200, { waiting: [], jobs: [] }] })
   render(<Home go={() => {}} />)
 
-  expect(await screen.findByText('No jobs yet.')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'From a pile of CVs to an offer' })).toBeTruthy()
+  expect(screen.getAllByRole('listitem').map((li) => li.firstChild.textContent)).toEqual(['Add a job', 'Add the CVs', 'Chat, decide, send'])
   expect(screen.getByRole('button', { name: 'Add a job' })).toBeTruthy()
 })
 
 test('the sample job is one click away and can be reset', async () => {
   const calls = fakeServer({
-    'GET /api/home': [200, { waiting: [{ job_id: 7, candidate_id: 9, title: 'Sample', who: 'Asha', what: 'ready for your decision' }], jobs: [], sample_id: null }],
+    'GET /api/home': [200, { waiting: [{ job_id: 7, candidate_id: 9, title: 'Sample', who: 'Asha', what: 'ready for your decision' }], jobs: [{ id: 7, title: 'Sample', version: 1 }], sample_id: null }],
     'POST /api/sample': [201, { id: 7 }],
   })
   const went = []
   render(<Home go={(to) => went.push(to)} />)
 
-  expect((await screen.findByRole('link', { name: 'Ready for your decision' })).getAttribute('href')).toBe('/candidates/9')
+  expect((await screen.findByRole('link', { name: '1 to decide for Sample, start with Asha' })).getAttribute('href')).toBe('/candidates/9')
   fireEvent.click(screen.getByRole('button', { name: 'Try the sample job' }))
 
   await waitFor(() => expect(went).toEqual(['/jobs/7']))

@@ -22,8 +22,8 @@ test('a visitor types only a name and is in', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Start' }))
 
   expect(await screen.findByRole('button', { name: 'Add a job' })).toBeTruthy()
-  expect(screen.getByText(banner)).toBeTruthy()
-  expect(screen.getByText(/name not verified/)).toBeTruthy()
+  expect(screen.getByText(/Public demo. Anyone can see what is uploaded here/)).toBeTruthy()
+  expect(screen.getByText(/Asha \(not verified\)/)).toBeTruthy()
   expect(calls.find((c) => c.key === 'POST /api/login').body).toEqual({ name: 'Asha' })
 })
 

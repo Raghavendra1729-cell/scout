@@ -1,0 +1,35 @@
+/* The blue sidebar and the space beside it. On a phone the sidebar is a top bar with a menu. */
+.shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 100dvh; }
+.side { background: var(--blue); color: #fff; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 0.75rem 1rem; position: sticky; top: 0; height: 100dvh; }
+.side :focus-visible { outline-color: #fff; }
+.side a { color: #fff; text-decoration: none; }
+.side-top { display: flex; align-items: center; justify-content: space-between; padding: 0 0.6rem; }
+.wordmark { font-family: var(--display); font-weight: 800; font-size: 1.75rem; letter-spacing: -0.03em; line-height: 1; }
+.menu-button { display: none; }
+.side-menu { display: flex; flex-direction: column; gap: 1.25rem; min-height: 0; flex: 1; }
+.side-menu li a { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; padding: 0.45rem 0.6rem; border-radius: 5px; line-height: 1.3; }
+.side-menu li a:hover { background: var(--blue-deep); }
+.side-menu li a[aria-current] { background: #fff; color: var(--blue); font-weight: 700; }
+.side h2 { font-size: 1rem; padding: 0 0.6rem 0.35rem; }
+.side-empty { padding: 0.45rem 0.6rem; }
+.side-jobs { flex: 1; min-height: 6rem; overflow-y: auto; }
+.waiting-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.side-who { padding: 0 0.6rem; font-size: 0.9375rem; display: grid; justify-items: start; }
+.side-who button.plain, .side-who button.plain:hover:not(:disabled) { color: #fff; }
+.side-demo { font-size: 0.875rem; line-height: 1.4; margin: 0 0.6rem; padding-top: 0.9rem; border-top: 1px solid rgb(255 255 255 / 0.4); }
+.stage { min-width: 0; }
+.stage > .loading { padding: 2rem; }
+.old { min-height: 100dvh; }
+
+@media (max-width: 60rem) {
+  .shell { display: block; }
+  .side { position: static; height: auto; padding: 0.5rem 0.75rem; gap: 0; }
+  .side-top { padding: 0; }
+  .wordmark { font-size: 1.5rem; }
+  .menu-button { display: inline-flex; background: #fff; color: var(--blue); border-color: #fff; min-height: 2.5rem; }
+  .menu-button:hover:not(:disabled) { background: var(--blue-wash); border-color: var(--blue-wash); }
+  .side-menu { display: none; }
+  .side-demo { border: 0; margin: 0; padding: 0.3rem 0 0; font-size: 0.8125rem; line-height: 1.3; }
+  .side.open .side-menu { display: flex; padding: 1rem 0 0.75rem; max-height: calc(100dvh - 3.5rem); overflow-y: auto; }
+  .side-jobs { flex: none; overflow: visible; }
+}

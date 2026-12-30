@@ -1,0 +1,109 @@
+import { OUTCOMES } from '../../ui.jsx'
+import { said } from './marks.js'
+import Settle from './Settle.jsx'
+
+const css = (outcome) => outcome.replace(' ', '-')
+const FROM = { cv: 'In the CV', chat: 'In the chat' }
+
+export const Result = ({ outcome }) => <span className={`pen ${css(outcome)}`}>{OUTCOMES[outcome]}</span>
+
+/** Their own words, highlighted. Clicking shows them where they were written. */
+function Line({ part, source, onShow }) {
+  if (!part?.quote) return null
+  return (
+    <p className="proof">
+      <q className={`pen ${css(part.outcome)}`}>{part.quote.replace(/\s*\n\s*/g, '\n')}</q>{' '}
+      <button type="button" className="plain" onClick={() => onShow(source)}>{FROM[source]}</button>
+    </p>
+  )
+}
+
+function Missing({ result, chat }) {
+  if (result.source === 'manager') return null
+  const asked = chat?.status === 'assessed' && result.chat
+  return (
+    <p className="hint">
+      {asked ? 'Neither the CV nor the chat has a line that shows this.' : 'No line in the CV shows this.'}
+      {!chat && ' Scout can ask about it in the chat.'}
+    </p>
+  )
+}
+
+function Detail({ result, chat, phone, marked, onShow, onSettle }) {
+  const { source = 'cv' } = result
+  if (result.conflict) {
+    return (
+      <>
+        <p>{result.reason}</p>
+        {['cv', 'chat'].map((from) => <Line key={from} part={result[from]} source={from} onShow={onShow} />)}
+        <Settle onSave={onSettle} />
+      </>
+    )
+  }
+  // Beside the CV the line is already marked there. It is repeated only when it cannot be seen from here.
+  const repeat = source === 'chat' || phone || !marked
+  return (
+    <>
+      <p>{result.reason}</p>
+      {source === 'manager' && <p className="hint">Settled by the manager.</p>}
+      {result.quote ? repeat && <Line part={said(result, source) ?? result} source={source} onShow={onShow} /> : <Missing result={result} chat={chat} />}
+      {result.flag && <p className="note">{result.flag}</p>}
+      {result.differs && (
+        <p className="hint">The chat gives different details: {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}</p>
+      )}
+      {result.kept_from && <p className="hint">Kept from the check for rules version {result.kept_from}: the wording of the rule did not change.</p>}
+    </>
+  )
+}
+
+const GROUPS = [['must', 'Must have'], ['good', 'Good to have']]
+
+/** One line per rule. The open one shows the reason, and its line is marked on the CV. */
+export default function Rules({ candidate, active, phone, marked, onPick, onShow, onSettle }) {
+  const { results, to_ask: toAsk = [], chat } = candidate
+  const listed = results.map((result, index) => ({ result, index }))
+  return (
+    <>
+      {GROUPS.map(([kind, title]) => {
+        const rules = listed.filter(({ result }) => result.kind === kind)
+        if (!rules.length) return null
+        const met = rules.filter(({ result }) => result.outcome === 'met').length
+        return (
+          <section key={kind}>
+            <h2>{title} <span>{met} of {rules.length} met</span></h2>
+            <ul className="rule-lines">
+              {rules.map(({ result, index }) => {
+                const open = index === active
+                return (
+                  <li key={index} className={open ? 'open' : undefined}>
+                    <button type="button" className="rule-line" aria-expanded={open} onClick={() => onPick(open ? null : index)}>
+                      <span className="number">{index + 1}</span>
+                      <span className="words">{result.rule}</span>
+                      <Result outcome={result.outcome} />
+                    </button>
+                    {open && (
+                      <div className="rule-detail">
+                        <Detail result={result} chat={chat} phone={phone} marked={marked.has(index)} onShow={(source) => onShow(index, source)}
+                          onSettle={(outcome, reason) => onSettle(result.rule_id, outcome, reason)} />
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )
+      })}
+      {toAsk.length > 0 && (
+        <section>
+          <h2>To ask in the chat</h2>
+          <ul className="to-ask">
+            {toAsk.map((item) => (
+              <li key={item.rule}>{item.rule}<span className="hint">{item.kind === 'must' ? 'Must have. ' : 'Good to have. '}{item.question}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  )
+}

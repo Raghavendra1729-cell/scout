@@ -1,78 +1,71 @@
-import { useEffect, useState } from 'react'
 import * as api from '../api.js'
-import { Action, Problem, cap } from '../ui.jsx'
+import { Action, Problem } from '../ui.jsx'
+import { COLUMNS, rows } from './home.js'
 
-// The waiting list as one list per job, in the order the server gave.
-function byJob(items) {
-  const jobs = new Map()
-  for (const item of items) jobs.set(item.job_id, [...(jobs.get(item.job_id) ?? []), item])
-  return [...jobs.values()]
+const people = (count) => (count === 1 ? '1 person is' : `${count} people are`)
+
+/** The number, leading to the first of those people. From there Next goes through the rest. */
+function Count({ items, title, job }) {
+  if (!items.length) return <span className="unseen">0</span>
+  return (
+    <a className="count" href={`/candidates/${items[0].candidate_id}`}
+      aria-label={`${items.length} ${title.toLowerCase()} for ${job}, start with ${items[0].who}`}>{items.length}</a>
+  )
 }
 
-export default function Home({ go }) {
-  const [home, setHome] = useState(null)
-  const [error, setError] = useState('')
+function Jobs({ home }) {
+  return (
+    <table className="jobs">
+      <thead>
+        <tr><th scope="col">Job</th>{COLUMNS.map((column) => <th scope="col" key={column.key}>{column.title}</th>)}</tr>
+      </thead>
+      <tbody>
+        {rows(home).map((job) => (
+          <tr key={job.id}>
+            <th scope="row">
+              <a href={`/jobs/${job.id}`}>{job.title}</a>
+              {job.todo && job.version && <span className="hint">{job.todo}</span>}
+            </th>
+            {job.version ? COLUMNS.map((column) => (
+              <td key={column.key} data-title={column.title} className={job[column.key].length ? undefined : 'none'}><Count items={job[column.key]} title={column.title} job={job.title} /></td>
+            )) : (
+              <td className="job-todo" colSpan={COLUMNS.length}><a href={`/jobs/${job.id}`}>{job.todo}</a> before adding CVs</td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
 
-  useEffect(() => {
-    api.getHome().then(setHome).catch((problem) => setError(problem.message))
-  }, [])
+function FirstTime() {
+  return (
+    <ol className="first-steps">
+      <li><h2>Add a job</h2><p>Paste the job description. Scout drafts the rules, and you approve them.</p></li>
+      <li><h2>Add the CVs</h2><p>Scout checks each one against your rules and marks the lines that prove it.</p></li>
+      <li><h2>Chat, decide, send</h2><p>Scout asks what the CV leaves open. You say yes or no, and it drafts the letter.</p></li>
+    </ol>
+  )
+}
 
-  if (!home) return error ? <Problem>{error} Reload the page to try again.</Problem> : <p>Loading…</p>
+export default function Home({ home, problem, go }) {
+  if (!home) return <main className="home">{problem ? <Problem>{problem} Reload the page to try again.</Problem> : <p>Loading…</p>}</main>
 
   const open = async (action) => go(`/jobs/${(await action()).id}`)
+  const count = home.waiting.filter((item) => item.who).length
+  const empty = home.jobs.length === 0
 
   return (
-    <>
-      <h1>Home</h1>
-
-      <div className="panel">
-        <h2>Try the sample job</h2>
-        <p>A made-up cafe job with rules, an advert and five made-up CVs, so you can see every step.</p>
-        <div className="buttons">
-          <Action className={home.jobs.length ? 'quiet' : undefined} working="Opening…" run={() => open(api.openSample)}>
-            Try the sample job
-          </Action>
-          {home.sample_id && (
-            <Action className="quiet" working="Making a fresh one…" run={() => open(api.resetSample)}>Reset the sample</Action>
-          )}
+    <main className="home">
+      <div className="home-top">
+        <h1>{empty ? 'From a pile of CVs to an offer' : count ? `${people(count)} waiting for you` : 'Nobody is waiting for you'}</h1>
+        <div className="home-start">
+          <button type="button" onClick={() => go('/jobs/new')}>Add a job</button>
+          <Action className="quiet" working="Opening…" run={() => open(api.openSample)}>Try the sample job</Action>
+          {home.sample_id && <Action className="plain" working="Making a fresh one…" run={() => open(api.resetSample)}>Start the sample again</Action>}
         </div>
       </div>
-
-      <section>
-        <h2>Waiting for you ({home.waiting.length})</h2>
-        {home.waiting.length === 0 && <p className="hint">Nothing needs you right now.</p>}
-        {byJob(home.waiting).map((items) => (
-          <div key={items[0].job_id}>
-            <h3>{items[0].title} ({items.length})</h3>
-            <ul className="rows">
-              {items.map((item) => (
-                <li key={`${item.candidate_id}-${item.what}`}>
-                  {item.who && <a href={`/candidates/${item.candidate_id}`}>{item.who}</a>}
-                  <a className="todo" href={item.candidate_id ? `/candidates/${item.candidate_id}` : `/jobs/${item.job_id}`}>
-                    {cap(item.what)}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </section>
-
-      <section>
-        <h2>Your jobs</h2>
-        {home.jobs.length === 0 && <p>No jobs yet.</p>}
-        <ul className="rows">
-          {home.jobs.map((job) => (
-            <li key={job.id}>
-              <a href={`/jobs/${job.id}`}>{job.title}</a>
-              <span className="hint">{job.version ? `Rules version ${job.version}` : 'No approved rules'}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="buttons">
-          <button type="button" className={home.jobs.length ? undefined : 'quiet'} onClick={() => go('/jobs/new')}>Add a job</button>
-        </div>
-      </section>
-    </>
+      {empty ? <FirstTime /> : <Jobs home={home} />}
+    </main>
   )
 }
