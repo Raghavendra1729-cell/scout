@@ -25,10 +25,10 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 | `POST /jobs/{id}/questions` | Up to 3 questions about what is missing (asked once, then kept) |
 | `POST /jobs/{id}/draft` | From the answers: draft rules and main questions, with every line that was refused or left out, and why |
 | `PUT /jobs/{id}/rules` | Save edits to the draft rules; unfair wording is refused and recorded |
-| `POST /jobs/{id}/approve` | New rule version from the rules sent, if nobody approved one meanwhile. Later: queues every candidate |
+| `POST /jobs/{id}/approve` | Saves the rules as a new version, unless someone else approved one meanwhile. Every candidate already in the job is then checked again |
 | `POST /jobs/{id}/advert`, `/advert/approve` | Draft the advert and outreach from the approved rules and the facts in the job description; approve after a fairness check |
 | `POST /jobs/{id}/close` | Stop or restart applications |
-| `POST /jobs/{id}/cvs` | Upload up to 30 files; returns at once |
+| `POST /jobs/{id}/cvs` | Upload up to 30 files. Answers when the files are read; the AI checks run afterwards |
 | `GET /jobs/{id}/candidates` | Three groups, each person's match score, suggestion and next step, progress (the page asks again while CVs are being checked) |
 | `GET /candidates/{id}` | Full record: group, match score, suggestion after the chat, next step, rules, proof, reasons, chat, the candidate's own questions, decisions, events, and the CV as read with contact details, address, age and gender left out |
 | `PUT /candidates/{id}/text` | Paste text for an unreadable CV |
@@ -45,18 +45,20 @@ JSON under `/api`. Files are sent as form uploads. Every change writes an `event
 
 | Endpoint | Does |
 |---|---|
-| `GET /apply/{token}` | The advert and a notice on how the CV is used |
+| `GET /apply/{token}` | The job title, the advert and whether the job is open |
 | `POST /apply/{token}` | Name, contact and CV. Says only whether the file could be read |
-| `GET /chat/{token}` | Notice and how many questions, or the conversation so far and which question it is on |
+| `GET /chat/{token}` | The job title and how many questions, or the conversation so far and which question it is on |
 | `POST /chat/{token}/start` | Accept and start |
 | `POST /chat/{token}/answer` | Send an answer, get the next question |
 | `POST /chat/{token}/person` | Ask for a person instead |
+
+The notices on how the CV and the answers are used are part of the pages.
 
 `GET /api/health` reports that the app and database are up.
 
 ## Rules for every endpoint
 
 - A candidate or applicant never receives rules, results, reasons or other people.
-- Files over 5 MB or 10 pages, or of the wrong type, are refused with a plain message.
+- Files over 5 MB, PDFs over 10 pages, text over 40,000 characters and other types of file are refused with a plain message.
 - **No rate limits.** The site is open, so anyone can upload, apply or ask and spend AI credits. An answer is at most 2,000 characters and a chat has at most two follow-ups per question and eight in all.
-- A failed AI call returns a clear error and can be retried. Nothing is half saved.
+- If an AI call fails, the page says so and it can be tried again. Two calls do not stop the person: the chat moves to the next question, and a decision is saved with a note that its reason was not checked.

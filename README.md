@@ -42,7 +42,8 @@ sh scripts/serve.sh 54329 scout_local 8080 /tmp/scout-files /tmp/scout.log
 Open http://localhost:8080 in Chrome or Firefox. `serve.sh` starts with an **empty database each time**.
 To stop it: `kill $(cat /tmp/scout.log.pid)`.
 
-On a server it runs with Docker Compose: see `compose.yml` and `deploy/`.
+`compose.yml` and `deploy/` are made for my own server, which already has Caddy and a Docker network called `edge`. On your computer,
+use the steps above.
 
 ## Test it
 

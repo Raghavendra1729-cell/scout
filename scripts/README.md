@@ -1,7 +1,8 @@
 # Runs with the real model
 
 The automated tests use a stand-in AI. These use the real one, against a Scout started with `serve.sh`, and cost a few cents.
-In each folder the expected answers were written before the run, and the raw output is kept next to them.
+The expected answers were written before each run. Most folders keep them and the raw output. `quality_test` and `sample_test`
+only print their result, and `restart_test` uses a stand-in AI.
 What came out, good and bad: [docs/test-results.md](../docs/test-results.md)
 
 | Folder | What it tries |

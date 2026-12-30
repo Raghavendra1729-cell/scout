@@ -64,6 +64,7 @@ export default function History({ entries = [] }) {
               {entry.answer && <p>Answer given: {entry.answer}</p>}
               {entry.why && <p>{entry.why}</p>}
               {entry.score != null && <p className="hint">Match score then: {entry.score} of 100.{entry.suggested && ` Scout suggested: ${SUGGESTED[entry.suggested][0].toLowerCase()}.`}</p>}
+              {entry.model && <p className="hint">AI model: {entry.model}</p>}
               {entry.results && <Found results={entry.results} />}
             </div>
           </li>

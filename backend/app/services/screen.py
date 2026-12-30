@@ -163,10 +163,11 @@ def _verify(answer, text, hidden, markers):
         return checked
 
     # The model saw look-alike angle brackets, so turn them back before looking.
-    in_hidden = quotes.find(answer["quote"].translate(prompts.WRITTEN), hidden.translate(prompts.WRITTEN))
+    in_hidden = quotes.find_in_cv(answer["quote"].translate(prompts.WRITTEN), hidden.translate(prompts.WRITTEN))
     # A quote made only of markers, such as "[EMAIL_1]", proves nothing.
-    if in_hidden and len("".join(re.sub(r"\[[A-Z]+_\d+\]", "", in_hidden).split())) >= quotes.MIN_LENGTH:
-        original = quotes.find(hide.restore(in_hidden, markers), text)
+    besides_markers = in_hidden and "".join(hide.MARKER.sub("", in_hidden).split())
+    if in_hidden and (besides_markers == "".join(in_hidden.split()) or len(besides_markers) >= quotes.MIN_LENGTH):
+        original = quotes.find_in_cv(hide.restore(in_hidden, markers), text)
         if original:
             return checked | {"quote": original, "hidden_quote": in_hidden}
 

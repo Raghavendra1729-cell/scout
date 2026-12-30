@@ -100,7 +100,7 @@ def history(connection, job_id, candidate_id):
             "actor": event["actor"], "action": event["action"], "why": event["why"], "at": event["created_at"],
             "version": details.get("version") or details.get("rules_version"), "choice": details.get("choice"),
             "score": details.get("score"), "suggested": details.get("suggested"),
-            "file_name": details.get("file_name"), "question": details.get("question"),
+            "file_name": details.get("file_name"), "model": details.get("model"), "question": details.get("question"),
             "answer": details.get("answer") if event["action"] == "asked why" else None, "results": None,
         }
         if event["action"] == "cv checked":

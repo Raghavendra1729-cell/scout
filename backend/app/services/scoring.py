@@ -154,7 +154,7 @@ def suggestion(results, to_ask, tricked=False, protected=False, never_asked=()):
                        f"{named(never_asked)}. Invite them again.")
     if reasons:
         return {"choice": "check", "why": " ".join(reasons)}
-    return {"choice": "offer", "why": "Every must-have is met and nothing is left to check."}
+    return {"choice": "offer", "why": "Every must-have is met. Check licences, certificates and references before you make the offer."}
 
 
 def sort_key(candidate):

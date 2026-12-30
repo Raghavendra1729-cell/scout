@@ -56,15 +56,15 @@ Users: hiring manager, candidate, auditor. Every point below is built, unless it
 ## Non-functional requirements
 
 - **Any role:** nothing is written for one job or industry.
-- **Fairness:** name, gender, age, photo and address do not affect results. Location rules are asked in the interview, not guessed from an address. To test: swap these details on one CV, check the hidden text is identical, then make fresh AI calls (no saved results) and compare. This does not prove there is no bias: colleges, career gaps and clubs can still hint.
+- **Fairness:** name, gender, age and address are hidden before a CV is judged, and photos are not read, so they should not affect results. Location rules are asked in the interview, not guessed from an address. To test: swap these details on one CV, check the hidden text is identical, then make fresh AI calls (no saved results) and compare. This does not prove there is no bias: colleges, career gaps and clubs can still hint.
 - **Explainable:** reasons are saved when the decision is made, not generated later, with the model and provider used.
 - **Same input, same result:** the same CV checked against the same rule version returns the saved result. Only a failed check can be run again from the pages.
 - **Safe input:** text in a CV or chat is information, never an instruction to Scout.
-- **Privacy:** CVs and secrets are not committed to git. It is an open demo: anyone with the site can see the manager's view and every upload, so only made-up CVs belong in it, and each screen says so.
+- **Privacy:** Real CVs and secrets are never committed to git. The CVs in it are made up. It is an open demo: anyone with the site can see the manager's view and every upload, so only made-up CVs belong in it, and each screen says so.
 - **Failures are visible:** an unreadable file or failed AI call is shown and can be retried. It never counts against the candidate.
 - **Easy to use:** a new tester can run a job end to end without help.
 
-**Targets** (what was measured is in [docs/test-results.md](docs/test-results.md)): up to 30 CVs per upload; up to 5 MB and 10 pages each, larger refused with a message; one CV screened in under 60 seconds and 30 in under 5 minutes, with progress shown; chat reply in under 10 seconds.
+**Targets** (what was measured is in [docs/test-results.md](docs/test-results.md)): up to 30 CVs per upload; up to 5 MB each, and 10 pages for a PDF, larger refused with a message; one CV screened in under 60 seconds and 30 in under 5 minutes, with progress shown; chat reply in under 10 seconds.
 
 ## Not building, and why
 

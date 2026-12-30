@@ -174,10 +174,10 @@ are only ever met, unclear and not met, always with the word.
 | A "waiting" status as the queue | Redis or Celery | One less service. A restart loses nothing |
 | Add-only tables with triggers | Trusting the app code | History cannot be rewritten, even by a bug |
 | React and Vite, plain CSS | A component library | Few parts, all of them ours to explain |
-| Checking for news every 2 seconds | WebSockets | Much simpler, and fine for a few users |
+| Looking again every 2 seconds while CVs are being checked | WebSockets | Much simpler, and fine for a few users |
 | pdfplumber, python-docx | An OCR service | Reads the real text. Guessed text cannot be quoted as proof |
 | Reading files in a separate process | Reading them inside the app | A harmful file cannot take the app down |
-| DeepSeek V4.1 Flash on Together, via Hugging Face | A larger model | Cheap: a full run of 320 calls cost $0.038. Changing model is one setting |
+| DeepSeek V4.1 Flash on Together, via Hugging Face | A larger model | Cheap: an early full run of 320 calls cost $0.038. Changing model is one setting |
 | Templates for letters | AI written letters | A salary or date can only be what the manager typed |
 | Docker on the existing VM | A new server or a cloud service | Free, always on, and other apps there are untouched |
 | A typed name, no password | Real accounts | A reviewer can try it at once. **A real version needs accounts** |

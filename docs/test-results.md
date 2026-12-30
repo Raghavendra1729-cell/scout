@@ -22,6 +22,7 @@ the match score, the suggestion and the last fixes were added, and has not been 
 | Full run | 237 of 237 checks as expected, in 274 s |
 | Fairness: 1 CV with 6 names, genders, ages and addresses, 3 runs | The text the AI judges is identical, and so are all results |
 | One CV checked 15 times, 6 rules | 0 results changed. 1 rule quoted another line once |
+| 30 CVs at once | All done in 26 s: 29 checked, and 1 scan waits for its text |
 | Bad CVs: scan, empty, 12 pages, very long, very short, two columns, Word table, Hindi and English, 3 tricks | 20 of 20 as expected |
 | Chat with good, vague, contradicting and tricking answers | 16 of 16 rule results as expected. Next question in 0.6 to 4.4 s |
 | App killed and database stopped during 30 CVs (stand-in AI) | All 30 finished, nothing lost |
@@ -33,7 +34,7 @@ the match score, the suggestion and the last fixes were added, and has not been 
   The field was removed and code does that job. In the fairness test 1 person of 6 had also got another result. That did not
   come back with either prompt, so it is not fully explained.
 - 8 of the 237 checks failed because our own check was out of date.
-- Told not to give the answer away, the AI wrote questions nobody could answer: 8 of 174 checks failed. After a change of
+- Told not to give the answer away, the AI wrote questions nobody could answer. Over 12 drafted jobs, 8 of 174 checks failed. After a change of
   wording, 0 of 174.
 
 An earlier full run had 13 results that did not match. In all of them the scripted answer really did differ from the CV
@@ -41,7 +42,7 @@ An earlier full run had 13 results that did not match. In all of them the script
 
 ## What the testers found
 
-Seven AI subagents used Scout as an HR manager, a candidate on a phone, an auditor, a strict evaluator and a code reviewer.
+Seven AI testers used Scout, each in one role: an HR manager, a candidate on a phone, an auditor, a strict evaluator and a code reviewer.
 They are not real people. The evaluator wrote its own 16 CVs: 100 of 106 results matched, 8 of 8 unfair wishes were refused
 and 7 of 7 suggestions were right. The important bugs they and I found, all fixed:
 

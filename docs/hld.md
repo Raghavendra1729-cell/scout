@@ -6,8 +6,8 @@ Scout is one agent with fixed steps. **AI** reads and writes, **code** checks an
 
 ## One CV, step by step
 
-1. A CV is uploaded, or sent through the apply link. It is saved as *waiting*.
-2. A worker takes it. Code reads the text. If there is none, as in a scan, the manager pastes it.
+1. A CV is uploaded, or sent through the apply link. Code reads its text at once. If there is none, as in a scan, the manager pastes it.
+2. The CV is saved as *waiting*, and a worker takes it.
 3. Personal details are hidden.
 4. The AI judges each rule: met, not met or unclear, and quotes a line.
 5. Code looks for that line in the CV. If it is not there, the result is *unclear*.

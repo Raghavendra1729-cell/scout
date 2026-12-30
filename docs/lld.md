@@ -20,7 +20,7 @@ Controllers use services and models, services use models, never the other way ro
 `services/ai/client.py` has one function: give it a task name, input and JSON shape, get checked data back. It:
 
 - reads URL, model and key from `.env`; uses temperature 0 and a time limit;
-- checks the reply matches the shape, and tries once more if it does not, never a third time;
+- checks the reply matches the shape. If it does not, or the service is busy, it tries once more, never a third time. The follow-up question in the chat gets one short try, because the candidate is waiting;
 - writes `llm_calls` (tokens, success, why it ended) for every attempt;
 - is given CV text only after code has removed emails, phone numbers, links and labelled lines;
 - raises a clear error, so nothing is half saved.
@@ -39,14 +39,14 @@ The stage is worked out from the saved rows (`waiting.py` gives the next step). 
 
 | Stage | Next | Moved by |
 |---|---|---|
-| received | checking | Scout |
-| checking | screened, needs text, or check failed | Scout |
+| received | checking, or needs text | Scout |
+| checking | screened, or check failed | Scout |
 | needs text | checking | Manager pastes text |
 | check failed | checking | Manager retries |
 | screened | invited | Manager |
 | invited | interviewing | Candidate accepts the notice |
-| interviewing | interviewed, or wants a person | Candidate; Scout ends it at the limit |
-| screened, invited, interviewed, wants a person | decided yes or no | **Manager only**, with a reason |
+| interviewing | interviewed, or wants a person | Candidate, by answering the last question or asking for a person |
+| any stage | decided yes or no | **Manager only**, with a reason |
 | decided | draft ready | Scout drafts, on the manager's request |
 | draft ready | sent | Manager |
 
