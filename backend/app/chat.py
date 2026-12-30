@@ -71,7 +71,7 @@ def _lock(connection, interview_id):
 
 
 def _questions(connection, interview):
-    return connection.execute("select id, text, main_question, ask_only from rules where id = any(%s) order by id",
+    return connection.execute("select id, text, main_question from rules where id = any(%s) order by id",
                               [interview["rule_ids"]]).fetchall()
 
 
@@ -141,14 +141,15 @@ def advance(database_url, interview_id, model):
         only_a_question, also_asked, person = reply.rstrip().endswith("?"), False, False
     else:
         person = found["wants_person"]
-        only_a_question = (found["candidate_asked"] or person) and not found["candidate_answered"]
-        also_asked = (found["candidate_asked"] or person) and found["candidate_answered"]
-    repeat = only_a_question and sum(m["text"] in (NOTE, PERSON_NOTE) for m in item) < MAX_REPEATS
+        only_a_question = found["candidate_asked"] and not found["candidate_answered"]
+        also_asked = found["candidate_asked"] and found["candidate_answered"]
+    # Someone who wants a person stays on this question until they choose, so the chat never ends and is judged against their wish.
+    repeat = person or (only_a_question and sum(m["text"] == NOTE for m in item) < MAX_REPEATS)
 
     follow_up, dropped, replaced = None, None, None
     used = sum(1 for m in item if m["follow_up_reason"])
     in_all = sum(1 for m in said if m["follow_up_reason"])
-    if found and found["follow_up"] and not only_a_question and used < MAX_FOLLOW_UPS and in_all < MAX_IN_ONE_CHAT:
+    if found and found["follow_up"] and not only_a_question and not person and used < MAX_FOLLOW_UPS and in_all < MAX_IN_ONE_CHAT:
         follow_up, dropped, replaced = _follow_up(model, found, rule, asked, used, also_asked)
 
     with db.connect(database_url) as connection:
@@ -157,8 +158,10 @@ def advance(database_url, interview_id, model):
             return  # another request got there first
         if person:
             _ask(connection, interview_id, rule_id, PERSON_NOTE)
+            _event(connection, interview, "asked about a person", why=reply[:500])
         elif repeat or also_asked:
             _ask(connection, interview_id, rule_id, NOTE)
+        if only_a_question or also_asked:
             _event(connection, interview, "candidate asked a question", why=reply[:500])
         if repeat:
             _ask(connection, interview_id, rule_id, rule["main_question"])
@@ -195,8 +198,7 @@ def _follow_up(model, found, rule, asked, used, also_asked):
     # No person reads a follow-up before the candidate does, so code and the fairness check both do.
     why = fairness.code_check(question)
     if not why:
-        # A question asked only in the chat, such as "Can you start at 5 am?", already says what is wanted.
-        leak = not rule["ask_only"] and gives_away(question, rule["text"], rule["main_question"], [answer for _, answer in asked])
+        leak = gives_away(question, rule["text"], rule["main_question"], [answer for _, answer in asked])
         if leak:
             # After their own question, "tell me more about that" would sound like it was about theirs.
             return (rule["main_question"] if also_asked else SAFE[used % len(SAFE)], reason), None, (question, leak)
@@ -286,15 +288,17 @@ def assess(database_url, interview_id, model):
             item = [m for m in said if m["rule_id"] == rule["id"]]
             if pairs(item):
                 items.append((rule, _cv_result(connection, interview["candidate_id"], rule["text"]), item))
+        cv_text = connection.execute(
+            "select hidden_text from screenings where candidate_id = %s and status = 'done' order by id desc limit 1",
+            [interview["candidate_id"]]).fetchone()["hidden_text"]
 
     shown = [(rule["text"], hidden_cv(interview, cv), [(q, mask(interview, a)[0]) for q, a in pairs(item)])
              for rule, cv, item in items]
-    found = model.ask("judge chat", prompts.JUDGE, prompts.judge_text(datetime.date.today().isoformat(), shown),
+    found = model.ask("judge chat", prompts.JUDGE, prompts.judge_text(datetime.date.today().isoformat(), shown, cv_text),
                       prompts.JUDGE_SHAPE, prompts.judge_ok(len(items)))
     by_id = {result["rule_id"]: result for result in found["results"]}
-    results = [_verify(by_id[f"R{number}"], interview, item) | {
-        "rule_id": rule["id"], "differs": bool(cv) and cv["outcome"] != "unclear" and by_id[f"R{number}"]["differs_from_cv"]}
-        for number, (rule, cv, item) in enumerate(items, 1)]
+    results = [_against_cv(_verify(by_id[f"R{number}"], interview, item), by_id[f"R{number}"], cv, cv_text, interview)
+               | {"rule_id": rule["id"]} for number, (rule, cv, item) in enumerate(items, 1)]
 
     with db.connect(database_url) as connection:
         interview = _lock(connection, interview_id)
@@ -315,6 +319,16 @@ def assess(database_url, interview_id, model):
         _event(connection, interview, "chat assessed", actor="Scout", why=warning,
                details={"interview_id": interview_id, "model": model.name})
     return True
+
+
+def _against_cv(result, found, cv, cv_text, interview):
+    """Whether the answer contradicts the CV. The AI must copy the CV line, and code checks that the line is there."""
+    line = found["cv_line"].translate(prompts.WRITTEN).strip()
+    line = found["differs_from_cv"] and line and quotes.find(line, cv_text)
+    if line:
+        result["reason"] += f' The CV says: "{hide.readable(line, interview["markers"])}"'
+    judged = bool(cv) and cv["outcome"] != "unclear"
+    return result | {"differs": found["differs_from_cv"] and bool(line or judged)}
 
 
 def _verify(found, interview, item):

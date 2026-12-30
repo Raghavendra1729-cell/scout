@@ -5,7 +5,7 @@ import json
 from app import db, why
 from test_chat import ANSWERS, GOOD, finish, interviewed
 from test_decisions import decide
-from test_screening import RULES, detail, make_job, work
+from test_screening import RULES, TARGET, detail, make_job, work
 
 LINE = "I am 34 years old and live at 12 Park Road, Pune, and closed 118% of my target."
 HIDDEN_LINE = "I am [BIRTH_1] and live at [ADDRESS_1], and closed 118% of my target."
@@ -142,7 +142,7 @@ def test_a_follow_up_about_hours_already_asked_is_not_replaced(model):
     """The main question of a rule asked only in the chat says the hours itself, so nothing is given away."""
     from app import chat as chat_module
 
-    rule = {"text": "Can work 8 pm to 8 am, 6 nights a week", "main_question": "Can you work 8 pm to 8 am, 6 nights a week?", "ask_only": True}
+    rule = {"text": "Can work 8 pm to 8 am, 6 nights a week", "main_question": "Can you work 8 pm to 8 am, 6 nights a week?"}
     found = {"question": "Can you confirm six nights every week?", "reason": "Not clear."}
     follow_up, dropped, replaced = chat_module._follow_up(model, found, rule, [(rule["main_question"], "12 hours ok")], 0, False)
     assert follow_up[0] == found["question"] and not dropped and not replaced
@@ -152,7 +152,7 @@ def test_a_follow_up_about_hours_already_asked_is_not_replaced(model):
 def test_after_their_own_question_the_safe_follow_up_is_the_main_question(model):
     from app import chat as chat_module
 
-    rule = {"text": "Has two years of night work", "main_question": "What night work have you done?", "ask_only": False}
+    rule = {"text": "Has two years of night work", "main_question": "What night work have you done?"}
     found = {"question": "Was it two years?", "reason": "Not clear."}
     follow_up, _, replaced = chat_module._follow_up(model, found, rule, [("What night work have you done?", "Some. Is there a room?")], 0, True)
     assert follow_up[0] == "What night work have you done?" and replaced
@@ -167,15 +167,39 @@ def test_the_proof_of_an_answer_names_the_message_it_came_from(manager, visitor,
     assert said[found["results"][1]["chat"]["message_id"]] == "nahi"
 
 
-def test_a_file_that_could_not_be_read_can_be_opened_by_the_manager(manager, model):
-    from files import pdf
+def test_wanting_a_person_on_the_last_question_never_ends_in_a_judgement(manager, visitor, model):
+    seen, chat = interviewed(manager, model)
+    visitor.post(f"{chat}/start")
+    for text in ANSWERS[:2]:
+        answer(visitor, chat, text)
+    model.wants_person = True  # and they did answer as well
+    for _ in range(4):
+        state = answer(visitor, chat, "Yes, but I want to talk to a person.")
+        assert state["status"] == "started" and state["offer_person"]
 
-    job_id = make_job(manager)
-    scan = pdf([(50, 700, "x")])
-    manager.post(f"/api/jobs/{job_id}/cvs", files=[("files", ("scan.pdf", scan, "application/pdf"))])
-    work(manager)
-    [person] = manager.get(f"/api/jobs/{job_id}/candidates").json()["candidates"]
+    visitor.post(f"{chat}/person")
 
-    sent = manager.get(f"/api/candidates/{person['id']}/file")
+    after = detail(manager, seen["id"])
+    assert after["chat"]["status"] == "wants person" and after["suggestion"] is None
+    assert "asked about a person" in [entry["action"] for entry in after["history"]]
 
-    assert sent.content == scan and "attachment" in sent.headers["content-disposition"]
+
+def test_a_date_that_contradicts_an_unclear_cv_is_check_first(manager, visitor, model):
+    """Found by a tester: the CV check was unclear, so another joining date went unnoticed and Scout suggested an offer."""
+    seen, chat = interviewed(manager, model)
+    model.differs, model.cv_lines = {"R2"}, {"R2": TARGET}
+    finish(visitor, model, chat, ANSWERS, GOOD)
+
+    after = detail(manager, seen["id"])
+
+    assert after["results"][1]["differs"] and f'The CV says: "{TARGET}"' in after["results"][1]["chat"]["reason"]
+    assert after["suggestion"]["choice"] == "check"
+
+
+def test_a_cv_line_the_ai_made_up_is_not_a_contradiction(manager, visitor, model):
+    seen, chat = interviewed(manager, model)
+    model.differs, model.cv_lines = {"R2"}, {"R2": "Worked at a company that is not on the CV"}
+    finish(visitor, model, chat, ANSWERS, GOOD)
+
+    result = detail(manager, seen["id"])["results"][1]
+    assert not result["differs"] and "not on the CV" not in result["chat"]["reason"]

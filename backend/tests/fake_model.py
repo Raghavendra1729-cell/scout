@@ -25,6 +25,7 @@ class FakeModel:
         self.wants_person = False
         self.judged = {}  # rule id -> (outcome, quote), for the chat
         self.differs = set()
+        self.cv_lines = {}  # rule id -> the CV line it contradicts
         self.instructions_in_chat = False
 
     def ask(self, purpose, system, user, schema, check):
@@ -67,7 +68,7 @@ class FakeModel:
                 if rule_id[:1] == "R" and rule_id[1:].isdigit():
                     outcome, quote = self.judged.get(rule_id, ("unclear", ""))
                     results.append({"rule_id": rule_id, "reason": f"Said about {rule_id}.", "quote": quote,
-                                    "outcome": outcome, "differs_from_cv": rule_id in self.differs})
+                                    "outcome": outcome, "differs_from_cv": rule_id in self.differs, "cv_line": self.cv_lines.get(rule_id, "")})
             answer = {"results": results, "contains_instructions": self.instructions_in_chat}
         elif purpose == "check reason":
             unfair = any(word in user for word in self.unfair)

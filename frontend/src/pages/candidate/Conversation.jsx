@@ -10,7 +10,7 @@ const STATE = {
   'wants person': 'They asked for a person instead of the AI. Please contact them.',
 }
 
-function Link({ chat, sample }) {
+function Link({ chat, sample, contact }) {
   if (sample) {
     return (
       <div className="note">
@@ -22,7 +22,7 @@ function Link({ chat, sample }) {
   const link = window.location.origin + chat.path
   return (
     <div className="note">
-      <p>Send this private link to the candidate. Scout does not send it for you.</p>
+      <p>Send this private link to the candidate. Scout does not send it for you{!contact && ', and keeps their email hidden: it is on the CV you uploaded'}.</p>
       <p className="link-text">{link}</p>
       <Copy text={link}>Copy chat link</Copy>
     </div>
@@ -63,7 +63,7 @@ export default function Conversation({ candidate, active, stroke, inviting, onPi
       {chat && STATE[chat.status] && <p><strong>{STATE[chat.status]}</strong></p>}
       {contact && (!chat || chat.status !== 'assessed') && <p>Contact: {contact}</p>}
       {chat?.warning && <p className="note">{chat.warning}</p>}
-      {chat && ['invited', 'started'].includes(chat.status) && <Link chat={chat} sample={candidate.is_sample} />}
+      {chat && ['invited', 'started'].includes(chat.status) && <Link chat={chat} sample={candidate.is_sample} contact={contact} />}
       {messages.map((message, i) => (
         <div key={i} className={message.from === 'scout' ? 'said scout' : 'said'}>
           <p className="said-who">{message.from === 'scout' ? 'Scout' : candidate.name || 'Candidate'}</p>

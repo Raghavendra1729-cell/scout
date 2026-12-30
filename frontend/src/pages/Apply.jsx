@@ -23,7 +23,7 @@ function Sent({ unreadable, onAgain }) {
     <div role="status">
       <h2>{unreadable ? 'We have your file, but could not read it' : 'Thank you, your application is in'}</h2>
       {unreadable ? (
-        <p>We could not read the text in it. It may be a scan or a damaged file. The hiring team can still open it. If you have a PDF or Word file with real text, send that too.</p>
+        <p>We could not read the text in it. It may be a scan or a damaged file. If you have a PDF or Word file with real text, please send that. Otherwise the hiring team will ask you for another copy.</p>
       ) : <p>We have received your application. A person from the hiring team will be in touch. The next step may be a short chat with an AI, and a person always decides.</p>}
       {unreadable && <button type="button" onClick={onAgain}>Send another file</button>}
       <p>You can close this page.</p>

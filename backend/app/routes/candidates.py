@@ -4,7 +4,6 @@ import secrets
 import uuid
 
 from fastapi import APIRouter, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from psycopg.types.json import Jsonb
 
@@ -257,20 +256,6 @@ def paste_text(candidate_id: int, body: PastedText, name: Manager, request: Requ
     return {}
 
 
-@router.get("/candidates/{candidate_id}/file")
-def open_file(candidate_id: int, name: Manager, request: Request):
-    """The file as it was sent, only while Scout could not read it. Always a download, never shown inside this site."""
-    with db.connect(request.app.state.database_url) as connection:
-        screening = latest_screening(connection, candidate_id)
-        if screening is None or screening["status"] != "needs text":
-            raise HTTPException(404, "There is no file to open.")
-        file = connection.execute("select file_path, file_name from candidates where id = %s", [candidate_id]).fetchone()
-    path = request.app.state.files_dir / file["file_path"] if file["file_path"] else None
-    if path is None or not path.is_file():
-        raise HTTPException(404, "There is no file to open.")
-    return FileResponse(path, filename=file["file_name"], media_type="application/octet-stream")
-
-
 @router.post("/candidates/{candidate_id}/check")
 def retry(candidate_id: int, name: Manager, request: Request):
     with db.connect(request.app.state.database_url) as connection:
@@ -356,6 +341,7 @@ def list_candidates(job_id: int, name: Manager, request: Request):
                 "decision": decision["choice"] if decision else None,
                 "chat": interview["status"] if interview else None,
                 "said_in_chat": sum(result["source"] == "chat" for result in found),
+                "tricked": grouping.flagged(connection, candidate["id"]),
                 "status": screening["status"], "version": screening["version"], "met": outcomes.count("met"),
                 "not_met": outcomes.count("not met"), "unclear": outcomes.count("unclear"),
             })

@@ -24,7 +24,7 @@ Kind regards,
 def rejection(job_title, name, sender):
     return f"""Dear {name},
 
-Thank you for applying for the position of {job_title}, and for the time you gave us. We have decided not to take your application further.
+Thank you for applying for the position of {job_title}. We have decided not to take your application further.
 
 We wish you well in your search.
 

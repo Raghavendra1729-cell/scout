@@ -24,6 +24,7 @@ const WHAT = {
   'follow-up not asked': () => 'wrote a follow-up question and did not ask it',
   'follow-up replaced': () => 'replaced a follow-up that gave the answer away',
   'candidate asked a question': () => 'asked the hiring team a question',
+  'asked about a person': () => 'wrote that they may want a person, and was shown the button',
   'asked for a person': () => 'asked for a person instead of the chat',
   'chat assessed': () => 'read the chat answers',
   'conflict settled': () => 'settled a difference between the CV and the chat',

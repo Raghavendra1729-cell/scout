@@ -113,7 +113,8 @@ export default function Candidate({ id, onJob = () => {}, onChange = () => {} })
     if (place === 'decision') return setFocus(focus + 1)
     if (place === 'conflict') {
       setActive(candidate.results.findIndex((result) => result.conflict))
-      return phone && setTab('rules')
+      if (phone) setTab('rules')
+      return showRule() // it may be open already, below the screen
     }
     setTab(place)
   }

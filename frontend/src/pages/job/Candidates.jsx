@@ -17,6 +17,7 @@ function Found({ person, latest }) {
     <>
       {person.score && <span className="person-score"><strong>{now}</strong> of 100{reach > now && <span className="hint"> could reach {reach}</span>}</span>}
       {person.suggestion && !person.decision && <span className="person-suggested">After the chat: <strong className={`pen ${SUGGESTED[person.suggestion.choice][1]}`}>{SUGGESTED[person.suggestion.choice][0]}</strong></span>}
+      {person.tricked && <span className="hint"><strong>Look first:</strong> it holds instructions aimed at an AI</span>}
       <Tally outcomes={counts.flatMap(([outcome, count]) => Array(count).fill(outcome))} />
       <span>{counts.map(([outcome, count]) => `${count} ${outcome}`).join(', ') || 'No must-have is checked in the CV'}</span>
       {person.good_total > 0 && <span className="hint">{person.good_met} of {person.good_total} good-to-haves</span>}

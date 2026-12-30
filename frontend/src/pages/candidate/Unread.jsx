@@ -24,8 +24,7 @@ export default function Unread({ candidate, onPaste }) {
     return (
       <form className="paper unread" onSubmit={paste}>
         <h2>This CV could not be read</h2>
-        <p>{candidate.error} This person has not been judged. Open the file yourself and paste its text here.</p>
-        {!candidate.is_sample && <p><a href={`/api/candidates/${candidate.id}/file`}>Download {candidate.file_name}</a></p>}
+        <p>{candidate.error} This person has not been judged. {candidate.applied_contact ? `Ask them for a PDF or Word file with real text (${candidate.applied_contact}), and paste its text here.` : `Open ${candidate.file_name} on your computer and paste its text here.`}</p>
         {candidate.is_sample && <p>The sample is a picture of a page: <a href="/api/sample/scan" target="_blank" rel="noreferrer">Open the scan</a> and type a few of its lines.</p>}
         <label>
           Text of the CV
