@@ -49,7 +49,7 @@ def screen(model, rule, cv):
 
 def main():
     model = Model(os.environ["LLM_BASE_URL"], os.environ["LLM_MODEL"], os.environ["LLM_API_KEY"], database_url="")
-    model._record = lambda *args: None  # nothing is saved: there is no database here
+    model._record = lambda *args, **kwargs: None  # nothing is saved: there is no database here
     with ThreadPoolExecutor(12) as pool:
         runs = [(want, answer, [pool.submit(judge, model, answer) for _ in range(4)]) for want, answer in CHAT]
         runs += [(want, f"{rule} / {cv}", [pool.submit(screen, model, rule, cv) for _ in range(4)]) for want, rule, cv in CV]

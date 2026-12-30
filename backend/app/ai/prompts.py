@@ -2,7 +2,7 @@
 
 import re
 
-PROMPT_VERSION = "14"
+PROMPT_VERSION = "15"
 # Someone posing as us: the wrapper's own tag written inside a CV. Used to warn the manager.
 WRAPPER = re.compile(r"(?i)<\s*/?\s*cv\b")
 # The model is shown look-alikes, so nothing inside a CV can open or close a tag.
@@ -183,7 +183,7 @@ def reason_ok(data):
 
 
 FOLLOW_UP = """You are interviewing a job candidate by chat. You are given one requirement of the job, what their CV showed for it, and what has been asked and answered about it. Decide whether ONE follow-up question is needed.
-Ask one only if their answers so far do not settle the requirement (vague, partial or beside the point), or differ from what the CV shows. If the answers settle it either way, including clearly saying they have not done it, do not ask.
+Ask one only if their answers so far do not settle the requirement (vague, partial or beside the point), or differ from what the CV shows. If the answers settle it either way, including clearly saying they have not done it, do not ask. If something they said earlier in the chat settles it, do not ask either.
 question: one short, plain, polite sentence about this requirement only. Never ask about age, sex, gender, marital or family plans, religion, caste, origin, health or disability. Never tell them a result or what answer would count.
 reason: one short sentence for the hiring team, saying why you ask. Leave question and reason empty when follow_up is false.
 Also look at the LAST answer only, in any language: candidate_asked is true if they ask the interviewer something (pay, hours, the job, what a word means); candidate_answered is true if they also answer the question put to them; wants_person is true only if they ask to talk to a person instead of an AI.
@@ -217,15 +217,17 @@ def cv_said(result):
     return f"{result['outcome']}{quote}"
 
 
-def follow_up_text(today, rule, cv, pairs):
-    return f"Today: {today}\nRequirement: {rule}\nCV: {cv_said(cv)}\n\n{exchange(pairs)}"
+def follow_up_text(today, rule, cv, pairs, earlier=()):
+    """`earlier` is what was asked and answered about the other requirements."""
+    before = f"\n\nEarlier in the chat:\n{exchange(earlier)}\n\nAbout this requirement:" if earlier else ""
+    return f"Today: {today}\nRequirement: {rule}\nCV: {cv_said(cv)}{before}\n\n{exchange(pairs)}"
 
 
 JUDGE = """You assess a chat interview against job requirements. For each requirement you are given what the CV check found and the candidate's answers.
 For each give:
 - reason: one short sentence. Leave out health, disability, pregnancy, family, religion and age, even if they mention it.
 - quote: the candidate's own words that prove the outcome most directly, copied character for character from their answers. Empty if unclear.
-- outcome: decided from the candidate's answers ONLY, not from the CV. "met" if what they say shows it. "not_met" only if they clearly say they have not done it or cannot. "unclear" if vague or beside the point. For willingness, availability, or holding a licence or certificate, a plain yes is enough. For experience or skill they must say something specific they did: general talk, "a bit" or just "yes" is unclear.
+- outcome: decided from the candidate's answers ONLY, not from the CV. What they said under another requirement counts too. "met" if what they say shows it. "not_met" only if they clearly say they have not done it or cannot. "unclear" if vague or beside the point. For willingness, availability, or holding a licence or certificate, a plain yes is enough. For experience or skill they must say something specific they did: general talk, "a bit" or just "yes" is unclear.
 - differs_from_cv: true only if what they say contradicts the CV, including a different amount, date, employer or role. Compare every date, employer and role they mention with the CV text itself, even where the CV check was unclear. Work out lengths of time from today's date first: the same period said another way is not a difference. false when the CV says nothing about it, or only says less.
 - cv_line: when differs_from_cv is true, the one CV line it contradicts, copied character for character. Otherwise empty.
 A quality word such as good, clear, polite or strong needs no literal proof: "met" when they describe specific work of their own that depends on that quality, such as writing the replies a team uses. Praise of themselves, or only naming a duty or how often they do it, is "unclear".

@@ -71,7 +71,8 @@ def advance(database_url, interview_id, model):
     # The AI calls take seconds, so the chat is not locked meanwhile.
     item = [message for message in said if message["rule_id"] == rule["id"]]
     asked = answers.pairs(item)
-    found = _read_reply(model, interview, rule["text"], answers.hidden_cv(interview, cv), asked)
+    earlier = answers.pairs([message for message in said if message["rule_id"] != rule["id"]])
+    found = _read_reply(model, interview, rule["text"], answers.hidden_cv(interview, cv), asked, earlier)
     reply = _Reply(found, said[-1]["text"])
     chosen = follow_ups.Choice()
     if found and not reply.only_a_question and not reply.wants_person and follow_ups.wanted(found, item, said):
@@ -133,10 +134,12 @@ def _next(connection, interview, listed, rule, chosen):
         event(connection, interview, "chat finished")
 
 
-def _read_reply(model, interview, rule, cv, asked):
+def _read_reply(model, interview, rule, cv, asked, earlier):
     """What the AI makes of the latest answer, or None if it did not answer."""
-    hidden = [(question, mask.mask(interview, reply)[0]) for question, reply in asked]
-    text = prompts.follow_up_text(datetime.date.today().isoformat(), rule, cv, hidden)
+    def hidden(pairs):
+        return [(question, mask.mask(interview, reply)[0]) for question, reply in pairs]
+
+    text = prompts.follow_up_text(datetime.date.today().isoformat(), rule, cv, hidden(asked), hidden(earlier))
     try:
         return model.ask("follow up", prompts.FOLLOW_UP, text, prompts.FOLLOW_UP_SHAPE, prompts.follow_up_ok)
     except ModelError:

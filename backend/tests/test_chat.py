@@ -171,6 +171,30 @@ def test_a_quote_the_candidate_never_said_does_not_count(manager, visitor, model
     assert crm["outcome"] == "unclear" and "not in what they said" in crm["flag"]
 
 
+def test_what_they_said_under_another_question_counts(manager, visitor, model):
+    seen, chat = interviewed(manager, model)
+    first = "I closed 120% of my target, all of it in HubSpot."
+
+    finish(visitor, model, chat, [first, "As I said before.", NIGHTS], GOOD | {"R2": ("met", "all of it in HubSpot")})
+
+    after = detail(manager, seen["id"])
+    crm = after["results"][1]
+    assert (crm["outcome"], crm["quote"]) == ("met", "all of it in HubSpot")
+    assert crm["chat"]["message_id"] == next(m["id"] for m in after["chat"]["messages"] if m["text"] == first)
+
+
+def test_before_a_follow_up_the_ai_sees_what_was_said_earlier(manager, visitor, model):
+    _, chat = interviewed(manager, model)
+    visitor.post(f"{chat}/start")
+
+    say(visitor, chat, "I closed 120% of my target.")
+    say(visitor, chat, CRM)
+
+    first, second = model.shown("follow up")
+    assert "Earlier in the chat" not in first
+    assert "120% of my target" in second.partition("About this requirement:")[0]
+
+
 def test_a_vague_answer_does_not_undo_a_clear_cv_line(manager, visitor, model):
     seen, chat = interviewed(manager, model)
 
