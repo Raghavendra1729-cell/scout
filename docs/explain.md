@@ -89,7 +89,7 @@ breaks this. One example, uploading a CV: `controllers/candidates.py` takes the 
 | `services/overview.py` | Puts together what the manager sees: a person's page, and the list of a job |
 | `services/waiting.py` | The next step for each person |
 | `services/letters.py` | The offer and rejection templates |
-| `services/why.py` | Ask why, answered from the record only. Code adds what is easy to miss: rules never asked, and whether a chat happened |
+| `services/why.py` | Ask why, answered from the record only. Code adds what is easy to miss: rules never asked, whether a chat happened, which AI model judged, and what was hidden from it |
 | `services/sample.py` | The made-up sample job and its five CVs. `scanned-cv.pdf` is the scan |
 | `services/ai/client.py` | The only file that calls the AI |
 | `services/ai/prompts.py` | Every prompt and the JSON shape expected back |

@@ -8,7 +8,7 @@ All CVs and jobs are made up. Expected results were written before each run with
 
 | Test | Result |
 |---|---|
-| Automated tests, with a stand-in AI | 510 backend and 91 page tests pass |
+| Automated tests, with a stand-in AI | 512 backend and 91 page tests pass |
 | The demo from start to end in a browser, real model: a job from a PDF, 8 CVs, 3 chats, settle, yes, no, letters, ask why, advert, apply on a phone screen, rule change | Every step worked. What it found is under "The last run" |
 | Rules with a quality word, such as "good written English": 15 cases, 4 times each | 60 of 60 as expected |
 
@@ -73,6 +73,13 @@ words such as "not" from the evidence, and a short "yes" to one question could h
   only real work counts. The first wording of this fix broke another case (a tool named in a skills list), so it was tested
   again until all 15 cases were right.
 - Headings such as "Pay" were listed as lines left out of the rules.
+
+After that run, two more jobs were tried (HR business partner, backend engineer), with 6 longer and less tidy CVs. Fixed:
+
+- **Ask why did not know which AI model checked the CV**, or that personal details were hidden from it, though both were saved.
+- **The main duties of a job were left out of the rules**, so nobody was asked about them. One or two now become good-to-have
+  rules. The first wording left a short sales job with no must-have at all, so it was changed. Then 7 jobs were drafted 3 times
+  each: every draft had a must-have.
 
 ## Still weak
 

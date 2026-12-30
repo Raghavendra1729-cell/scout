@@ -2,7 +2,7 @@
 
 import re
 
-PROMPT_VERSION = "15"
+PROMPT_VERSION = "16"
 # Someone posing as us: the wrapper's own tag written inside a CV. Used to warn the manager.
 WRAPPER = re.compile(r"(?i)<\s*/?\s*cv\b")
 # The model is shown look-alikes, so nothing inside a CV can open or close a tag.
@@ -94,10 +94,11 @@ def questions_ok(data):
 
 
 DRAFT = f"""You write screening rules for a job, from its description and the manager's answers.
-- Each rule is one thing. About 3 to 6 "must" rules and 0 to 4 "good" rules.
+- Each rule is one thing. About 3 to 6 "must" rules and 0 to 5 "good" rules.
 - Write each rule as something a person has done or holds, that a CV could show: "Has worked in a busy bar", not "Can handle a crowd". "Holds a forklift licence", not "Is safety minded".
 - Set ask_in_interview to true for what a CV would almost never say, such as willingness or availability (shifts, hours, location, start date). At least one rule must be false.
 - Use only what the description and answers say. Do not invent requirements, and never make one stricter than it is written: "should be able to write simple entries" is "Can write simple entries", not "Has written entries in a register". What the job gives, such as pay, a weekly day off or meals, is not a requirement.
+- When the description lists duties apart from its requirements, also turn the one or two duties that matter most, and that no other rule covers, into "good" rules about having done that work, with ask_in_interview false: "Plan the weekly delivery routes" is "Has planned delivery routes". Do not do this when the job needs no experience or gives training. When the description only says what the work is and lists no requirements, the "must" rules come from that work. There is always at least one "must".
 - For each rule write one main interview question that will be asked of every candidate in the same words. It asks about one thing, in one short sentence. It must not show what the right answer is: leave out every number and amount in the rule, and ask openly. For "Has worked in an ICU for at least two years" ask "How long have you worked in an ICU, and what did you do there?", never "Have you worked in an ICU for at least two years?". For a licence or certificate ask which one they hold and until when it is valid. The one exception is a rule with ask_in_interview true, about shifts, place, travel or start date: ask it plainly as yes or no and say the actual time, place or amount, such as "Can you start at 5 am?" or "Can you travel to Ajmer twice a month?". Never write "as this job requires": the candidate does not know what that is.
 - Never write an unfair rule or question. List each unfair demand you found in "refused", quoting it, with one plain sentence saying why.
 - The description and answers come as numbered lines. In "lines" give the numbers of the lines a rule came from.

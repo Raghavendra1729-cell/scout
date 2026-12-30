@@ -171,3 +171,20 @@ def test_entry_numbers_are_left_out_of_the_answer_but_other_numbers_stay(manager
 
     assert answer["answer"] == "Asha decided no. The CV was checked first, and shows two jobs (2019 to 2021)."
     assert [entry["number"] for entry in answer["entries"]] == [1, 2]
+
+
+def test_the_record_names_the_ai_model_and_what_was_hidden_from_it(manager, model):
+    entries = record(manager, model, rejected(manager, model))
+
+    [how] = [entry for entry in entries if entry.startswith("The AI model that judged the CV")]
+    assert "fake/model:test, on rules version 1" in how
+    hidden, _, absent = how.partition("Not found in this CV")
+    assert "hidden from that AI: name" in hidden and "gender or marital status" in hidden
+    assert "address" in absent and "address" not in hidden  # not in this CV, so it is not claimed to be hidden
+
+
+def test_the_record_names_the_ai_model_that_assessed_the_chat(manager, visitor, model):
+    seen, chat = interviewed(manager, model)
+    finish(visitor, model, chat, ANSWERS, GOOD)
+
+    assert "The AI model that assessed the chat answers was fake/model:test." in record(manager, model, seen["id"])

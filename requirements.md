@@ -9,7 +9,7 @@ Users: hiring manager, candidate, auditor. Every point below is built, unless it
 ### Job and rules
 - F1. The manager can upload a job description (PDF, Word), paste it, or describe the role in a few lines.
 - F2. Scout asks 2 or 3 questions about what is missing or vague.
-- F3. Scout drafts must-have and good-to-have rules. Scout also drafts the main interview questions. The manager can edit both and must approve them before screening.
+- F3. Scout drafts must-have and good-to-have rules. If the job lists its duties apart from its requirements, the one or two main duties become good-to-have rules. Scout also drafts the main interview questions. The manager can edit both and must approve them before screening.
 - F4. Scout refuses unfair rules (for example "under 30" or "male preferred"), says why, and records the refusal.
 - F5. Changing approved rules creates a new version and checks every candidate again. Old rules and results are kept. Earlier chats stay tied to their version; only new questions are asked.
 

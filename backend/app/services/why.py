@@ -26,6 +26,8 @@ CHAT = {
     "asked for a person": "The candidate asked for a person instead, so the chat was closed.",
 }
 
+HIDDEN = {"NAME": "name", "BIRTH": "age or date of birth", "GENDER": "gender or marital status", "TITLE": "title such as Mr or Ms",
+          "PRONOUN": "he or she", "ADDRESS": "address", "EMAIL": "email", "PHONE": "phone", "LINK": "links"}
 SUGGESTED = {"offer": "go ahead to an offer", "check": "check first", "no": "do not go ahead"}
 
 
@@ -62,9 +64,23 @@ def _events(connection, candidate_id, job_id):
         }.get(event["action"], event["action"])
         reason = [".  Reason:", Free(event["why"])] if event["why"] else []
         yield event["created_at"], [f"{event['actor']} {what}", *reason]
+        if event["action"] == "cv checked" and details.get("screening_id"):
+            yield event["created_at"], [_how_checked(screenings.latest(connection, candidate_id, details["screening_id"]), details)]
+        if event["action"] == "chat assessed" and details.get("model"):
+            yield event["created_at"], [f"The AI model that assessed the chat answers was {details['model']}."]
         if event["action"] == "decided":
             for pieces in _at_decision(connection, candidate_id, event, details):
                 yield event["created_at"], pieces
+
+
+def _how_checked(check, details):
+    """Which AI judged the CV, and what it could not see. Only what was really found in this CV is named as hidden."""
+    kinds = dict.fromkeys(HIDDEN[kind] for kind in re.findall(r"\[([A-Z]+)_\d+\]", check["hidden_text"] or "") if kind in HIDDEN)
+    absent = [HIDDEN[kind] for kind in ("NAME", "BIRTH", "GENDER", "ADDRESS") if HIDDEN[kind] not in kinds]
+    not_found = f" Not found in this CV, so there was nothing to hide: {', '.join(absent)}." if absent else ""
+    kept = f" {details['rules_kept']} of the results were kept from an earlier check." if details.get("rules_kept") else ""
+    return (f"The AI model that judged the CV was {check['model']}, on rules version {check['version']}.{kept} "
+            f"Personal details found in this CV and hidden from that AI: {', '.join(kinds) or 'none'}.{not_found} Hiding lowers bias but does not prove there was none.")
 
 
 def _at_decision(connection, candidate_id, event, details):
