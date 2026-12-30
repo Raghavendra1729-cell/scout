@@ -22,6 +22,7 @@ export default function DecisionBar({ candidate, focus, onSave }) {
   if (choice === 'yes' && suggestion && suggestion.choice !== 'offer') against = suggestion.why
   else if (choice === 'yes' && failed) against = 'A must-have is not met.'
   else if (choice === 'no' && suggestion?.choice === 'offer') against = suggestion.why
+  else if (choice === 'no' && suggestion?.choice === 'check' && failed) against = suggestion.why // a reason to do with religion, health or family
 
   useEffect(() => { if (focus) yes.current?.focus() }, [focus])
   useEffect(() => { if (choice) box.current?.focus() }, [choice])

@@ -2,11 +2,11 @@
 
 Run on 30 December 2026, on a laptop, with the real model (DeepSeek V4.1 Flash on Together) unless "stand-in AI" is written. All CVs and jobs are made up. Expected results were committed before each real run (`scripts/full_test/cases.py`, `scripts/final_test/expected.md`, `scripts/round_test/expected.md`). Where one was changed later, it is said here. Raw outputs: `scripts/*/out*.json`.
 
-## Last round, on the final code
+## The big run, before the score and the suggestion were added
 
 | Test | Result |
 |---|---|
-| Automated tests (stand-in AI) | 450 backend, 68 page tests pass |
+| Automated tests (stand-in AI) then | 450 backend, 68 page tests pass |
 | Full run: 4 jobs, 5 CVs each, job to letter and ask why | 237 of 237 checks as expected. 274 s with other tests running beside it |
 | Fairness: 1 CV, 6 names, genders, ages and addresses, 3 runs | Hidden text identical. All outcomes identical for all 6, in all 3 runs |
 | One CV checked 15 times fresh (3 runs of 5), 6 rules | 0 outcomes changed. 1 rule quoted another line, in one of the runs |
@@ -74,6 +74,24 @@ I added a pharmacy assistant job on the live site and **Draft the rules** failed
 
 A call may now take 16,000 tokens. If it still fails there is one more try, without the thinking, and then it stops. Why a call ended is now saved with it (`llm_calls.finish_reason`).
 
+## Last round: four testers, after the score and the suggestion
+
+Four AI subagents (not real people) each worked alone: a code reviewer, a strict evaluator with 3 jobs and 16 CVs of its own, an HR manager on a laptop, and a candidate on a phone. The evaluator wrote its expected results first: 100 of 106 CV results matched, 8 of 8 unfair wishes were refused, two CVs that differ only in name, gender and age got the same results, and 7 of 7 suggestions were right.
+
+They also found real bugs. Fixed, most with a test:
+- A normal PDF with round bullets was refused as a scan.
+- **A different joining date in the chat was missed, and Scout suggested an offer.** The answer was compared only with the line the CV check had quoted. It is now compared with the whole CV, and code checks that the CV line is really there. 10 of 10 tries with the real model are right, 4 of them with a real difference.
+- After a rule was reworded, what was said about the old wording was dropped without a word. The suggestion is now "check first".
+- "I want to talk to a human", typed in the chat, was ignored. It now shows the choice, and after the third time the chat closes.
+- A reason said "she" about someone whose gender was hidden from the AI. Code now takes such words out.
+- "Not on Sundays, I am at church" gave "do not go ahead". It is now "check first", with advice to be careful.
+- Yes or No against the suggestion was saved without a word. A note now says so first. It never blocks.
+- Smaller: good follow-ups replaced by odd ones, a proof line marked in the wrong answer, a rule stricter than the job description, a second way to apply in the advert, a list of left-out lines full of headings.
+
+Then I went through it in a browser with the real model, on a private copy: the pharmacy job, 5 CVs (checked in 23 s), 4 chats, yes, offer and advert. All 4 chats ended as planned: an offer suggested, a changed story caught, a religious reason handled with care, a person asked for. An accountant job from a PDF and an engineer job were also drafted and their CVs checked.
+
+Now: 488 backend and 79 page tests pass. The big run above was not repeated after these changes.
+
 ## Fixed
 
 Found by break tests, each with a test and its own commit:
@@ -94,6 +112,8 @@ Found by automated security review, each with a test:
 - **Follow-ups:** in the first full run 15 of 36 would have given away the bar and were replaced by a plain "tell me more". In the last round it was 23, over all the chat runs together. Some that passed still lead, such as "Have you personally completed any software sale, even a small one?"
 - **Differences:** a different year, count or employer keeps the rule met. For a must-have the suggestion is then "check first", and the manager can settle it.
 - **Drafted rules** sometimes add what the description does not say (a driving licence for a sales job) or are vague ("has worked on a busy ward"). The manager has to read them.
+- **Close calls differ between people.** One tester saw the same college accepted as "recognised" for one person and unclear for another. Another saw "worked with the data team on their Kafka feed" count as using Kafka. The proof line is always shown, so the manager can see it.
+- **The list of words for religion, health and family is short and in English.** A reason in other words is not noticed.
 - **Ask why** gives times in UTC.
 - **Adverts:** code checks numbers and refused lines. It does not check every other word, so the manager should read the advert before approving it.
 - **Rules about place:** code spots them by words such as "lives in", or by a place named in the hidden address. An unusual wording keeps the AI's own reason.

@@ -16,7 +16,7 @@ Scout helps a hiring manager go from a job description to an offer. One rule sha
 | 6 | The AI judges each rule: met, not met or unclear, with a reason and a quote | AI | `screen.py`, `ai/prompts.py` |
 | 7 | Code looks for the quote in the CV. Not there means **unclear**, with a flag | code | `quotes.py`, `screen.py` |
 | 8 | Results are saved with the rules version and model. The candidate is put in one of three groups, and the match score is counted | code | `results.py` |
-| 9 | The manager invites them. If a must-have already failed, the next step is the decision and the chat is a choice. Same main questions for everyone, at most 2 follow-ups each | person, then AI | `chat.py` |
+| 9 | The manager invites them. If a must-have already failed, the next step is the decision and the chat is a choice. Same main questions for everyone, at most 2 follow-ups per question and 8 in a chat | person, then AI | `chat.py` |
 | 10 | Chat answers become results, with the candidate's own words. Met against not met is a conflict for the manager. By fixed steps, code suggests: go ahead to an offer, check first, or do not go ahead | AI, checked by code | `chat.py`, `results.py` |
 | 11 | The manager settles what differs, then says yes or no, with a reason. An unfair-looking reason is pointed out. The score and the suggestion are saved with the decision, as they were shown | **person** | `routes/decisions.py` |
 | 12 | Scout fills an offer template with what the manager typed. The manager edits, approves and sends it | code, then person | `letters.py`, `routes/letters.py` |

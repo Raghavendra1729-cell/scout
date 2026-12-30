@@ -589,3 +589,11 @@ test('a yes that no longer fits the results is pointed out at the top', async ()
 
   expect((await screen.findByText(/The decision is yes, and a must-have is not met/)).closest('header')).toBeTruthy()
 })
+
+test('a no to someone who gave a religious reason shows the advice first', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, decisions: [], suggestion: { choice: 'check', why: 'Must-have not met: Sundays. Get advice before you say no.' } }] })
+  render(<Candidate id={9} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'No' }))
+  expect(screen.getByRole('region', { name: 'Decision' }).textContent).toContain('Get advice before you say no. You can still decide no')
+})
