@@ -314,3 +314,13 @@ def test_short_notes_typed_one_per_line_stay_apart():
 
     assert split_lines("hindi is a must\n1 year in a shop\nown bike is good\nRequirements we will check on the very first day of work:\nown tools", []) == [
         "hindi is a must", "1 year in a shop", "own bike is good", "Requirements we will check on the very first day of work:", "own tools"]
+
+
+def test_an_unfair_wish_at_the_end_of_a_very_long_paragraph_is_still_refused(manager, model):
+    paragraph = "\n".join(["we keep the shop tidy and serve everyone who comes in with patience"] * 9 + ["and we only want female candidates for this"])
+    model.draft = {"rules": [rule("Registration", question="?") | {"lines": [1]}], "refused": [], "left_out": []}
+    job_id = add_job(manager, description=paragraph)
+
+    answer = manager.post(f"/api/jobs/{job_id}/draft", json={"answers": []}).json()
+
+    assert len(paragraph) > 600 and "female" in answer["refused"][0]["text"]

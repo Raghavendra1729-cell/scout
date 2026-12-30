@@ -36,7 +36,7 @@ def draft(model, job, asked, answers):
             used.update(rule.get("lines", []))
 
     # The plain wording is also looked for in what the manager wrote, so it is caught even if the AI says nothing.
-    for item in fairness.refused_by_code(line[:500] for line in lines):
+    for item in fairness.refused_by_code(lines):
         if not any(earlier["text"].lower() in item["text"].lower() for earlier in refused):
             refused.append(item)
     # A scrap such as "Nice to have:" or "We need a sales executive with" asks for nothing.
