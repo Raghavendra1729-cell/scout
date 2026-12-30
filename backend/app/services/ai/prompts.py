@@ -249,8 +249,8 @@ JUDGE_SHAPE = _object({
 
 def judge_text(today, items, cv):
     """`items` are (rule text, CV result or None, [(question, answer)]). `cv` has the personal details hidden."""
-    return f"Today: {today}\n\n<cv>\n{cv.translate(SHOWN)}\n</cv>\n\n" + "\n\n".join(f"R{number}: {rule}\nCV: {cv_said(cv)}\n{exchange(pairs)}"
-                                                 for number, (rule, cv, pairs) in enumerate(items, 1))
+    rules = [f"R{number}: {rule}\nCV: {cv_said(result)}\n{exchange(pairs)}" for number, (rule, result, pairs) in enumerate(items, 1)]
+    return "\n\n".join([f"Today: {today}", f"<cv>\n{cv.translate(SHOWN)}\n</cv>", *rules])
 
 
 def judge_ok(rule_count):

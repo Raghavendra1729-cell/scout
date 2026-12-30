@@ -1,6 +1,6 @@
 """Adding a job from a file, Scout's questions, its draft, and refusing unfair rules. Fake AI."""
 
-from app.models import db
+from app.models import db, jobs
 from app.services import intake
 from app.services.ai import prompts
 
@@ -55,6 +55,20 @@ def test_scout_asks_its_questions_once_and_keeps_them(manager, model):
     assert first == again == {"questions": model.questions}
     assert len(model.shown("job questions")) == 1
     assert job(manager, job_id)["intake"]["questions"] == model.questions
+
+
+def test_questions_saved_by_a_faster_request_are_not_replaced(manager, model, database, monkeypatch):
+    job_id = add_job(manager)
+    ask = model.ask
+
+    def slow(*args):
+        with db.connect(database["app"]) as connection:
+            jobs.save_intake(connection, job_id, {"questions": ["The first one?"]})
+        return ask(*args)
+
+    monkeypatch.setattr(model, "ask", slow)
+    assert manager.post(f"/api/jobs/{job_id}/questions").json() == {"questions": ["The first one?"]}
+    assert job(manager, job_id)["intake"] == {"questions": ["The first one?"]}
 
 
 def test_no_more_than_three_questions_are_asked(manager, model):

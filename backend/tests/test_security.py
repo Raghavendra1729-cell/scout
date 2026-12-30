@@ -14,7 +14,7 @@ from test_decisions import decide
 from test_screening import checked, detail, make_job, work
 
 
-# Findings from the security review of pieces 9 to 12.
+# Letters, the advert, the sample and ask why.
 
 def test_a_name_cut_by_the_length_limit_of_an_entry_is_still_hidden(manager, model):
     seen = checked(manager)

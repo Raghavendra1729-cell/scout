@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, Field
 
 from app.controllers.shared import NO_CANDIDATE, Manager, locked
-from app.models import candidates, db, decisions, events, interviews, results as saved, screenings
+from app.models import candidates, db, decisions, events, results as saved, screenings
 from app.services import fairness, mask, overview, scoring, why
 from app.services.ai.client import ModelError
 
@@ -43,12 +43,12 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
         screening = screenings.latest(connection, candidate_id)
         if overview.stamp(connection, candidate_id, screening) != body.seen:
             raise HTTPException(409, "There are new results or another decision since you opened this page. "
-                                     "Reload it, then decide.")
+                                     "Look at them, then save again.")
         decisions.add(connection, candidate_id, screening["rule_version_id"], body.choice, body.reason, name)
         events.write(connection, name, "decided", job_id=candidate["job_id"], candidate_id=candidate_id, why=body.reason,
                      details={"choice": body.choice, "rules_version": screening["version"],
                               "screening_id": screening["id"], "check_status": screening["status"],
-                              **_as_shown(connection, candidate_id, screening), **record})
+                              **overview.as_shown(connection, candidate_id, screening), **record})
     return {}
 
 
@@ -76,15 +76,6 @@ def _look_at_reason(state, candidate_id, body):
     return warning, {}
 
 
-def _as_shown(connection, candidate_id, screening):
-    """The score and the suggestion, kept with the decision so that a later change of the points or steps cannot rewrite them."""
-    found = scoring.current(connection, candidate_id, screening)
-    score = scoring.score(*found)
-    suggested = overview.suggestion(connection, candidate_id, interviews.latest(connection, candidate_id), *found)
-    return {"score": score and score["now"], "points": score and scoring.points(*found),
-            "suggested": suggested and suggested["choice"], "suggested_why": suggested and suggested["why"]}
-
-
 class Resolution(BaseModel):
     rule_id: int
     outcome: Literal["met", "not met"]
@@ -99,7 +90,7 @@ def resolve(candidate_id: int, body: Resolution, name: Manager, request: Request
         candidate = locked(connection, candidate_id)
         screening = screenings.latest(connection, candidate_id)
         if overview.stamp(connection, candidate_id, screening) != body.seen:
-            raise HTTPException(409, "The results changed since you opened this page. Reload it, then settle it.")
+            raise HTTPException(409, "The results changed since you opened this page. Look at them, then settle it again.")
         results, _ = scoring.current(connection, candidate_id, screening)
         entry = next((r for r in results if r["rule_id"] == body.rule_id), None)
         if entry is None or not (entry["conflict"] or entry["differs"]):

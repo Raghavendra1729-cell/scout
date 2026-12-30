@@ -6,10 +6,9 @@ from app.models import candidates, db, events, jobs, rules, screenings
 from app.services import extract
 
 
-def add(state, job_id, actor, file, applicant=(None, None)):
+def add(state, job_id, actor, file_name, data, applicant=(None, None)):
     """Saves one file as a candidate waiting to be checked. Raises extract.Refused if it is outside the limits."""
-    file_name = (file.filename or "cv").replace("\x00", "")[-200:]
-    data = file.file.read(extract.MAX_BYTES + 1)
+    file_name = (file_name or "cv").replace("\x00", "")[-200:]
 
     text, warning, unreadable = None, None, None
     try:

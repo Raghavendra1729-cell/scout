@@ -92,13 +92,13 @@ def judged(outcome="met", kind="must", conflict=False, differs=False):
 
 
 def test_all_must_haves_met_and_nothing_different_suggests_an_offer():
-    found = scoring.suggestion([judged(), judged("unclear", "good"), judged("not met", "good")], [])
+    found = scoring.by_fixed_steps([judged(), judged("unclear", "good"), judged("not met", "good")], [])
 
     assert found["choice"] == "offer" and "Every must-have is met" in found["why"]
 
 
 def test_a_must_have_not_met_suggests_no_and_names_it():
-    found = scoring.suggestion([judged("not met"), judged("unclear")], [])
+    found = scoring.by_fixed_steps([judged("not met"), judged("unclear")], [])
 
     assert found["choice"] == "no" and "Has a licence" in found["why"]
 
@@ -108,11 +108,11 @@ def test_anything_open_or_told_differently_suggests_checking_first():
         ([judged("unclear")], []), ([judged("unclear", conflict=True)], []), ([judged(differs=True)], []),
         ([judged()], [{"kind": "must", "rule": "Works nights"}]),
     ]:
-        assert scoring.suggestion(found, to_ask)["choice"] == "check"
+        assert scoring.by_fixed_steps(found, to_ask)["choice"] == "check"
 
 
 def test_a_different_detail_about_a_good_to_have_does_not_hold_up_an_offer():
-    assert scoring.suggestion([judged(), judged(kind="good", differs=True)], [])["choice"] == "offer"
+    assert scoring.by_fixed_steps([judged(), judged(kind="good", differs=True)], [])["choice"] == "offer"
 
 
 def test_scout_suggests_only_after_the_chat_and_the_record_keeps_what_it_suggested(manager, visitor, model, database):

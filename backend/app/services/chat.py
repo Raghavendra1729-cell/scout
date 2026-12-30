@@ -4,7 +4,6 @@ for one item. Every message is saved as it happens, so closing the page loses no
 import datetime
 
 from app.models import db, interviews, results
-from app.models.interviews import event, lock, messages, questions, say
 from app.services import answers, follow_ups, mask
 from app.services.ai import prompts
 from app.services.ai.client import ModelError
@@ -22,20 +21,20 @@ class Moved(Exception):
 def start(database_url, interview_id):
     """The candidate has read what happens and presses Start. Pressing it again does nothing."""
     with db.connect(database_url) as connection:
-        interview = lock(connection, interview_id)
+        interview = interviews.lock(connection, interview_id)
         if interview["status"] == "started":
             return
         if interview["status"] != "invited":
             raise Moved("This chat is closed. A person from the hiring team can help you.")
         interviews.start(connection, interview_id)
-        first = questions(connection, interview)[0]
-        say(connection, interview_id, first["id"], first["main_question"])
-        event(connection, interview, "chat started")
+        first = interviews.questions(connection, interview)[0]
+        interviews.say(connection, interview_id, first["id"], first["main_question"])
+        interviews.event(connection, interview, "chat started")
 
 
 def ask_for_person(database_url, interview_id):
     with db.connect(database_url) as connection:
-        interview = lock(connection, interview_id)
+        interview = interviews.lock(connection, interview_id)
         if interview["status"] not in ("invited", "started"):
             raise Moved("This chat is closed. A person from the hiring team can help you.")
         _close_for_person(connection, interview)
@@ -43,13 +42,13 @@ def ask_for_person(database_url, interview_id):
 
 def _close_for_person(connection, interview):
     interviews.set_status(connection, interview["id"], "wants person")
-    event(connection, interview, "asked for a person")
+    interviews.event(connection, interview, "asked for a person")
 
 
 def answer(database_url, interview_id, reply_to, text, model):
     with db.connect(database_url) as connection:
-        interview = lock(connection, interview_id)
-        said = messages(connection, interview_id)
+        interview = interviews.lock(connection, interview_id)
+        said = interviews.messages(connection, interview_id)
         # reply_to stops a double click or a second tab saving an answer to the wrong question.
         if interview["status"] != "started" or said[-1]["sender"] != "scout" or said[-1]["id"] != reply_to:
             raise Moved("The chat had moved on. It is up to date now: read the last question and answer again.")
@@ -60,11 +59,11 @@ def answer(database_url, interview_id, reply_to, text, model):
 def advance(database_url, interview_id, model):
     """After an answer: ask one follow-up, or the next main question, or finish. Safe to call again."""
     with db.connect(database_url) as connection:
-        interview = lock(connection, interview_id)
-        said = messages(connection, interview_id)
+        interview = interviews.lock(connection, interview_id)
+        said = interviews.messages(connection, interview_id)
         if interview["status"] != "started" or not said or said[-1]["sender"] != "candidate":
             return
-        listed = questions(connection, interview)
+        listed = interviews.questions(connection, interview)
         rule = next(question for question in listed if question["id"] == said[-1]["rule_id"])
         cv = results.cv_said(connection, interview["candidate_id"], rule["text"])
 
@@ -80,23 +79,24 @@ def advance(database_url, interview_id, model):
         chosen = follow_ups.choose(model, found, rule, asked, used, reply.also_asked)
 
     with db.connect(database_url) as connection:
-        interview = lock(connection, interview_id)
-        if interview["status"] != "started" or messages(connection, interview_id)[-1]["id"] != said[-1]["id"]:
+        interview = interviews.lock(connection, interview_id)
+        if interview["status"] != "started" or interviews.messages(connection, interview_id)[-1]["id"] != said[-1]["id"]:
             return  # another request got there first
         if reply.asked_something:
-            event(connection, interview, "candidate asked a question", why=reply.text[:500])
+            interviews.event(connection, interview, "candidate asked a question", why=reply.text[:500])
         if reply.wants_person:
             _offer_person(connection, interview, rule, reply, said)
             return
         if reply.asked_something:
             repeat = reply.only_a_question and sum(m["text"] == NOTE for m in item) < MAX_REPEATS
             if repeat or reply.also_asked:
-                say(connection, interview_id, rule["id"], NOTE)
+                interviews.say(connection, interview_id, rule["id"], NOTE)
             if repeat:
-                say(connection, interview_id, rule["id"], rule["main_question"])
+                interviews.say(connection, interview_id, rule["id"], rule["main_question"])
                 return
         if chosen.action:
-            event(connection, interview, chosen.action, actor="Scout", why=chosen.why, details={"question": chosen.not_used})
+            interviews.event(connection, interview, chosen.action, actor="Scout", why=chosen.why,
+                             details={"question": chosen.not_used})
         _next(connection, interview, listed, rule, chosen)
 
 
@@ -114,24 +114,24 @@ class _Reply:
 
 def _offer_person(connection, interview, rule, reply, said):
     """They stay on this question until they choose, so the chat never ends and is judged against their wish."""
-    event(connection, interview, "asked about a person", why=reply.text[:500])
+    interviews.event(connection, interview, "asked about a person", why=reply.text[:500])
     if sum(message["text"] == PERSON_NOTE for message in said) >= MAX_REPEATS:  # they said it often enough
         _close_for_person(connection, interview)
         return
-    say(connection, interview["id"], rule["id"], PERSON_NOTE)
-    say(connection, interview["id"], rule["id"], rule["main_question"])
+    interviews.say(connection, interview["id"], rule["id"], PERSON_NOTE)
+    interviews.say(connection, interview["id"], rule["id"], rule["main_question"])
 
 
 def _next(connection, interview, listed, rule, chosen):
     """The follow-up, or the next main question, or the end."""
     later = [question for question in listed if question["id"] > rule["id"]]
     if chosen.question:
-        say(connection, interview["id"], rule["id"], chosen.question, chosen.reason)
+        interviews.say(connection, interview["id"], rule["id"], chosen.question, chosen.reason)
     elif later:
-        say(connection, interview["id"], later[0]["id"], later[0]["main_question"])
+        interviews.say(connection, interview["id"], later[0]["id"], later[0]["main_question"])
     else:
         interviews.set_status(connection, interview["id"], "finished")
-        event(connection, interview, "chat finished")
+        interviews.event(connection, interview, "chat finished")
 
 
 def _read_reply(model, interview, rule, cv, asked, earlier):

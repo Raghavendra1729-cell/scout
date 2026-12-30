@@ -1,4 +1,4 @@
-"""Throwaway model check, not part of the app.
+"""Comparing AI models before the app was written. Not part of the app.
 
     python3 scripts/model_test/run.py --only strong --runs 1   # one cheap call first
     python3 scripts/model_test/run.py --runs 2                 # all CVs, twice

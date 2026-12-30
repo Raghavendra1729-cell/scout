@@ -121,13 +121,13 @@ def _protected(connection, candidate_id, failed):
 def suggest(connection, candidate_id, results, to_ask):
     """What Scout suggests after the chat."""
     failed = [r for r in results if r["kind"] == "must" and r["outcome"] == "not met"]
-    return suggestion(results, to_ask, tricked=flagged(connection, candidate_id),
-                      protected=bool(failed) and _protected(connection, candidate_id, failed),
-                      never_asked=_never_asked(connection, candidate_id, results))
+    return by_fixed_steps(results, to_ask, tricked=flagged(connection, candidate_id),
+                          protected=bool(failed) and _protected(connection, candidate_id, failed),
+                          never_asked=_never_asked(connection, candidate_id, results))
 
 
-def suggestion(results, to_ask, tricked=False, protected=False, never_asked=()):
-    """By fixed steps from the rules: {choice: offer, check or no, why}. A person decides."""
+def by_fixed_steps(results, to_ask, tricked=False, protected=False, never_asked=()):
+    """The suggestion, from the rules alone: {choice: offer, check or no, why}. A person decides."""
     must = [r for r in results if r["kind"] == "must"]
 
     def named(found):

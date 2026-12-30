@@ -107,7 +107,7 @@ def set_warnings(connection, screening_id, warnings):
 def same_cv(connection, candidate, candidate_id, model_name, prompt_version):
     """An earlier check of this same text, made the same way: its hidden text can be used again."""
     return connection.execute(
-        """select s.*, c.name, c.contact, c.markers from screenings s join candidates c on c.id = s.candidate_id
+        """select s.*, c.name, c.markers from screenings s join candidates c on c.id = s.candidate_id
            where c.job_id = %s and c.text = %s and s.status = 'done' and s.model = %s and s.prompt_version = %s
              -- someone who typed their own name must not be given another's hidden text
              and (s.candidate_id = %s or %s::text is null)

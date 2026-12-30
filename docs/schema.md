@@ -7,8 +7,8 @@ Postgres. Every table has `id` and `created_at`. **Add-only** tables are marked 
 | `jobs` | title, description, intake (questions, answers, refused, left out), apply_token, is_sample, archived, closed_at |
 | `rule_versions` ★ | job, number, approved_by, approved_at |
 | `rules` ★ | rule_version, key, kind (must / good), text, main_question, ask_only |
-| `candidates` | job, name, contact, applicant_name and applicant_contact (typed on the apply page), file_name, file_path, read_warning, text, text_source (file / pasted), pasted_by, markers, invite_token |
-| `screenings` | candidate, rule_version, status (waiting / in progress / done / failed / needs text), tries, hidden_text, hidden_hash, model, provider, prompt_version, reused_from, error, warnings |
+| `candidates` | job, name, applicant_name and applicant_contact (typed on the apply page), file_name, file_path, read_warning, text, text_source (file / pasted), pasted_by, markers, invite_token |
+| `screenings` | candidate, rule_version, status (waiting / in progress / done / failed / needs text), tries, hidden_text, hidden_hash (its fingerprint), model, provider, prompt_version, reused_from, error, warnings |
 | `results` ★ | candidate, rule, outcome (met / not met / unclear), quote, hidden_quote (as the AI saw it), **reason**, source (cv / chat / manager), screening or **message**, flag, set_by, carried_from (the first result, when the rule did not change), differs (the chat gave other details than the CV) |
 | `interviews` | candidate, rule_version, status, rule_ids (the questions this chat asks), consent_at, is_test, warning |
 | `messages` ★ | interview, sender, text, rule, follow_up_reason |

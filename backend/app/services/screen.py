@@ -61,16 +61,15 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
 
     text = candidate["text"]
     if seen:
-        hidden, markers, name, contact = seen["hidden_text"], seen["markers"], seen["name"], seen["contact"]
+        hidden, markers, name = seen["hidden_text"], seen["markers"], seen["name"]
         warnings = list(seen["warnings"] or [])
     else:
-        hidden, markers, name, contact, warnings = _hide(candidate, text, model)
+        hidden, markers, name, warnings = _hide(candidate, text, model)
 
     answer = {"results": [], "contains_instructions": False} if not new else model.ask(
         "screen", prompts.SCREEN,
         prompts.screen_text(candidate["title"], datetime.date.today().isoformat(), new, hidden),
         prompts.SCREEN_SHAPE, prompts.screen_ok(len(new)))
-    warnings = _with_instruction_warning(database_url, warnings, kept)
     by_id = {result["rule_id"]: result for result in answer["results"]}
     results = [_verify(by_id[f"R{number}"], text, hidden, markers) | {"rule_id": rule["id"]}
                for number, rule in enumerate(new, 1)]
@@ -78,11 +77,13 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
         # Not "the CV does not say": it may say so, and we hid it.
         if result["ai_said"] == "unclear" and _about_place(rule["text"], markers):
             result["reason"] = PLACE
+    with db.connect(database_url) as connection:
+        warnings = _with_instruction_warning(connection, warnings, kept)
     if (answer["contains_instructions"] or prompts.WRAPPER.search(text)) and INSTRUCTIONS not in warnings:
         warnings.append(INSTRUCTIONS)
 
     with db.connect(database_url) as connection:
-        candidates.set_personal(connection, candidate_id, name, contact, markers)
+        candidates.set_personal(connection, candidate_id, name, markers)
         screenings.finish(connection, screening_id, hidden, hashlib.sha256(hidden.encode()).hexdigest(), model,
                           prompts.PROMPT_VERSION, warnings)
         _save_kept(connection, candidate_id, screening_id, kept)
@@ -93,12 +94,11 @@ def _check(database_url, screening_id, candidate_id, version_id, model):
                          {"rule_id": r["rule_id"], "outcome": r["outcome"], "ai_said": r["ai_said"]} for r in results]})
 
 
-def _with_instruction_warning(database_url, warnings, kept):
+def _with_instruction_warning(connection, warnings, kept):
     """A warning about instructions belongs to the CV text, so it comes along with any result that is kept."""
     if not kept or INSTRUCTIONS in warnings:
         return warnings
-    with db.connect(database_url) as connection:
-        flagged = screenings.any_warned(connection, [found["from_screening"] for found in kept.values()], INSTRUCTIONS)
+    flagged = screenings.any_warned(connection, [found["from_screening"] for found in kept.values()], INSTRUCTIONS)
     return warnings + [INSTRUCTIONS] if flagged else warnings
 
 
@@ -115,11 +115,10 @@ def _hide(candidate, text, model):
     hidden, markers = hide.hide(text, personal)
 
     names = [name.strip() for name in personal["names"] if name.strip() and name.strip().lower() in text.lower()]
-    contact = ", ".join(value for marker, value in markers.items() if marker.startswith(("[EMAIL", "[PHONE")))
     warnings = [candidate["read_warning"]] if candidate["read_warning"] else []
     if not names:
         warnings.append("No name was found, so check the hidden text: a name may have been left in.")
-    return hidden, markers, names[0] if names else None, contact, warnings
+    return hidden, markers, names[0] if names else None, warnings
 
 
 def _save_kept(connection, candidate_id, screening_id, kept):
@@ -133,7 +132,7 @@ def _save_kept_only(database_url, screening_id, candidate_id, job_id, kept):
         if newest["from_candidate"] != candidate_id:  # an identical CV uploaded twice
             candidates.copy_personal(connection, candidate_id, newest["from_candidate"])
         warnings = screenings.finish_like(connection, screening_id, newest["from_screening"])
-        screenings.set_warnings(connection, screening_id, _with_instruction_warning(database_url, warnings, kept))
+        screenings.set_warnings(connection, screening_id, _with_instruction_warning(connection, warnings, kept))
         _save_kept(connection, candidate_id, screening_id, kept)
         events.write(connection, "Scout", "cv checked", job_id=job_id, candidate_id=candidate_id,
                      details={"reused_from_screening": newest["from_screening"], "screening_id": screening_id,

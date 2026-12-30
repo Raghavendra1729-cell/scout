@@ -1,4 +1,4 @@
-"""There is no password in v0: anyone types a name and is in. It is kept in a signed cookie.
+"""There is no password: anyone types a name and is in. It is kept in a signed cookie.
 
 The name is NOT verified. It says who the person claims to be. A real version needs proper accounts.
 """

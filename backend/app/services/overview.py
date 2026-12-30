@@ -11,6 +11,8 @@ def page(connection, candidate_id):
         return None
     markers = candidate.pop("markers")  # holds the real values: it must never be sent
     screening = screenings.latest(connection, candidate_id)
+    # Taken before the results: if something is saved while we read, the stamp is old and a decision on this page is refused.
+    seen = stamp(connection, candidate_id, screening)
     results, to_ask = scoring.current(connection, candidate_id, screening)
     chat = chat_so_far(connection, candidate_id)
     next_step, yours = waiting.next_step(connection, candidate_id)
@@ -24,7 +26,7 @@ def page(connection, candidate_id):
         "chat": chat, "asked": questions_asked(connection, candidate_id),
         "decisions": decisions.of_candidate(connection, candidate_id), "letter": letters.latest(connection, candidate_id),
         "history": history(connection, candidate["job_id"], candidate_id),
-        "seen": stamp(connection, candidate_id, screening), "next": next_step, "next_is_yours": yours,
+        "seen": seen, "next": next_step, "next_is_yours": yours,
     }
 
 
@@ -54,7 +56,6 @@ def _row(connection, candidate_id):
         "suggestion": suggestion(connection, candidate_id, chat, results, to_ask),
         "tricked": scoring.flagged(connection, candidate_id),
         "chat": chat["status"] if chat else None,
-        "said_in_chat": sum(result["source"] == "chat" for result in results),
         "decision": decision["choice"] if decision else None, "next": next_step, "next_is_yours": yours,
     }
 
@@ -80,6 +81,15 @@ def suggestion(connection, candidate_id, chat, results, to_ask):
     if not (results and chat and chat["status"] == "assessed"):
         return None
     return scoring.suggest(connection, candidate_id, results, to_ask)
+
+
+def as_shown(connection, candidate_id, screening):
+    """The score and the suggestion, kept with a decision so that a later change of the points or steps cannot rewrite them."""
+    found = scoring.current(connection, candidate_id, screening)
+    score = scoring.score(*found)
+    suggested = suggestion(connection, candidate_id, interviews.latest(connection, candidate_id), *found)
+    return {"score": score and score["now"], "points": score and scoring.points(*found),
+            "suggested": suggested and suggested["choice"], "suggested_why": suggested and suggested["why"]}
 
 
 def stamp(connection, candidate_id, screening):

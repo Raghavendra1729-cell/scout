@@ -97,6 +97,11 @@ def _apart(data, ending):
     return answer["text"], answer["warning"]
 
 
+def up_to_limit(file):
+    """The bytes of an open file, but never much more than is allowed. `read` refuses one that is too big."""
+    return file.read(MAX_BYTES + 1)
+
+
 def read(data, file_name):
     ending = kind(file_name)
     check_size(data)

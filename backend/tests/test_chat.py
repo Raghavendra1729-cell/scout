@@ -159,7 +159,7 @@ def test_unclear_becomes_met_from_the_chat_with_their_exact_line(manager, visito
     assert after["chat"]["status"] == "assessed"
     assert rows(database, "select * from results order by id")[: len(old)] == old
     [candidate] = listing(manager, seen["job_id"])["candidates"]
-    assert (candidate["group"], candidate["said_in_chat"], candidate["chat"]) == ("met", 2, "assessed")
+    assert (candidate["group"], candidate["chat"]) == ("met", "assessed")
 
 
 def test_a_quote_the_candidate_never_said_does_not_count(manager, visitor, model):

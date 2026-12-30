@@ -17,6 +17,17 @@ The picture above, to print: [docs/architecture.pdf](docs/architecture.pdf)
 
 **Built with** React, FastAPI, Postgres and Docker. The AI model is DeepSeek V4.1 Flash, through Hugging Face.
 
+## What a good recruiter does, and where Scout does it
+
+| A good recruiter | In Scout |
+|---|---|
+| Agrees with the manager on what is needed before reading a CV | Asks what is missing, then the manager approves the rules |
+| Says no to unfair demands | Refuses "under 30 only" and the like, and says why |
+| Reads every CV the same way | Same rules for all. Missing information is "unclear", never a rejection |
+| Asks everyone the same questions | Approved main questions, and follow-ups only where something is open |
+| Can explain a decision later | Every result has a reason and a line as proof, and "Ask why" answers from the record |
+| Leaves the choice to the manager, and tells people kindly | A person says yes or no. An offer or a polite no is drafted for them to send |
+
 ## What to click first
 
 1. Type any name, then **Try the sample job**. It has five made-up CVs.

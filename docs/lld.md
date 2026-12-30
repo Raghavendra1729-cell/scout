@@ -31,7 +31,7 @@ Tasks in `prompts.py`: questions about the job, draft rules, check fairness (of 
 
 **Interview questions** are open, and code replaces a follow-up that gives the answer away. Only things like shifts, place or start date are asked as yes or no.
 
-**Quote check:** remove all spaces and line breaks from both the quote and the text, then look for the quote. Then find the same place in the original to show it. Very short quotes are refused. A word split with a hyphen across lines is not handled.
+**Quote check:** remove all spaces and line breaks from both the quote and the text, and write quote marks and dashes the same way. Then look for the quote, and show that place as the CV has it. A short word such as "Python" counts only if it is an item of its own in a list. A word split with a hyphen across lines is not handled.
 
 ## Candidate stages
 

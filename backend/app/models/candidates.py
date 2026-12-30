@@ -73,13 +73,12 @@ def set_invite_token(connection, candidate_id, token):
     connection.execute("update candidates set invite_token = %s where id = %s", [token, candidate_id])
 
 
-def set_personal(connection, candidate_id, name, contact, markers):
-    connection.execute("update candidates set name = %s, contact = %s, markers = %s where id = %s",
-                       [name, contact, Jsonb(markers), candidate_id])
+def set_personal(connection, candidate_id, name, markers):
+    connection.execute("update candidates set name = %s, markers = %s where id = %s", [name, Jsonb(markers), candidate_id])
 
 
 def copy_personal(connection, candidate_id, other_id):
     """From another candidate with the very same CV."""
     connection.execute(
-        """update candidates c set name = e.name, contact = e.contact, markers = e.markers
+        """update candidates c set name = e.name, markers = e.markers
            from candidates e where c.id = %s and e.id = %s""", [candidate_id, other_id])

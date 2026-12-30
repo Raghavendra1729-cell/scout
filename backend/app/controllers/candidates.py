@@ -68,7 +68,7 @@ def upload_cvs(job_id: int, files: list[UploadFile], name: Manager, request: Req
     added, refused = [], []
     for file in files:
         try:
-            added.append(cvs.add(state, job_id, name, file))
+            added.append(cvs.add(state, job_id, name, file.filename, extract.up_to_limit(file.file)))
         except extract.Refused as error:  # one bad file does not stop the others
             refused.append({"file_name": file.filename, "why": str(error)})
     state.wake.set()
@@ -87,13 +87,12 @@ def paste_text(candidate_id: int, body: PastedText, name: Manager, request: Requ
         raise HTTPException(422, str(error))
 
     with db.connect(state.database_url) as connection:
+        candidate = locked(connection, candidate_id)
         screening = screenings.latest(connection, candidate_id)
-        if screening is None:
-            raise HTTPException(404, NO_CANDIDATE)
         if not screenings.wait_again(connection, screening["id"], was="needs text"):
             raise HTTPException(409, "Text can only be pasted for a CV that could not be read. Reload the page.")
         candidates.set_pasted_text(connection, candidate_id, text, name)
-        events.write(connection, name, "text pasted", job_id=candidates.job_of(connection, candidate_id),
+        events.write(connection, name, "text pasted", job_id=candidate["job_id"],
                      candidate_id=candidate_id, details={"characters": len(text)})
     state.wake.set()
     return {}
@@ -102,12 +101,11 @@ def paste_text(candidate_id: int, body: PastedText, name: Manager, request: Requ
 @router.post("/candidates/{candidate_id}/check")
 def retry(candidate_id: int, name: Manager, request: Request):
     with db.connect(request.app.state.database_url) as connection:
+        candidate = locked(connection, candidate_id)
         screening = screenings.latest(connection, candidate_id)
-        if screening is None:
-            raise HTTPException(404, NO_CANDIDATE)
         if not screenings.wait_again(connection, screening["id"], was="failed"):
             raise HTTPException(409, "Only a failed check can be retried. Reload the page.")
-        events.write(connection, name, "retry requested", job_id=candidates.job_of(connection, candidate_id),
+        events.write(connection, name, "retry requested", job_id=candidate["job_id"],
                      candidate_id=candidate_id)
     request.app.state.wake.set()
     return {}

@@ -2,6 +2,8 @@
 
 import json
 
+from app.services import scoring
+
 from test_batch import listing
 from test_screening import RULES, TARGET, checked, detail, make_job, rows, work
 
@@ -89,7 +91,7 @@ def test_a_decision_on_results_that_have_since_changed_is_refused(manager, datab
 
     response = decide(manager, seen["id"], seen=seen["seen"])
 
-    assert response.status_code == 409 and "Reload" in response.json()["detail"]
+    assert response.status_code == 409 and "Look at them" in response.json()["detail"]
     assert rows(database, "select * from decisions") == []
 
 
@@ -106,3 +108,22 @@ def test_the_record_gives_the_short_result_the_next_step_and_the_cv_as_read(mana
     assert "markers" not in seen
     for private in ["meera.nair@example.com", "98450", "Female"]:
         assert private not in everything
+
+
+def test_something_saved_while_the_page_was_being_read_makes_that_page_old(manager, monkeypatch):
+    seen = checked(manager)
+    read = scoring.current
+
+    def someone_else_decides_meanwhile(*args, **more):
+        monkeypatch.setattr(scoring, "current", read)
+        assert decide(manager, seen["id"], "no", "Position filled.", seen=seen["seen"]).status_code == 201
+        return read(*args, **more)
+
+    monkeypatch.setattr(scoring, "current", someone_else_decides_meanwhile)
+    page = detail(manager, seen["id"])
+    assert decide(manager, seen["id"], seen=page["seen"]).status_code == 409
+
+
+def test_the_history_names_the_ai_model(manager, model):
+    [check] = [entry for entry in detail(manager, checked(manager)["id"])["history"] if entry["action"] == "cv checked"]
+    assert check["model"] == model.name

@@ -101,7 +101,7 @@ def get_job(job_id: int, name: Manager, request: Request):
 def read_job_file(file: UploadFile, name: Manager):
     """The text of an uploaded job description, for the manager to look over before saving. The file is not kept."""
     try:
-        return {"text": extract.read(file.file.read(extract.MAX_BYTES + 1), file.filename or "").text}
+        return {"text": extract.read(extract.up_to_limit(file.file), file.filename or "").text}
     except extract.Refused as error:
         raise HTTPException(422, str(error))
     except extract.Unreadable as error:
@@ -118,6 +118,9 @@ def ask_questions(job_id: int, name: Manager, request: Request):
 
     asked = intake.questions(state.model, job)
     with _connect(request) as connection:
+        job = existing_job(connection, job_id, lock=True)
+        if job["intake"]:  # the page was opened twice, and the other request was faster
+            return {"questions": job["intake"]["questions"]}
         jobs.save_intake(connection, job_id, {"questions": asked})
         events.write(connection, "Scout", "questions asked", job_id=job_id, details={"questions": asked})
     return {"questions": asked}
@@ -130,9 +133,8 @@ def draft_rules(job_id: int, body: Answers, name: Manager, request: Request):
         job = existing_job(connection, job_id)
         if rules.versions(connection, job_id):
             raise HTTPException(409, "The rules are already approved. Reload the page, then press Change rules.")
-    asked = (job["intake"] or {}).get("questions", [])
-    with _connect(request) as connection:
         before = rules.draft(connection, job_id)
+    asked = (job["intake"] or {}).get("questions", [])
 
     drafted, refused, left_out = intake.draft(state.model, job, asked, body.answers)
 

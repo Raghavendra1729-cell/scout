@@ -45,7 +45,7 @@ def after_cv(connection, candidate_id, until=None):
     return connection.execute(
         """select res.*, r.text as rule from results res join rules r on r.id = res.rule_id
            where res.candidate_id = %s and res.source in ('chat', 'manager')
-             and res.created_at <= coalesce(%s, now()) order by res.id""", [candidate_id, until]).fetchall()
+             and (%s::timestamptz is null or res.created_at <= %s) order by res.id""", [candidate_id, until, until]).fetchall()
 
 
 def of_chat(connection, interview_id):

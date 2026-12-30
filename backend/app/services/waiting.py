@@ -31,7 +31,8 @@ def items(connection):
 
 
 def next_step(connection, candidate_id):
-    """(what happens next for this person, whether it is the manager's turn)."""
+    """(what happens next for this person, whether it is the manager's turn).
+    The pages choose their buttons by these words: change them in candidate/steps.js and home.js too."""
     decision = decisions.latest(connection, candidate_id)
     if decision:
         letter = letters.latest(connection, candidate_id)

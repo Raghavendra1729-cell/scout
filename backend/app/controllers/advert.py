@@ -118,15 +118,14 @@ def apply(token: str, name: Name, contact: Short, file: UploadFile, request: Req
         job, _ = _open_page(connection, token)
     if not job["open"]:
         raise HTTPException(409, "This job is no longer taking applications, so nothing was sent.")
-    data = file.file.read(extract.MAX_BYTES + 1)
-    file.file.seek(0)
+    data = extract.up_to_limit(file.file)
     with db.connect(state.database_url) as connection:
         # A double click: the second request waits for the first, then finds the application.
         db.one_at_a_time(connection, 3, f"{job['id']}/{name}/{contact}")
         if _already_sent(connection, state.files_dir, job["id"], name, contact, data):
             return {}
         try:
-            added = cvs.add(state, job["id"], "Applicant", file, applicant=(name, contact))
+            added = cvs.add(state, job["id"], "Applicant", file.filename, data, applicant=(name, contact))
         except extract.Refused as error:
             raise HTTPException(422, str(error))
     state.wake.set()
