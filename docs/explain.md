@@ -23,6 +23,12 @@ Scout helps a hiring manager go from a job description to an offer. One rule sha
 
 At any time, **Ask why** answers a question using only the saved record (`why.py`).
 
+Two things that are easy to ask about:
+
+- **Place.** The address is hidden from the AI. So if a rule is about where someone lives, code replaces "the CV does not say"
+  with "the address is hidden on purpose", and it is asked in the chat.
+- **The candidate's own questions**, such as the salary, are shown on top of their page. Scout never answers them.
+
 ## Each file in one line
 
 ### Backend, `backend/app/`
@@ -38,6 +44,7 @@ At any time, **Ask why** answers a question using only the saved record (`why.py
 | `events.py` | Writes who did what, when and why |
 | `rules.py` | Draft rules and approved versions |
 | `intake.py` | Scout's questions and first draft of the rules. Code checks that no line of the job description went missing |
+| `advert.py` | Writes the advert from the approved rules and the facts in the job description. Code drops refused lines first, and refuses a number that is not in the source |
 | `fairness.py` | Refuses unfair rules and warns about unfair reasons |
 | `extract.py` | Gets text out of a CV file, within size limits |
 | `hide.py` | Swaps personal details for markers, and back |
@@ -48,7 +55,7 @@ At any time, **Ask why** answers a question using only the saved record (`why.py
 | `chat.py` | The interview, and turning answers into results |
 | `waiting.py` | The next step for each person |
 | `letters.py` | The offer and rejection templates |
-| `why.py` | Ask why, answered from the record only |
+| `why.py` | Ask why, answered from the record only. Code adds what is easy to miss: rules never asked, and whether a chat happened |
 | `sample.py` | The made-up sample job and its five CVs. `scanned-cv.pdf` is the scan |
 | `ai/client.py` | The only file that calls the model |
 | `ai/prompts.py` | Every prompt and the JSON shape expected back |
@@ -104,7 +111,7 @@ are only ever met, unclear and not met, always with the word.
 | `deploy/make-env.sh` | Adds missing secrets on the server, never prints them |
 | `deploy/scout.caddy` | HTTPS for the site, on the server's existing Caddy |
 | `backend/tests/` | One test file per topic, with a stand-in AI |
-| `scripts/` | Runs with the real model, with expected answers written first. `sample_test/` checks the five sample CVs |
+| `scripts/` | Runs with the real model, with expected answers written first. `full_test/` is the big one, `round_test/` the last fixes. `sample_test/` checks the five sample CVs |
 
 ## Why each thing
 

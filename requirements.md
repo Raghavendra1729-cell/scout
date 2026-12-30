@@ -14,7 +14,7 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 - F5. Changing approved rules creates a new version and checks every candidate again. Old rules and results are kept. Earlier chats stay tied to their version; only new questions are asked.
 
 ### Source
-- F6. Scout writes a job advert from the approved rules.
+- F6. Scout writes a job advert from the approved rules and the facts in the job description. Refused lines never come back in it.
 - F7. Each job has an apply link where a candidate can submit a CV.
 - F8. The manager can upload many CVs at once (PDF, Word, text).
 - F9. If a CV cannot be read (for example a scan), the manager can paste its text. The file is kept, and who pasted and when is recorded.
@@ -56,13 +56,13 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 - **Any role:** nothing is written for one job or industry.
 - **Fairness:** name, gender, age, photo and address do not affect results. Location rules are asked in the interview, not guessed from an address. To test: swap these details on one CV, check the hidden text is identical, then make fresh AI calls (no saved results) and compare. This does not prove there is no bias: colleges, career gaps and clubs can still hint.
 - **Explainable:** reasons are saved when the decision is made, not generated later, with the model and provider used.
-- **Same input, same result:** the same CV checked against the same rule version returns the saved result. A re-run happens only if a person asks, and is saved next to the old one.
+- **Same input, same result:** the same CV checked against the same rule version returns the saved result. Only a failed check can be run again from the pages.
 - **Safe input:** text in a CV or chat is information, never an instruction to Scout.
 - **Privacy:** CVs and secrets are not committed to git. v0 is an open demo: anyone with the site can see the manager's view and every upload, so only made-up CVs belong in it, and each screen says so.
 - **Failures are visible:** an unreadable file or failed AI call is shown and can be retried. It never counts against the candidate.
 - **Easy to use:** a new tester can run a job end to end without help.
 
-**Targets** (not yet measured): up to 30 CVs per upload; up to 5 MB and 10 pages each, larger refused with a message; one CV screened in under 60 seconds and 30 in under 5 minutes, with progress shown; chat reply in under 10 seconds.
+**Targets** (what was measured is in [docs/test-results.md](docs/test-results.md)): up to 30 CVs per upload; up to 5 MB and 10 pages each, larger refused with a message; one CV screened in under 60 seconds and 30 in under 5 minutes, with progress shown; chat reply in under 10 seconds.
 
 ## Not building, and why
 

@@ -1,16 +1,18 @@
 # Scout: architecture
 
+The same on one printed page: [architecture.pdf](architecture.pdf).
+
 Scout is one agent with a fixed set of steps. **AI** reads and writes language, **code** controls what happens next and records it, and a **person** approves and decides.
 
 ```mermaid
 flowchart TB
     subgraph S1["1. Set up the job"]
         direction LR
-        J["Manager adds job"]:::person --> D["Draft rules and questions, flag unfair ones"]:::ai --> AP["Manager approves"]:::person --> AD["Draft advert and outreach"]:::ai
+        J["Manager adds job"]:::person --> D["Draft rules and questions, flag unfair ones"]:::ai --> AP["Manager approves"]:::person --> AD["Draft advert and outreach"]:::ai --> OK["Manager approves"]:::person
     end
     subgraph S2["2. Source and screen"]
         direction LR
-        CV["CVs: apply link or upload"]:::code --> H["Hide personal details: AI finds, code removes"]:::ai --> S["Judge each rule, with a quote"]:::ai --> Q["Check quotes, group"]:::code
+        CV["CVs: apply link or upload"]:::code --> H["Hide personal details: AI finds them, code removes them"]:::ai --> S["Judge each rule, with a quote"]:::ai --> Q["Check quotes, group"]:::code
     end
     subgraph S3["3. Interview"]
         direction LR
@@ -18,7 +20,7 @@ flowchart TB
     end
     subgraph S4["4. Decide and offer"]
         direction LR
-        DEC["Manager: yes or no, with reason"]:::person --> O["Draft offer or message"]:::ai --> SEND["Person sends it"]:::person
+        DEC["Manager: yes or no, with reason"]:::person --> O["Fill the offer or rejection template"]:::code --> SEND["Person sends it"]:::person
         ASK["Ask why: answers from the record"]:::ai
     end
     subgraph TECH["Runs on: Oracle VM (ARM), Docker. Every step is saved."]
@@ -38,7 +40,7 @@ Blue = AI, yellow = person, grey = code.
 
 ## One CV, upload to decision
 
-Saved and marked *waiting* → worker picks it up → code extracts the text (or asks the manager to paste it) → personal details hidden → AI judges each rule → code verifies each quote, else *unclear* → results saved with rule version and model → grouped → interview → manager decides.
+Saved and marked *waiting* → worker picks it up → code extracts the text (or asks the manager to paste it) → personal details hidden → AI judges each rule → code verifies each quote, else *unclear* → results saved with rule version and model → grouped → interview → manager decides → code fills the letter template, with only what the manager typed → manager approves and sends it.
 
 ## Restarts and 30 CVs
 
@@ -54,4 +56,4 @@ A background worker in the app checks a few CVs at a time. **No Redis: the waiti
 
 ## Access and limits
 
-**There is no login in v0:** anyone with the site types a name, which is recorded but not verified, and can see everything uploaded. A real version needs proper accounts. Each candidate will have a private chat link; Postgres is not on the shared network. CV text goes to an outside model provider: once to find name, address, age and gender (emails, phones and links already removed by code), then again with those hidden, to judge it. So one AI call does read the name, and the one that judges does not. Hiding details reduces bias but does not remove it. One server, no backups in v0.
+**There is no login in v0:** anyone with the site types a name, which is recorded but not verified, and can see everything uploaded. A real version needs proper accounts. Each candidate has a private chat link; Postgres is not on the shared network. CV text goes to an outside model provider: once to find name, address, age and gender (emails, phones and links already removed by code), then again with those hidden, to judge it. So one AI call does read the name, and the one that judges does not. Hiding details reduces bias but does not remove it. One server, no backups in v0.

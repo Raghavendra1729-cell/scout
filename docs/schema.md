@@ -4,16 +4,16 @@ Postgres. Every table has `id` and `created_at`. **Add-only** tables are marked 
 
 | Table | Main columns |
 |---|---|
-| `jobs` | title, description, intake (questions, answers, refused), apply_token, is_sample, archived |
+| `jobs` | title, description, intake (questions, answers, refused, left out), apply_token, is_sample, archived, closed_at |
 | `rule_versions` ★ | job, number, approved_by, approved_at |
 | `rules` ★ | rule_version, key, kind (must / good), text, main_question, ask_only |
-| `candidates` | job, name, contact, file_path, text, text_source (file / pasted), pasted_by, markers, invite_token |
-| `screenings` | candidate, rule_version, status (waiting / in progress / done / failed / needs text), tries, hidden_text, hidden_hash, model, provider, prompt_version, reused_from |
-| `results` ★ | candidate, rule, outcome (met / not met / unclear), quote, **reason**, source (cv / chat / manager), screening or **message**, flag, set_by |
+| `candidates` | job, name, contact, applicant_name and applicant_contact (typed on the apply page), file_name, file_path, read_warning, text, text_source (file / pasted), pasted_by, markers, invite_token |
+| `screenings` | candidate, rule_version, status (waiting / in progress / done / failed / needs text), tries, hidden_text, hidden_hash, model, provider, prompt_version, reused_from, error, warnings |
+| `results` ★ | candidate, rule, outcome (met / not met / unclear), quote, hidden_quote (as the AI saw it), **reason**, source (cv / chat / manager), screening or **message**, flag, set_by |
 | `interviews` | candidate, rule_version, status, consent_at, is_test |
 | `messages` ★ | interview, sender, text, rule, follow_up_reason |
 | `decisions` ★ | candidate, rule_version, choice (yes / no), reason, decided_by |
-| `drafts` | job, candidate, kind (rules / advert / outreach / offer / message), text, rules, terms, sent_by, sent_at |
+| `drafts` | job, candidate, kind (rules / advert / outreach / offer / rejection), text, rules, terms, approved_by, approved_at, sent_by, sent_at |
 | `events` ★ | job, candidate, actor, action, details, why |
 | `llm_calls` ★ | purpose, model, provider, input_tokens, output_tokens, ok |
 
@@ -38,7 +38,7 @@ Code works this out per candidate and rule. It is not simply the newest row.
 
 ## Same CV, same result
 
-A CV with the same text reuses its saved markers. The same hidden text, rule version, model and prompt version reuses saved results (`reused_from`). A forced re-run or fairness test skips this.
+A CV with the same text reuses its saved markers. The same hidden text, rule version, model and prompt version reuses saved results (`reused_from`). The fairness test gets fresh calls by using a new job for each person.
 
 ## Add-only, enforced by Postgres
 

@@ -21,6 +21,8 @@ Tasks in `prompts.py`: questions about the job, draft rules, find personal detai
 
 **Screening prompt, changed from the test:** pick the single line that proves the rule **most directly** (a dated job title over a profile summary).
 
+**Interview questions** are open, and code replaces a follow-up that gives the answer away. Only things like shifts, place or start date are asked as yes or no.
+
 **Quote check:** remove all spaces and line breaks from both the quote and the text, then look for the quote. Then find the same place in the original to show it. Very short quotes are refused. A word split with a hyphen across lines is not handled.
 
 ## Candidate stages
@@ -36,7 +38,7 @@ The stage is worked out from the saved rows (`waiting.py` gives the next step). 
 | screened | invited | Manager |
 | invited | interviewing | Candidate accepts the notice |
 | interviewing | interviewed, or wants a person | Candidate; Scout ends it at the limit |
-| screened, interviewed, wants a person | decided yes or no | **Manager only**, with a reason |
+| screened, invited, interviewed, wants a person | decided yes or no | **Manager only**, with a reason |
 | decided | draft ready | Scout drafts, on the manager's request |
 | draft ready | sent | Manager |
 
@@ -45,7 +47,7 @@ The stage is worked out from the saved rows (`waiting.py` gives the next step). 
 - A manager may change a decision; it is a new row with a new reason.
 - If rules change, undecided candidates are checked again. Decided ones are checked too, keep their decision and are flagged.
 
-## Build order
+## Build order, as planned
 
 Each piece ends with its tests passing and the app deployed.
 
