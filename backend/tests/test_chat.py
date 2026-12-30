@@ -183,6 +183,16 @@ def test_what_they_said_under_another_question_counts(manager, visitor, model):
     assert crm["chat"]["message_id"] == next(m["id"] for m in after["chat"]["messages"] if m["text"] == first)
 
 
+def test_a_bare_yes_to_one_question_is_no_proof_for_another(manager, visitor, model):
+    seen, chat = interviewed(manager, model)
+
+    finish(visitor, model, chat, ["I closed 120% of my target.", "Hm, not sure what you mean.", "Yes"],
+           {"R2": ("met", "Yes"), "R3": ("met", "Yes")})
+
+    after = detail(manager, seen["id"])["results"]
+    assert (after[1]["outcome"], after[3]["outcome"]) == ("unclear", "met") and "not in what they said" in after[1]["flag"]
+
+
 def test_before_a_follow_up_the_ai_sees_what_was_said_earlier(manager, visitor, model):
     _, chat = interviewed(manager, model)
     visitor.post(f"{chat}/start")

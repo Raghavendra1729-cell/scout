@@ -51,7 +51,7 @@ def _judge(model, interview, items, cv_text):
     results = []
     for number, (rule, _, item) in enumerate(items, 1):
         said = by_id[f"R{number}"]
-        checked = _against_cv(_verify(said, interview, item + whole_chat), said, cv_text, interview)
+        checked = _against_cv(_verify(said, interview, item, whole_chat), said, cv_text, interview)
         results.append(checked | {"rule_id": rule["id"]})
     return found, results
 
@@ -81,17 +81,18 @@ def _against_cv(result, found, cv_text, interview):
     return result | {"differs": found["differs_from_cv"]}
 
 
-def _verify(found, interview, messages):
-    """The AI's answer, accepted only if its quote is in one of these messages of the candidate. The first match is linked."""
+def _verify(found, interview, item, whole_chat):
+    """The AI's answer, accepted only if its quote is something the candidate really wrote. The message it is in is linked."""
     said = found["outcome"].replace("_", " ")
     checked = {"outcome": said, "quote": None, "message_id": None, "reason": hide.neutral(found["reason"].strip()), "flag": None}
     if said == "unclear":
         return checked
 
     quote = found["quote"].translate(prompts.WRITTEN).strip()
-    for message in (m for m in messages if m["sender"] == "candidate"):
+    for message in (m for m in item + whole_chat if m["sender"] == "candidate"):
         hidden, markers = mask.mask(interview, message["text"])
-        if quote and quote.strip(" .!") == hidden.strip(" .!"):  # a short answer quoted whole, such as "Yes."
+        # A short answer quoted whole, such as "Yes.", proves only the question it was given to.
+        if quote and message in item and quote.strip(" .!") == hidden.strip(" .!"):
             original = message["text"].strip()
         else:
             inside = quotes.find(quote, hidden)
