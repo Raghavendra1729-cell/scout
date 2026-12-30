@@ -49,7 +49,10 @@ function Detail({ result, chat, decided, phone, marked, onShow, onSettle }) {
       {result.quote ? repeat && <Line part={said(result, source) ?? result} source={source} onShow={onShow} /> : <Missing result={result} chat={chat} decided={decided} />}
       {result.flag && <p className="note">{result.flag}</p>}
       {result.differs && (
-        <p className="hint">The chat gives different details: {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}</p>
+        <div className="note">
+          <p>The chat gives different details: {result.chat.quote ? <q>{result.chat.quote}</q> : result.chat.reason}</p>
+          {result.chat.quote && <p>{result.chat.reason}</p>}
+        </div>
       )}
       {result.kept_from && <p className="hint">Kept from the check for rules version {result.kept_from}: the wording of the rule did not change.</p>}
     </>

@@ -27,7 +27,8 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 - F12. Each rule gets **met**, **not met** or **unclear**. Missing information is unclear, never a rejection.
 - F13. "Met" and "not met" show the proof line and its source: **CV** or **chat**. Every result saves one short reason.
 - F14. Personal details are replaced with markers before screening. Scout confirms each quoted line is in that hidden text, and in the original once the markers are restored. If not, the result becomes unclear and is flagged. The record keeps both.
-- F15. Candidates are grouped: **all must-haves met**, **needs checking** (a must-have unclear, none not met), **a must-have not met**. All groups stay visible. Within a group, order is by good-to-haves met, shown as a count. There is no score.
+- F15. Candidates are grouped: **all must-haves met**, **needs checking** (a must-have unclear, none not met), **a must-have not met**. All groups stay visible. Within a group, the highest match score comes first.
+- F15a. Each candidate has a **match score** out of 100, counted by code from the rules: a must-have met is 2 points, a good-to-have met is 1, anything else is 0. It shows the score from the CV alone, the score after the chat, what is still open, and what to look at before deciding. It is saved with the decision. It never decides.
 
 ### Converse
 - F16. The manager invites a candidate, who gets a private chat link.
@@ -68,7 +69,7 @@ One builder, about 15 hours. Users: hiring manager, candidate, auditor.
 
 - **Voice:** optional, and text is easier to record and check.
 - **LinkedIn or web scraping:** terms of service and consent problems.
-- **Automatic rejection or hiring, AI "fit score":** a person decides, and a score is hard to explain.
+- **Automatic rejection or hiring, a score given by the AI:** a person decides, and a number from an AI cannot be explained. The match score is counted by code (F15a).
 - **Sending email, calendar booking:** setup time, little value here.
 - **Login and roles:** none in v0, so a reviewer can try it at once. Anyone types a name, which is recorded and **not verified**. A real version needs proper accounts.
 - **Reading scans (OCR):** quotes would be checked against an AI's reading; the manager pastes the text.

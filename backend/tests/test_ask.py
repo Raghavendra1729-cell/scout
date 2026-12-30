@@ -124,7 +124,7 @@ def test_what_was_not_proven_when_it_was_decided_stays_in_the_record(manager, vi
     decide(manager, seen["id"], "yes", "Strong sales record.")
     before = [entry for entry in record(manager, model, seen["id"]) if entry.startswith("When Asha decided yes")]
 
-    assert len(before) == 4  # the chat, the CRM, the good-to-have and nights
+    assert len(before) == 5  # the chat, the match score, the CRM, the good-to-have and nights
     assert any("The candidate was invited to chat and had not started" in entry for entry in before)
     assert any('"Can work nights" (must have) was not proven: never asked' in entry for entry in before)
 

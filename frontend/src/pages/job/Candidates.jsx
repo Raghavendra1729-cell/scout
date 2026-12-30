@@ -12,8 +12,10 @@ const PEN = { met: 'met', check: 'unclear', not_met: 'not-met' }
 function Found({ person, latest }) {
   if (person.status !== 'done') return <span className="hint">{NOT_DONE[person.status]}</span>
   const counts = [['met', person.met], ['not met', person.not_met], ['unclear', person.unclear]].filter(([, count]) => count)
+  const { now, could_reach: reach } = person.score ?? {}
   return (
     <>
+      {person.score && <span className="person-score"><strong>{now}</strong> of 100{reach > now && <span className="hint"> could reach {reach}</span>}</span>}
       <Tally outcomes={counts.flatMap(([outcome, count]) => Array(count).fill(outcome))} />
       <span>{counts.map(([outcome, count]) => `${count} ${outcome}`).join(', ') || 'No must-have is checked in the CV'}</span>
       {person.good_total > 0 && <span className="hint">{person.good_met} of {person.good_total} good-to-haves</span>}

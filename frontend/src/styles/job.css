@@ -30,6 +30,8 @@ progress::-moz-progress-bar { background: var(--blue); }
 .person-found { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.9rem; }
 .person-next { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.25rem 0.9rem; text-align: right; }
 .person-next .button { min-height: 2.4rem; }
+.person-score { flex-basis: 100%; }
+.person-score strong { font-family: var(--display); font-size: 1.1875rem; }
 .tally { display: inline-flex; gap: 3px; }
 .tally .pen { width: 1.3rem; height: 0.95rem; }
 

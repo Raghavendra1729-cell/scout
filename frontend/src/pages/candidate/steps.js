@@ -55,3 +55,18 @@ export function verdict({ results, to_ask: toAsk = [] }) {
 /** Whether a chat could still add something. When it is not the next step, inviting stays a choice. */
 export const canInvite = ({ status, chat, decisions = [], results, to_ask: toAsk = [] }) =>
   status === 'done' && !chat && !decisions.length && (toAsk.length > 0 || results.some((result) => result.outcome === 'unclear'))
+
+/** What a person should look at before deciding, most important first: { words, rules }. `rules` are places in the list. */
+export function toCheck({ results = [], to_ask: toAsk = [] }) {
+  const which = (is) => results.flatMap((result, i) => (is(result) ? [i] : []))
+  const must = (outcome) => (r) => r.kind === 'must' && r.outcome === outcome && !r.conflict
+  const unasked = toAsk.filter((item) => item.kind === 'must').length
+  return [
+    { words: 'The CV and the chat disagree.', rules: which((r) => r.conflict) },
+    { words: 'A must-have is not met.', rules: which(must('not met')) },
+    { words: 'The chat gives different details from the CV.', rules: which((r) => r.differs) },
+    { words: 'A must-have is still unclear.', rules: which(must('unclear')) },
+    { words: 'Only their word in the chat, not in the CV.', rules: which((r) => r.source === 'chat' && r.outcome === 'met') },
+    { words: `${unasked} must-have${unasked === 1 ? ' was' : 's were'} never asked.`, rules: [], always: unasked > 0 },
+  ].filter(({ rules, always }) => rules.length || always)
+}

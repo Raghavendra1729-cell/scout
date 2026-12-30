@@ -119,7 +119,8 @@ are only ever met, unclear and not met, always with the word.
 |---|---|---|
 | Fixed steps | An agent that decides what to do next | Every step can be named, tested and audited |
 | AI gives a quote, code checks it | Trusting the AI's answer | An invented line cannot become proof |
-| Met / not met / unclear | A fit score | A score cannot be explained. Missing information must not reject anyone |
+| Met / not met / unclear | Yes or no | Missing information must not reject anyone |
+| A match score counted by code | A score from the AI | Must-haves count 2 points, good-to-haves 1, only when met. Anyone can check it with a pencil, and it is saved with each decision. The groups still come first, so a high score never hides a must-have that is not met |
 | A person decides | Auto reject or hire | It is their call, and they are accountable for it |
 | Hiding personal details from the call that judges | Sending the CV as it is | Less chance for name, age or gender to sway a result. Code alone cannot find a name, so a separate call does |
 | FastAPI (Python) | A larger framework | Small, clear, and good at checking what comes in |

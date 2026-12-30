@@ -162,13 +162,15 @@ def decide(candidate_id: int, body: Decision, name: Manager, request: Request, r
         if _seen(connection, candidate_id, screening) != body.seen:
             raise HTTPException(409, "There are new results or another decision since you opened this page. "
                                      "Reload it, then decide.")
+        score = grouping.score(*grouping.current(connection, candidate_id, screening))
         connection.execute(
             """insert into decisions (candidate_id, rule_version_id, choice, reason, decided_by)
                values (%s, %s, %s, %s, %s)""",
             [candidate_id, screening["rule_version_id"], body.choice, body.reason, name])
         events.write(connection, name, "decided", job_id=job_id, candidate_id=candidate_id, why=body.reason,
                      details={"choice": body.choice, "rules_version": screening["version"],
-                              "screening_id": screening["id"], "check_status": screening["status"], **record})
+                              "screening_id": screening["id"], "check_status": screening["status"],
+                              "score": score and score["now"], **record})
     return {}
 
 
@@ -429,7 +431,7 @@ def get_candidate(candidate_id: int, name: Manager, request: Request):
     markers = candidate.pop("markers")  # holds the real values: it must never be sent
     grouped = grouping.group(results) if screening["status"] == "done" else {"group": None, "good_met": 0, "good_total": 0}
     return candidate | grouped | {
-        "next": next_step, "next_is_yours": yours,
+        "next": next_step, "next_is_yours": yours, "score": grouping.score(results, to_ask),
         "cv_text": _readable(screening["hidden_text"], markers),
         "seen": seen, "status": screening["status"], "error": screening["error"], "version": screening["version"],
         "latest_version": latest["number"], "warnings": screening["warnings"] or [],
@@ -449,7 +451,7 @@ def list_candidates(job_id: int, name: Manager, request: Request):
         for candidate in connection.execute(
                 "select id, coalesce(applicant_name, name) as name, file_name from candidates where job_id = %s order by id", [job_id]).fetchall():
             screening = latest_screening(connection, candidate["id"])
-            found, _ = grouping.current(connection, candidate["id"], screening)
+            found, to_ask = grouping.current(connection, candidate["id"], screening)
             interview = connection.execute(
                 "select status from interviews where candidate_id = %s order by id desc limit 1",
                 [candidate["id"]]).fetchone()
@@ -461,7 +463,7 @@ def list_candidates(job_id: int, name: Manager, request: Request):
                 [candidate["id"]]).fetchone()
             next_step, yours = waiting.next_step(connection, candidate["id"])
             listed.append(candidate | grouped | {
-                "next": next_step, "next_is_yours": yours,
+                "next": next_step, "next_is_yours": yours, "score": grouping.score(found, to_ask),
                 "decision": decision["choice"] if decision else None,
                 "chat": interview["status"] if interview else None,
                 "said_in_chat": sum(result["source"] == "chat" for result in found),

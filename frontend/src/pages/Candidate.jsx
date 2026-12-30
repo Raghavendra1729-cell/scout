@@ -9,6 +9,7 @@ import DecisionBar from './candidate/DecisionBar.jsx'
 import History from './candidate/History.jsx'
 import Letter from './candidate/Letter.jsx'
 import Rules from './candidate/Rules.jsx'
+import Score from './candidate/Score.jsx'
 import Tabs from '../shell/Tabs.jsx'
 import Top from './candidate/Top.jsx'
 import Unread from './candidate/Unread.jsx'
@@ -20,12 +21,15 @@ const TABS = [['cv', 'CV'], ['chat', 'Chat'], ['letter', 'Letter'], ['history', 
 /** Must-haves first, so that the numbers in the list and in the CV's margin run in the order they are shown. */
 const inOrder = (found) => ({ ...found, results: ['must', 'good'].flatMap((kind) => found.results.filter((r) => r.kind === kind)) })
 
-/** The rule to open first: a conflict, then what is not met, then what is unclear. */
+/** The rule to open first: a conflict, then a must-have not met or unclear, then what the chat tells differently. */
 function firstToRead(results) {
-  const order = [(r) => r.conflict, (r) => r.outcome === 'not met', (r) => r.outcome === 'unclear', () => true]
+  const order = [(r) => r.conflict, (r) => r.outcome === 'not met', (r) => r.kind === 'must' && r.outcome === 'unclear', (r) => r.differs,
+    (r) => r.outcome === 'unclear', () => true]
   for (const is of order) if (results.some(is)) return results.findIndex(is)
   return null
 }
+
+const showRule = () => setTimeout(() => document.querySelector('.rule-lines .open')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }))
 
 /** One candidate: their marked CV on the left, the rules on the right, the decision always at the bottom. */
 export default function Candidate({ id, onJob = () => {}, onChange = () => {} }) {
@@ -46,6 +50,7 @@ export default function Candidate({ id, onJob = () => {}, onChange = () => {} })
     api.getCandidate(id).then(inOrder).then((found) => {
       setCandidate(found)
       setActive(firstToRead(found.results))
+      if (found.chat?.status === 'assessed' && !found.decisions?.length) setTab(phone ? 'rules' : 'chat') // the chat is what is new
       onJob(found.job_id)
       api.getCandidates(found.job_id).then((list) => setPeople(list.candidates)).catch(() => {}) // only for Previous and Next
     }).catch((error) => setProblem(`${error.message} Reload the page to try again.`))
@@ -92,15 +97,16 @@ export default function Candidate({ id, onJob = () => {}, onChange = () => {} })
     if (rule === null || phone) return
     const { source = 'cv', conflict } = candidate.results[rule]
     if (conflict) return
-    if (source === 'cv' && marked.has(rule)) show(rule, 'cv')
-    else if (source === 'chat' && tab === 'chat') show(rule, 'chat')
+    // While the chat is being read, the answer to this rule is shown there. Otherwise the line in the CV.
+    if (tab === 'chat' && said(candidate.results[rule], 'chat')?.quote) show(rule, 'chat')
+    else if (source === 'cv' && marked.has(rule)) show(rule, 'cv')
   }
 
   /** A marked line was clicked: its rule opens. */
   function pickLine(rule) {
     setActive(rule)
     if (phone) setTab('rules')
-    else setTimeout(() => document.querySelector('.rule-lines .open')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }))
+    else showRule()
   }
 
   function goTo(place) {
@@ -115,11 +121,14 @@ export default function Candidate({ id, onJob = () => {}, onChange = () => {} })
   const shown = tab === 'rules' && !phone ? 'cv' : tab
   const checked = candidate.status === 'done'
   const rules = checked && (
-    <Rules candidate={candidate} active={active} phone={phone} marked={marked} onPick={pick} onShow={show}
-      onSettle={async (ruleId, outcome, reason) => {
-        await api.resolve(id, ruleId, outcome, reason, candidate.seen)
-        await reload()
-      }} />
+    <>
+      <Score candidate={candidate} onOpen={(rule) => { setActive(rule); showRule() }} />
+      <Rules candidate={candidate} active={active} phone={phone} marked={shown === 'cv' ? marked : new Set()} onPick={pick} onShow={show}
+        onSettle={async (ruleId, outcome, reason) => {
+          await api.resolve(id, ruleId, outcome, reason, candidate.seen)
+          await reload()
+        }} />
+    </>
   )
   const marks = { active, stroke, onPick: pickLine }
   const unread = <Unread candidate={candidate} onPaste={(text) => then(() => api.pasteText(id, text))()} />

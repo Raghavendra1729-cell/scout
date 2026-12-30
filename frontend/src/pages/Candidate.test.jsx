@@ -480,3 +480,53 @@ test('without a question from the candidate there is no such note', async () => 
   await screen.findByRole('heading', { name: 'Meera Nair' })
   expect(screen.queryByText(/asked in the chat/)).toBeNull()
 })
+
+const chatted = {
+  ...done, group: 'met', score: { now: 80, cv: 40, could_reach: 100 }, decisions: [],
+  chat: { status: 'assessed', messages: [
+    { from: 'scout', text: 'Where do you work?', reason: null }, { from: 'candidate', text: 'At Jeevan, three years.', reason: null }] },
+  results: [
+    { ...done.results[0], conflict: false, differs: true, cv: { ...done.results[0] },
+      chat: { outcome: 'met', reason: 'Names a different employer from the CV.', quote: 'At Jeevan, three years.', flag: null } },
+    { source: 'chat', kind: 'must', rule: 'Can work in Indore', outcome: 'met', reason: 'Says so.', quote: null, flag: null, cv: null },
+    done.results[2]],
+}
+
+test('after a chat the page opens on the chat, with the score and what to look at before deciding', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, chatted] })
+  render(<Candidate id={9} />)
+
+  const score = await screen.findByRole('region', { name: 'Match score' })
+  expect(screen.getByRole('tab', { name: 'Chat', selected: true })).toBeTruthy()
+  expect(score.textContent).toContain('80 of 100')
+  expect(score.textContent).toContain('40 from the CV alone, 80 after the chat. Could reach 100')
+  expect(score.textContent).toContain('The chat gives different details from the CV. Rule 1')
+  expect(score.textContent).toContain('Only their word in the chat, not in the CV. Rule 2')
+  const first = await rule('Met a target') // told differently in the chat, so it is open, with both lines
+  expect(first.getAttribute('aria-expanded')).toBe('true')
+  expect(first.closest('li').textContent).toContain('Closed 118% of target')
+  expect(first.closest('li').textContent).toContain('Names a different employer from the CV.')
+
+  fireEvent.click(within(score).getByRole('button', { name: 'Rule 2' }))
+  expect((await rule('Can work in Indore')).getAttribute('aria-expanded')).toBe('true')
+  fireEvent.click(within(score).getByRole('button', { name: 'How it is counted' }))
+  expect(score.textContent).toContain('Each must-have that is met counts 2 points')
+})
+
+test('clicking a rule while reading the chat stays in the chat', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, chatted] })
+  render(<Candidate id={9} />)
+
+  await openRule('Coached others')
+  await openRule('Met a target')
+  expect(screen.getByRole('tab', { name: 'Chat', selected: true })).toBeTruthy()
+  expect(screen.getByText('At Jeevan, three years.', { selector: 'mark' }).className).toContain('active')
+})
+
+test('without a score, such as for a CV not read, nothing is shown', async () => {
+  fakeServer({ 'GET /api/candidates/9': [200, { ...done, score: null }] })
+  render(<Candidate id={9} />)
+
+  await screen.findByRole('heading', { name: 'Meera Nair' })
+  expect(screen.queryByRole('region', { name: 'Match score' })).toBeNull()
+})

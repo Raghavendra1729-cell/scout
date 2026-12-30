@@ -114,6 +114,10 @@ def _standing(connection, candidate_id, check, lead, was, at):
         yield [f"{lead} the CV {was} not checked, so no rule {'has' if was == 'is' else 'had'} a result."]
         return
     results, to_ask = grouping.current(connection, candidate_id, check, until=at)
+    if score := grouping.score(results, to_ask):
+        now, _, _, total = grouping.points(results, to_ask)
+        yield [f"{lead} the match score {was} {score['now']} of 100: {now} of {total} points. Each must-have met counts 2 points, "
+               "each good-to-have met counts 1, and anything not met, unclear or not asked counts 0. Code counts it, not the AI."]
     asked = {row["text"] for row in connection.execute(
         """select r.text from messages m join interviews i on i.id = m.interview_id join rules r on r.id = m.rule_id
            where i.candidate_id = %s and m.created_at <= %s""", [candidate_id, at])}

@@ -204,7 +204,8 @@ def test_the_job_lists_its_candidates(manager, model):
                          "version": 1, "met": 1, "not_met": 0, "unclear": 1,
                          "group": "check", "good_met": 0, "good_total": 1, "decision": None,
                          "chat": None, "said_in_chat": 0,
-                         "next": "ready for your decision", "next_is_yours": True}
+                         "next": "ready for your decision", "next_is_yours": True,
+                         "score": {"now": 40, "cv": 40, "could_reach": 100}}
 
 
 def test_the_file_is_kept_under_a_safe_name(manager, tmp_path):

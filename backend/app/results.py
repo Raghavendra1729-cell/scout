@@ -1,12 +1,13 @@
 """What each rule currently says about a candidate, and which of the three groups that puts them in.
 
-Code decides this from the saved results; nothing is overwritten and there is no score.
+Code decides this from the saved results; nothing is overwritten. The match score only counts these results: the AI never gives one.
 A rule can have a result from the CV, from the chat, and from the manager:
   the manager settling a conflict > one met and the other not met (unclear) > chat filling an unclear CV > CV.
 Different details alone, such as another year, change nothing: they are only noted.
 """
 
 ORDER = ["met", "check", "not_met"]
+POINTS = {"must": 2, "good": 1}
 CONFLICT = "One of the CV and the chat says this is met, the other that it is not. Both are shown: choose which is right."
 
 
@@ -76,7 +77,23 @@ def group(results):
     return {"group": name, "good_met": good.count("met"), "good_total": len(good)}
 
 
+def points(results, to_ask):
+    """(points now, points from the CV alone, points still open, all points). Only a rule that is met gives points."""
+    now = sum(POINTS[r["kind"]] for r in results if r["outcome"] == "met")
+    cv = sum(POINTS[r["kind"]] for r in results if r["cv"] and r["cv"]["outcome"] == "met")
+    still_open = sum(POINTS[r["kind"]] for r in results if r["outcome"] == "unclear") + sum(POINTS[r["kind"]] for r in to_ask)
+    return now, cv, still_open, sum(POINTS[r["kind"]] for r in [*results, *to_ask])
+
+
+def score(results, to_ask):
+    """The match score out of 100, or None if there is nothing to score."""
+    now, cv, still_open, total = points(results, to_ask)
+    if not total:
+        return None
+    return {"now": 100 * now // total, "cv": 100 * cv // total, "could_reach": 100 * (now + still_open) // total}
+
+
 def sort_key(candidate):
-    """Groups first, then most good-to-haves met, then who arrived first. Unchecked candidates come last."""
+    """Groups first, then the highest score, then who arrived first. Unchecked candidates come last."""
     place = ORDER.index(candidate["group"]) if candidate["group"] else len(ORDER)
-    return place, -candidate["good_met"], candidate["id"]
+    return place, -(candidate["score"] or {"now": 0})["now"], candidate["id"]

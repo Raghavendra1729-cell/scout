@@ -149,7 +149,7 @@ test('candidates can be shown one group at a time, with the good-to-haves counte
   fakeServer({
     'GET /api/jobs/7': [200, approved],
     'GET /api/jobs/7/candidates': [200, { progress: progress({ total: 4 }), candidates: [
-      person({ id: 1, file_name: 'a.pdf', name: 'All Met', good_met: 2, good_total: 3 }),
+      person({ id: 1, file_name: 'a.pdf', name: 'All Met', good_met: 2, good_total: 3, score: { now: 88, cv: 60, could_reach: 100 } }),
       person({ id: 2, file_name: 'b.pdf', name: 'Some Unclear', group: 'check', next: 'invite to chat', next_is_yours: true }),
       person({ id: 3, file_name: 'c.pdf', name: 'Missing One', group: 'not_met', next: 'waiting for them to chat', next_is_yours: false }),
       person({ id: 4, file_name: 'scan.pdf', status: 'needs text', group: null }),
@@ -160,6 +160,7 @@ test('candidates can be shown one group at a time, with the good-to-haves counte
   await screen.findByRole('link', { name: 'All Met' })
   expect(filters()).toEqual(['Everyone 4', 'All must-haves met 1', 'Needs checking 1', 'A must-have not met 1', 'Not judged 1'])
   expect(row('All Met')).toContain('2 of 3 good-to-haves')
+  expect(row('All Met')).toContain('88 of 100 could reach 100')
   expect(screen.getByRole('link', { name: 'Invite to chat' }).getAttribute('href')).toBe('/candidates/2')
   expect(row('Missing One')).toContain('Waiting for them to chat')
   expect(screen.queryByRole('link', { name: 'Waiting for them to chat' })).toBeNull()
