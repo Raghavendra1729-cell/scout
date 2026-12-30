@@ -117,3 +117,65 @@ def test_a_chat_of_vague_answers_still_ends(manager, visitor, model, database):
     finally:
         chat_module.MAX_IN_ONE_CHAT = chat_module_cap
     assert detail(manager, seen["id"])["chat"]["status"] == "assessed"
+
+
+def test_asking_for_a_person_in_words_offers_one(manager, visitor, model):
+    _, chat = interviewed(manager, model)
+    visitor.post(f"{chat}/start")
+    model.wants_person, model.asked = True, (False, False)
+
+    state = answer(visitor, chat, "I want to talk to a real person please")
+
+    assert state["offer_person"] is True and state["status"] == "started"  # they still press the button themselves
+    texts = [m["text"] for m in state["messages"]]
+    assert "You can have a person instead of me" in texts[-2] and texts[-1] == texts[0]  # and the question is still there
+    model.wants_person, model.asked = False, (False, True)
+    assert answer(visitor, chat, "All right, I met my target.")["offer_person"] is False
+
+
+def answer(visitor, chat, text):
+    state = visitor.get(chat).json()
+    return visitor.post(f"{chat}/answer", json={"text": text, "reply_to": state["messages"][-1]["id"]}).json()
+
+
+def test_a_follow_up_about_hours_already_asked_is_not_replaced(model):
+    """The main question of a rule asked only in the chat says the hours itself, so nothing is given away."""
+    from app import chat as chat_module
+
+    rule = {"text": "Can work 8 pm to 8 am, 6 nights a week", "main_question": "Can you work 8 pm to 8 am, 6 nights a week?", "ask_only": True}
+    found = {"question": "Can you confirm six nights every week?", "reason": "Not clear."}
+    follow_up, dropped, replaced = chat_module._follow_up(model, found, rule, [(rule["main_question"], "12 hours ok")], 0, False)
+    assert follow_up[0] == found["question"] and not dropped and not replaced
+    assert chat_module.gives_away("Is that six nights?", "Works 6 nights", "Can you work 6 nights?", []) is None
+
+
+def test_after_their_own_question_the_safe_follow_up_is_the_main_question(model):
+    from app import chat as chat_module
+
+    rule = {"text": "Has two years of night work", "main_question": "What night work have you done?", "ask_only": False}
+    found = {"question": "Was it two years?", "reason": "Not clear."}
+    follow_up, _, replaced = chat_module._follow_up(model, found, rule, [("What night work have you done?", "Some. Is there a room?")], 0, True)
+    assert follow_up[0] == "What night work have you done?" and replaced
+
+
+def test_the_proof_of_an_answer_names_the_message_it_came_from(manager, visitor, model):
+    seen, chat = interviewed(manager, model)
+    finish(visitor, model, chat, ["pata nahi", "nahi", ANSWERS[2]], GOOD | {"R1": ("unclear", ""), "R2": ("not_met", "nahi")})
+
+    found = detail(manager, seen["id"])
+    said = {m["id"]: m["text"] for m in found["chat"]["messages"]}
+    assert said[found["results"][1]["chat"]["message_id"]] == "nahi"
+
+
+def test_a_file_that_could_not_be_read_can_be_opened_by_the_manager(manager, model):
+    from files import pdf
+
+    job_id = make_job(manager)
+    scan = pdf([(50, 700, "x")])
+    manager.post(f"/api/jobs/{job_id}/cvs", files=[("files", ("scan.pdf", scan, "application/pdf"))])
+    work(manager)
+    [person] = manager.get(f"/api/jobs/{job_id}/candidates").json()["candidates"]
+
+    sent = manager.get(f"/api/candidates/{person['id']}/file")
+
+    assert sent.content == scan and "attachment" in sent.headers["content-disposition"]

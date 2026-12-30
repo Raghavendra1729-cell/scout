@@ -42,7 +42,7 @@ function Asked({ candidate }) {
     <div className="note asked">
       <strong>{name || 'The candidate'} asked in the chat:</strong>
       <ul>{asked.map((words) => <li key={words}><q>{words}</q></li>)}</ul>
-      <span>Scout did not answer. Please reply yourself{contact && `: ${contact}`}.</span>
+      <span>Scout did not answer. Please reply yourself{contact && `: ${contact}`}. Nothing they asked counts for or against them.</span>
     </div>
   )
 }

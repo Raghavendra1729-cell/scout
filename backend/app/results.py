@@ -77,7 +77,7 @@ def shown_quote(result, markers):
 
 
 def _part(result):
-    return result and {key: result[key] for key in ("outcome", "reason", "quote", "flag")}
+    return result and {key: result[key] for key in ("outcome", "reason", "quote", "flag", "message_id")}
 
 
 def group(results):

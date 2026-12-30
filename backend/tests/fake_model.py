@@ -22,6 +22,7 @@ class FakeModel:
         self.adverts = []  # answers to give one after the other, before `advert`
         self.why = {"recorded": False, "answer": "", "used": []}  # "used" may hold words to find entries by
         self.asked = (False, True)  # did the candidate ask something, and did they also answer
+        self.wants_person = False
         self.judged = {}  # rule id -> (outcome, quote), for the chat
         self.differs = set()
         self.instructions_in_chat = False
@@ -57,7 +58,8 @@ class FakeModel:
         elif purpose == "follow up":
             question, reason = self.follow_up or ("", "")
             answer = {"follow_up": bool(self.follow_up), "question": question, "reason": reason,
-                      "candidate_asked": self.asked[0], "candidate_answered": self.asked[1]}
+                      "candidate_asked": self.asked[0], "candidate_answered": self.asked[1],
+                      "wants_person": self.wants_person}
         elif purpose == "judge chat":
             results = []
             for line in user.splitlines():

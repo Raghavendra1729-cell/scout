@@ -109,3 +109,13 @@ test('while the answer is being read it is on screen already, with a typing sign
   expect(screen.getByLabelText('Your answer').value).toBe('Salesforce.')
   expect(screen.queryByText('The AI is reading your answer')).toBeNull()
 })
+
+test('writing that you want a person opens the choice, with the question still there', async () => {
+  fakeServer({ 'GET /api/chat/t0k': [200, { job_title: 'Guard', status: 'started', offer_person: true, questions: 2, question_number: 1,
+    messages: [{ id: 1, from: 'scout', text: 'Which nights?' }, { id: 2, from: 'candidate', text: 'I want a human' }, { id: 3, from: 'scout', text: 'You can have a person instead of me.' }, { id: 4, from: 'scout', text: 'Which nights?' }] }] })
+  render(<Chat token="t0k" />)
+
+  expect(await screen.findByRole('button', { name: 'Yes, ask for a person' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Keep chatting' }))
+  expect(screen.getByRole('button', { name: 'Ask for a person instead' })).toBeTruthy()
+})

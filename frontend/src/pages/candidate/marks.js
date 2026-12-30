@@ -15,10 +15,12 @@ export const said = (result, source) => result[source] ?? (result.source === sou
 
 /** One mark per rule whose proof is in this text: { rule, outcome, settled, start, end }. `rule` is its place in the list.
     Once the manager settled a rule, its line shows what they settled, not what the CV or the chat alone said. */
-export function marksIn(text, results, source) {
+export function marksIn(text, results, source, message) {
   return results.flatMap((result, rule) => {
     const part = said(result, source)
-    const place = part && locate(part.quote, text)
+    // A short answer such as "no" can be inside another answer, so the proof is looked for only where it was said.
+    const elsewhere = message && part?.message_id && part.message_id !== message
+    const place = part && !elsewhere && locate(part.quote, text)
     const settled = result.source === 'manager'
     return place ? [{ rule, outcome: settled ? result.outcome : part.outcome, settled, ...place }] : []
   })

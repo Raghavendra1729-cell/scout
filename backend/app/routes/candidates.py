@@ -4,6 +4,7 @@ import secrets
 import uuid
 
 from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from psycopg.types.json import Jsonb
 
@@ -142,7 +143,7 @@ def chat_so_far(connection, candidate_id):
     if latest is None:
         return None
     said = connection.execute(
-        """select m.sender as "from", m.text, m.follow_up_reason as reason, m.created_at as at
+        """select m.id, m.sender as "from", m.text, m.follow_up_reason as reason, m.created_at as at
            from messages m join interviews i on i.id = m.interview_id where i.candidate_id = %s order by m.id""",
         [candidate_id]).fetchall()
     return {"status": latest["status"], "warning": latest["warning"],
@@ -254,6 +255,20 @@ def paste_text(candidate_id: int, body: PastedText, name: Manager, request: Requ
                      details={"characters": len(text)})
     state.wake.set()
     return {}
+
+
+@router.get("/candidates/{candidate_id}/file")
+def open_file(candidate_id: int, name: Manager, request: Request):
+    """The file as it was sent, only while Scout could not read it. Always a download, never shown inside this site."""
+    with db.connect(request.app.state.database_url) as connection:
+        screening = latest_screening(connection, candidate_id)
+        if screening is None or screening["status"] != "needs text":
+            raise HTTPException(404, "There is no file to open.")
+        file = connection.execute("select file_path, file_name from candidates where id = %s", [candidate_id]).fetchone()
+    path = request.app.state.files_dir / file["file_path"] if file["file_path"] else None
+    if path is None or not path.is_file():
+        raise HTTPException(404, "There is no file to open.")
+    return FileResponse(path, filename=file["file_name"], media_type="application/octet-stream")
 
 
 @router.post("/candidates/{candidate_id}/check")

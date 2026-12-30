@@ -158,7 +158,7 @@ test('candidates can be shown one group at a time, with the good-to-haves counte
   render(<Job id={7} />)
 
   await screen.findByRole('link', { name: 'All Met' })
-  expect(filters()).toEqual(['Everyone 4', 'All must-haves met 1', 'Needs checking 1', 'A must-have not met 1', 'Not judged 1'])
+  expect(filters()).toEqual(['Everyone 4', 'Must-haves met so far 1', 'Needs checking 1', 'A must-have not met 1', 'Not judged 1'])
   expect(row('All Met')).toContain('2 of 3 good-to-haves')
   expect(row('All Met')).toContain('88 of 100 could reach 100')
   expect(row('All Met')).toContain('After the chat: Go ahead to an offer')
@@ -213,7 +213,7 @@ test('the job lists its candidates with what was found', async () => {
   expect(await screen.findByRole('link', { name: 'Meera Nair' })).toBeTruthy()
   expect(screen.getByText('3 met, 1 not met, 1 unclear')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'scan.pdf' })).toBeTruthy()
-  expect(filters()).toEqual(['Everyone 2', 'All must-haves met 0', 'Needs checking 0', 'A must-have not met 1', 'Not judged 1'])
+  expect(filters()).toEqual(['Everyone 2', 'Must-haves met so far 0', 'Needs checking 0', 'A must-have not met 1', 'Not judged 1'])
   expect(screen.getByText('Could not be read. Not judged.')).toBeTruthy()
 })
 

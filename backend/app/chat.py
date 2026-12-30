@@ -16,11 +16,15 @@ CANDIDATE = "Candidate"
 # Used instead of a follow-up that would give the answer away.
 SAFE = ("Can you tell me a bit more about that?", "Is there an example you can give me?")
 NOTE = "I can only ask the questions here. Your question is saved for the hiring team to answer."
+PERSON_NOTE = ("You can have a person instead of me. Press \"Yes, ask for a person\" and I will close this chat, "
+               "or press \"Keep chatting\" and answer the question.")
 MAX_REPEATS = 2  # how often one question is asked again because the reply was only a question
 
 _NUMBER = re.compile(
     r"\d+|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|fifty|hundred|dozen)\b"
     r"|\b(?:at least|or more|minimum)\b|\b(?:a|an|one)\s+(?:year|month|week)\b")
+_DIGITS = {word: str(number) for number, word in enumerate(
+    "two three four five six seven eight nine ten eleven twelve".split(), 2)}
 _PLAIN_WORDS = set(
     "a an the and or of in on at to for with from as is are was were be been being has have had having can could able "
     "any some not who what which that this these those their them they you your work worked working experience used "
@@ -32,17 +36,23 @@ def _words(text):
     return {word[:5] for word in re.findall(r"[a-z]+", text.lower()) if len(word) > 2 and word not in _PLAIN_WORDS}
 
 
+def _numbers(text):
+    """Numbers and amounts, with "six" and "6" as the same."""
+    return {_DIGITS.get(found, found) for found in _NUMBER.findall(text.lower())}
+
+
 def gives_away(question, rule, main_question, answers):
     """Why this follow-up would tell the candidate what is wanted, or None.
 
     It may repeat what the candidate said, or what the approved main question already showed them."""
     seen = " ".join([main_question, *answers]).lower()
-    said_numbers = set(_NUMBER.findall(seen))
-    if any(number not in said_numbers for number in _NUMBER.findall(question.lower())):
+    if _numbers(question) - _numbers(seen):
         return "It named a number or an amount the candidate had not said."
     if (_words(question) & _words(rule)) - _words(seen):
         return "It used words from the rule that the candidate had not said."
     return None
+
+
 INSTRUCTIONS = "The candidate wrote instructions aimed at an AI. They were not followed."
 
 
@@ -61,7 +71,7 @@ def _lock(connection, interview_id):
 
 
 def _questions(connection, interview):
-    return connection.execute("select id, text, main_question from rules where id = any(%s) order by id",
+    return connection.execute("select id, text, main_question, ask_only from rules where id = any(%s) order by id",
                               [interview["rule_ids"]]).fetchall()
 
 
@@ -128,23 +138,26 @@ def advance(database_url, interview_id, model):
     found = _read_reply(model, interview, rule["text"], cv, asked)
     reply = said[-1]["text"]
     if found is None:  # the AI did not answer: a candidate is never held up
-        only_a_question, also_asked = reply.rstrip().endswith("?"), False
+        only_a_question, also_asked, person = reply.rstrip().endswith("?"), False, False
     else:
-        only_a_question = found["candidate_asked"] and not found["candidate_answered"]
-        also_asked = found["candidate_asked"] and found["candidate_answered"]
-    repeat = only_a_question and sum(m["text"] == NOTE for m in item) < MAX_REPEATS
+        person = found["wants_person"]
+        only_a_question = (found["candidate_asked"] or person) and not found["candidate_answered"]
+        also_asked = (found["candidate_asked"] or person) and found["candidate_answered"]
+    repeat = only_a_question and sum(m["text"] in (NOTE, PERSON_NOTE) for m in item) < MAX_REPEATS
 
     follow_up, dropped, replaced = None, None, None
     used = sum(1 for m in item if m["follow_up_reason"])
     in_all = sum(1 for m in said if m["follow_up_reason"])
     if found and found["follow_up"] and not only_a_question and used < MAX_FOLLOW_UPS and in_all < MAX_IN_ONE_CHAT:
-        follow_up, dropped, replaced = _follow_up(model, found, rule, asked, used)
+        follow_up, dropped, replaced = _follow_up(model, found, rule, asked, used, also_asked)
 
     with db.connect(database_url) as connection:
         interview = _lock(connection, interview_id)
         if interview["status"] != "started" or messages(connection, interview_id)[-1]["id"] != said[-1]["id"]:
             return  # another request got there first
-        if repeat or also_asked:
+        if person:
+            _ask(connection, interview_id, rule_id, PERSON_NOTE)
+        elif repeat or also_asked:
             _ask(connection, interview_id, rule_id, NOTE)
             _event(connection, interview, "candidate asked a question", why=reply[:500])
         if repeat:
@@ -173,7 +186,7 @@ def _read_reply(model, interview, rule, cv, asked):
         return None
 
 
-def _follow_up(model, found, rule, asked, used):
+def _follow_up(model, found, rule, asked, used, also_asked):
     """(to ask, dropped, replaced): each is a (question, reason or why) pair or None."""
     question = " ".join(found["question"].translate(prompts.WRITTEN).split())[:500]
     reason = hide.neutral(found["reason"].strip())[:500]
@@ -182,9 +195,11 @@ def _follow_up(model, found, rule, asked, used):
     # No person reads a follow-up before the candidate does, so code and the fairness check both do.
     why = fairness.code_check(question)
     if not why:
-        leak = gives_away(question, rule["text"], rule["main_question"], [answer for _, answer in asked])
+        # A question asked only in the chat, such as "Can you start at 5 am?", already says what is wanted.
+        leak = not rule["ask_only"] and gives_away(question, rule["text"], rule["main_question"], [answer for _, answer in asked])
         if leak:
-            return (SAFE[used % len(SAFE)], reason), None, (question, leak)
+            # After their own question, "tell me more about that" would sound like it was about theirs.
+            return (rule["main_question"] if also_asked else SAFE[used % len(SAFE)], reason), None, (question, leak)
         try:
             refused = fairness.refused_by_ai(model, [question])
         except ModelError:

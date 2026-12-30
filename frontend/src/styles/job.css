@@ -104,7 +104,7 @@ progress::-moz-progress-bar { background: var(--blue); }
   .job { padding: 1.25rem 1rem 2rem; }
   .job h1 { font-size: 2.125rem; }
   .job-line { margin: 0.4rem 0 0.75rem; }
-  .job > .tabs { justify-content: flex-start; gap: 1.25rem; overflow-x: auto; white-space: nowrap; }
+  .job > .tabs { justify-content: flex-start; gap: 1rem; font-size: 0.9375rem; overflow-x: auto; white-space: nowrap; }
   .job-columns { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .job-columns:has(.left-out) > aside { order: -1; } /* what was refused comes first */
   .toolbar { flex-direction: column-reverse; align-items: stretch; }
@@ -116,7 +116,8 @@ progress::-moz-progress-bar { background: var(--blue); }
   .rule-edit li { padding: 0.4rem 0.75rem; }
   .rule-row { grid-template-columns: 1.1rem minmax(0, 1fr); gap: 0 0.6rem; }
   .rule-row .rule-words { grid-column: 2; }
-  .rule-boxes, .rule-edit li [role='alert'] { padding-left: 0; margin-left: 0; }
+  .rule-boxes { padding-left: 0; margin-left: 0; }
+  .rule-edit li [role='alert'] { margin-left: 0; }
   .bar { margin-inline: -1rem; padding-inline: 1rem; }
   .bar-row { flex-direction: column; align-items: stretch; gap: 0.5rem; }
   .bar .buttons { justify-content: stretch; }

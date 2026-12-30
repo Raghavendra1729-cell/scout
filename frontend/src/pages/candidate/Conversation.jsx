@@ -36,7 +36,7 @@ export default function Conversation({ candidate, active, stroke, inviting, onPi
   const messages = useMemo(() => {
     const placed = new Set() // a line is marked once, in the first answer that has it
     return (chat?.messages ?? []).map((message) => {
-      const marks = message.from === 'scout' ? [] : marksIn(message.text, results, 'chat').filter((mark) => !placed.has(mark.rule))
+      const marks = message.from === 'scout' ? [] : marksIn(message.text, results, 'chat', message.id).filter((mark) => !placed.has(mark.rule))
       marks.forEach((mark) => placed.add(mark.rule))
       return { ...message, marks, lines: cut(message.text, marks) }
     })

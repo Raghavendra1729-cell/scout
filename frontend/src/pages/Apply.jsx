@@ -18,13 +18,14 @@ function HowItIsRead() {
   )
 }
 
-function Sent({ unreadable }) {
+function Sent({ unreadable, onAgain }) {
   return (
     <div role="status">
       <h2>{unreadable ? 'We have your file, but could not read it' : 'Thank you, your application is in'}</h2>
       {unreadable ? (
-        <p>We could not read the text in it. It may be a scan or a damaged file. The hiring team can see it and may ask you for another copy.</p>
-      ) : <p>We have received your application. A person from the hiring team will be in touch.</p>}
+        <p>We could not read the text in it. It may be a scan or a damaged file. The hiring team can still open it. If you have a PDF or Word file with real text, send that too.</p>
+      ) : <p>We have received your application. A person from the hiring team will be in touch. The next step may be a short chat with an AI, and a person always decides.</p>}
+      {unreadable && <button type="button" onClick={onAgain}>Send another file</button>}
       <p>You can close this page.</p>
     </div>
   )
@@ -71,7 +72,7 @@ export default function Apply({ token }) {
         <section className="paper"><AdvertText text={page.advert} /></section>
         <section className="apply-form" id="apply">
           {!page.open ? <><h2>This job is closed</h2><p>It is no longer taking applications.</p></>
-            : sent ? <Sent unreadable={sent.unreadable} /> : (
+            : sent ? <Sent unreadable={sent.unreadable} onAgain={() => { setSent(null); setFiles([]) }} /> : (
               <form onSubmit={send} noValidate>
                 <h2>Apply</h2>
                 <label>Your name<input value={name} maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)} /></label>

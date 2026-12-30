@@ -55,7 +55,8 @@ def test_the_link_tells_the_candidate_what_happens_before_anything_is_asked(mana
 
     state = visitor.get(chat).json()
 
-    assert state == {"job_title": state["job_title"], "status": "invited", "messages": [], "questions": 3, "question_number": 0}
+    assert state == {"job_title": state["job_title"], "status": "invited", "offer_person": False,
+                     "messages": [], "questions": 3, "question_number": 0}
     assert visitor.get("/api/chat/wrong-token").status_code == 404
 
 

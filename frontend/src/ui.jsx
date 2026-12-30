@@ -2,7 +2,7 @@
 import { useState } from 'react'
 
 export const OUTCOMES = { met: 'Met', 'not met': 'Not met', unclear: 'Unclear' }
-export const GROUPS = { met: 'All must-haves met', check: 'Needs checking', not_met: 'A must-have not met' }
+export const GROUPS = { met: 'Must-haves met so far', check: 'Needs checking', not_met: 'A must-have not met' }
 export const SUGGESTED = { offer: ['Go ahead to an offer', 'met'], check: ['Check first', 'unclear'], no: ['Do not go ahead', 'not-met'] }
 export const cap = (text) => text && text[0].toUpperCase() + text.slice(1)
 export const when = (time) => new Date(time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })

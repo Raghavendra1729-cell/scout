@@ -5,7 +5,7 @@ export default function Welcome({ questions }) {
       <h2>You are talking to an AI, not a person</h2>
       <p>
         {questions ? `There ${questions === 1 ? 'is 1 question' : `are ${questions} questions`}` : 'There are a few questions'}, and sometimes a short follow-up.
-        Answer in your own words.
+        Answer in your own words, in any language you like.
       </p>
       <ul>
         <li><strong>A person decides who is hired.</strong> The AI does not.</li>

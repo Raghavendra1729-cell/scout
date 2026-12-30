@@ -40,8 +40,9 @@ def _state(request, token):
         interview = _find(connection, token)
         said = chat.messages(connection, interview["id"])
     # Whether Scout has assessed the answers is not the candidate's business.
+    after = [m["text"] for m in said[max((i for i, m in enumerate(said) if m["sender"] == "candidate"), default=0):]]
     status = "finished" if interview["status"] == "assessed" else interview["status"]
-    return {"job_title": interview["title"], "status": status, "questions": interview["questions"],
+    return {"job_title": interview["title"], "status": status, "offer_person": chat.PERSON_NOTE in after, "questions": interview["questions"],
             # Follow-ups share a number with their main question.
             "question_number": len({m["rule_id"] for m in said if m["sender"] == "scout"}),
             "messages": [{"id": m["id"], "from": m["sender"], "text": m["text"]} for m in said]}

@@ -60,13 +60,16 @@ export default function Chat({ token }) {
     if (chat?.messages.length > 1 || busy === 'send') end.current?.scrollIntoView?.({ block: 'end' })
   }, [chat?.messages.length, busy])
 
+  useEffect(() => { if (chat?.offer_person) setLeaving(true) }, [last]) // they wrote that they want a person
+
   async function act(name, action) {
     setBusy(name)
     setError('')
     try {
-      setChat(await action())
+      const now = await action()
+      setChat(now)
       if (name === 'send') setAnswer('')
-      setLeaving(false)
+      setLeaving(!!now.offer_person && now.status === 'started')
     } catch (problem) {
       setError(problem.message) // the typed answer stays
       if (problem.status === 409) await api.getChat(token).then(setChat).catch(() => {})
