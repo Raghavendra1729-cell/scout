@@ -160,3 +160,14 @@ def test_wording_that_was_refused_is_in_the_record(manager, model):
     seen = checked(manager, job_id)
 
     assert any("had wording refused as unfair: Under 30" in entry for entry in record(manager, model, seen["id"]))
+
+
+def test_entry_numbers_are_left_out_of_the_answer_but_other_numbers_stay(manager, model):
+    candidate_id = rejected(manager, model)
+    model.why = {"recorded": True, "used": [1, 2],
+                 "answer": "Asha decided no (2). The CV was checked first (1, 2), and shows two jobs (2019 to 2021)."}
+
+    answer = ask(manager, candidate_id).json()
+
+    assert answer["answer"] == "Asha decided no. The CV was checked first, and shows two jobs (2019 to 2021)."
+    assert [entry["number"] for entry in answer["entries"]] == [1, 2]

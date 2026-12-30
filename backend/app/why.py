@@ -3,10 +3,12 @@
 The AI only words the answer. Code gathers the entries, and an answer that cites none of them is not used."""
 
 import datetime
+import re
 
 from app import chat, hide, results as grouping
 from app.ai import prompts
 
+NUMBERS = re.compile(r"\s*\(\d+(?:,\s*\d+)*\)")
 NOT_RECORDED = "That is not recorded."
 BETWEEN = "\n\u00a7\u00a7\u00a7\n"  # keeps one free text apart from the next while hiding
 LINE = 700  # characters of one entry given to the AI
@@ -158,6 +160,8 @@ def answer(model, person, question, record):
     used = sorted(set(found["used"]))
     if not (found["recorded"] and used and found["answer"].strip() and all(1 <= n <= len(record) for n in used)):
         return {"recorded": False, "answer": NOT_RECORDED, "entries": []}
-    words = hide.restore(found["answer"].strip().translate(prompts.WRITTEN), markers)
+    # "(14, 15)" in the answer points at our entries. They are listed below it, so the numbers only confuse.
+    words = NUMBERS.sub(lambda m: "" if {int(n) for n in re.findall(r"\d+", m[0])} <= set(used) else m[0], found["answer"].strip())
+    words = hide.restore(words.translate(prompts.WRITTEN), markers)
     # The entries are shown as they are saved, so the answer can be checked against them.
     return {"recorded": True, "answer": words, "entries": [{"number": n, "text": line(record[n - 1])} for n in used]}
