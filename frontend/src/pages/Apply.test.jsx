@@ -10,11 +10,15 @@ test('the applicant sees the advert, is told about AI, and sends a CV', async ()
   render(<Apply token="abc" />)
 
   expect(await screen.findByText('We are hiring.')).toBeTruthy()
-  expect(screen.getByText(/AI reads your CV/)).toBeTruthy()
+  // What happens to the name is said as it is: one AI step does read it, to hide it from the one that judges.
+  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    'Code takes out your email, phone number and links.',
+    'One AI step reads your CV only to find your name and address, so they can be hidden too.',
+    'Another AI step gets the CV without them, and compares it with what the job needs.'])
   expect(screen.getByText(/A person decides/)).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Meera' } })
   fireEvent.change(screen.getByLabelText('Email or phone'), { target: { value: 'm@example.com' } })
-  fireEvent.change(screen.getByLabelText('Your CV (PDF, Word or text, up to 5 MB)'), { target: { files: [new File(['x'], 'cv.pdf')] } })
+  fireEvent.change(screen.getByLabelText('Choose your CV'), { target: { files: [new File(['x'], 'cv.pdf')] } })
   fireEvent.submit(screen.getByRole('button', { name: 'Send application' }).closest('form'))
 
   expect(await screen.findByText(/We have received your application/)).toBeTruthy()
@@ -33,7 +37,7 @@ test('a closed job takes no applications', async () => {
 async function fill() {
   fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Meera' } })
   fireEvent.change(screen.getByLabelText('Email or phone'), { target: { value: 'm@example.com' } })
-  fireEvent.change(screen.getByLabelText('Your CV (PDF, Word or text, up to 5 MB)'), { target: { files: [new File(['x'], 'cv.pdf')] } })
+  fireEvent.change(screen.getByLabelText('Choose your CV'), { target: { files: [new File(['x'], 'cv.pdf')] } })
   fireEvent.submit(screen.getByRole('button', { name: 'Send application' }).closest('form'))
 }
 
@@ -51,7 +55,7 @@ test('an error about the last file goes when another file is chosen', async () =
   await fill()
   await screen.findByText('The file is empty.')
 
-  fireEvent.change(screen.getByLabelText('Your CV (PDF, Word or text, up to 5 MB)'), { target: { files: [new File(['y'], 'other.pdf')] } })
+  fireEvent.change(screen.getByLabelText('Choose your CV'), { target: { files: [new File(['y'], 'other.pdf')] } })
 
   expect(screen.queryByText('The file is empty.')).toBeNull()
 })

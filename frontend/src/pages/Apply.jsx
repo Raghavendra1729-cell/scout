@@ -1,13 +1,41 @@
 import { useEffect, useState } from 'react'
 import * as api from '../api.js'
-import { Button, Problem } from '../ui.jsx'
+import DemoNotice from '../DemoNotice.jsx'
+import { AdvertText, Button, FileDrop, Problem } from '../ui.jsx'
+
+/** What an applicant is told about the AI. It is what screen.py really does, in plain words. */
+function HowItIsRead() {
+  return (
+    <div className="how-read">
+      <h3>How your CV is read</h3>
+      <ol className="plain-steps">
+        <li>Code takes out your email, phone number and links.</li>
+        <li>One AI step reads your CV only to find your name and address, so they can be hidden too.</li>
+        <li>Another AI step gets the CV without them, and compares it with what the job needs.</li>
+      </ol>
+      <p><strong>A person decides, not the AI.</strong> Your CV and details are saved for the hiring team.</p>
+    </div>
+  )
+}
+
+function Sent({ unreadable }) {
+  return (
+    <div role="status">
+      <h2>{unreadable ? 'We have your file, but could not read it' : 'Thank you, your application is in'}</h2>
+      {unreadable ? (
+        <p>We could not read the text in it. It may be a scan or a damaged file. The hiring team can see it and may ask you for another copy.</p>
+      ) : <p>We have received your application. A person from the hiring team will be in touch.</p>}
+      <p>You can close this page.</p>
+    </div>
+  )
+}
 
 /** The public apply page. No login: the link is all that is needed. */
 export default function Apply({ token }) {
   const [page, setPage] = useState(null)
   const [name, setName] = useState('')
   const [contact, setContact] = useState('')
-  const [file, setFile] = useState(null)
+  const [files, setFiles] = useState([])
   const [sent, setSent] = useState(null) // the answer to the application, once it is in
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -18,52 +46,44 @@ export default function Apply({ token }) {
 
   async function send(event) {
     event.preventDefault()
-    const missing = [!name.trim() && 'your name', !contact.trim() && 'an email or phone number', !file && 'your CV file'].filter(Boolean)
+    const missing = [!name.trim() && 'your name', !contact.trim() && 'an email or phone number', !files.length && 'your CV file'].filter(Boolean)
     if (missing.length) return setError(`Please add ${new Intl.ListFormat('en-GB').format(missing)}.`)
     setBusy(true)
     setError('')
     try {
-      setSent(await api.sendApplication(token, name, contact, file))
+      setSent(await api.sendApplication(token, name, contact, files[0]))
     } catch (problem) {
       setError(problem.message)
     }
     setBusy(false)
   }
 
-  if (!page) return error ? <Problem>{error}</Problem> : <p>Loading…</p>
+  if (!page) return <main className="public-plain">{error ? <Problem>{error}</Problem> : <p>Loading…</p>}</main>
 
   return (
-    <>
-      <h1>{page.title}</h1>
-      <p className="pasted">{page.advert}</p>
-      {!page.open && <p className="warning">This job is no longer taking applications.</p>}
-      {page.open && sent && (sent.unreadable ? (
-        <p className="verdict check">Thank you. We have received your file, but could not read the text in it. It may be a scan or a damaged file.
-          The hiring team can see it and may ask you for another copy. You can close this page.</p>
-      ) : (
-        <p className="verdict met">Thank you. We have received your application. A person from the hiring team will be in touch. You can close this page.</p>
-      ))}
-      {page.open && !sent && (
-        <section>
-          <form onSubmit={send} noValidate>
-            <h2>Apply</h2>
-            <p className="panel">
-              An AI reads your CV and compares it with the requirements, with your name and contact details hidden from it.
-              A person decides, not the AI. Your CV and details are saved for the hiring team.
-            </p>
-            <label>Your name<input value={name} maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)} /></label>
-            <label>Email or phone<input value={contact} maxLength={200} onChange={(e) => setContact(e.target.value)} /></label>
-            <label>
-              Your CV (PDF, Word or text, up to 5 MB)
-              <input type="file" accept=".pdf,.docx,.txt" onChange={(e) => { setFile(e.target.files[0]); setError('') }} />
-            </label>
-            <Problem>{error}</Problem>
-            <div className="buttons">
-              <Button className="wide" busy={busy} working="Sending…">Send application</Button>
-            </div>
-          </form>
+    <main className="apply">
+      <header>
+        <DemoNotice />
+        <h1>{page.title}</h1>
+        {page.open && !sent && <a className="button" href="#apply">Apply now</a>}
+      </header>
+      <div className="apply-columns">
+        <section className="paper"><AdvertText text={page.advert} /></section>
+        <section className="apply-form" id="apply">
+          {!page.open ? <><h2>This job is closed</h2><p>It is no longer taking applications.</p></>
+            : sent ? <Sent unreadable={sent.unreadable} /> : (
+              <form onSubmit={send} noValidate>
+                <h2>Apply</h2>
+                <label>Your name<input value={name} maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)} /></label>
+                <label>Email or phone<input value={contact} maxLength={200} onChange={(e) => setContact(e.target.value)} /></label>
+                <FileDrop label="Choose your CV" hint="PDF, Word or text, up to 5 MB" files={files} onFiles={(chosen) => { setFiles(chosen); setError('') }} />
+                <Problem>{error}</Problem>
+                <Button className="wide" busy={busy} working="Sending…">Send application</Button>
+                <HowItIsRead />
+              </form>
+            )}
         </section>
-      )}
-    </>
+      </div>
+    </main>
   )
 }

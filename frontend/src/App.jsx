@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from './api.js'
-import DemoNotice from './DemoNotice.jsx'
 import Apply from './pages/Apply.jsx'
 import Candidate from './pages/Candidate.jsx'
 import Chat from './pages/Chat.jsx'
@@ -13,14 +12,7 @@ import Sidebar from './shell/Sidebar.jsx'
 export default function App() {
   // A candidate's or applicant's link: no name, no manager pages.
   const [, kind, token] = window.location.pathname.match(/^\/(chat|apply)\/([\w-]+)$/) ?? []
-  if (token) {
-    return (
-      <div className="old">
-        <DemoNotice />
-        <main className="narrow">{kind === 'chat' ? <Chat token={token} /> : <Apply token={token} />}</main>
-      </div>
-    )
-  }
+  if (token) return kind === 'chat' ? <Chat token={token} /> : <Apply token={token} />
   return <ManagerApp />
 }
 
@@ -64,7 +56,7 @@ function ManagerApp() {
   }
 
   if (name === undefined) return <p className="loading">Loading…</p>
-  if (name === null) return <div className="old"><Login onLogin={setName} /></div>
+  if (name === null) return <Login onLogin={setName} />
 
   const jobId = Number(path.match(/^\/jobs\/(\d+)$/)?.[1]) || null
   const candidateId = Number(path.match(/^\/candidates\/(\d+)$/)?.[1]) || null

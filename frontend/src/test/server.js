@@ -10,7 +10,7 @@ export function fakeServer(routes) {
     calls.push({ key, body })
     const route = routes[key]
     if (!route) throw new Error(`no fake for ${key}`)
-    const [status, answer] = typeof route === 'function' ? route(body) : route
+    const [status, answer] = await (typeof route === 'function' ? route(body) : route)
     return new Response(JSON.stringify(answer), { status })
   })
   return calls

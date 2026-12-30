@@ -92,3 +92,20 @@ test('the candidate sees which question they are on, and when the answer is near
   fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'a'.repeat(1900) } })
   expect(screen.getByText('100 characters left.')).toBeTruthy()
 })
+
+test('while the answer is being read it is on screen already, with a typing sign', async () => {
+  let done
+  fakeServer({ 'GET /api/chat/abc': [200, asked], 'POST /api/chat/abc/answer': () => new Promise((resolve) => { done = resolve }) })
+  render(<Chat token="abc" />)
+  fireEvent.change(await screen.findByLabelText('Your answer'), { target: { value: 'Salesforce.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+  expect((await screen.findByText('The AI is reading your answer')).closest('[role=status]')).toBeTruthy()
+  expect(screen.getByText('Salesforce.')).toBeTruthy()
+  done([503, { detail: 'The AI service did not answer. Try again.' }])
+
+  // Nothing typed is lost when it fails.
+  expect(await screen.findByText('The AI service did not answer. Try again.')).toBeTruthy()
+  expect(screen.getByLabelText('Your answer').value).toBe('Salesforce.')
+  expect(screen.queryByText('The AI is reading your answer')).toBeNull()
+})

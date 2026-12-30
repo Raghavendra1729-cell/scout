@@ -6,6 +6,6 @@ import './styles/shell.css'
 import './styles/home.css'
 import './styles/candidate.css'
 import './styles/job.css'
-import './styles/old.css'
+import './styles/public.css'
 
 createRoot(document.getElementById('root')).render(<App />)

@@ -20,7 +20,6 @@
 .side-demo { font-size: 0.875rem; line-height: 1.4; margin: 0 0.6rem; padding-top: 0.9rem; border-top: 1px solid rgb(255 255 255 / 0.4); }
 .stage { min-width: 0; }
 .stage > .loading { padding: 2rem; }
-.old { min-height: 100dvh; }
 
 @media (max-width: 60rem) {
   .shell { display: block; }

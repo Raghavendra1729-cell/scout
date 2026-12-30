@@ -1,8 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
 import * as api from '../api.js'
+import DemoNotice from '../DemoNotice.jsx'
 import { Button, Problem } from '../ui.jsx'
+import AnswerBox from './chat/AnswerBox.jsx'
+import AskForPerson from './chat/AskForPerson.jsx'
+import Messages from './chat/Messages.jsx'
+import Welcome from './chat/Welcome.jsx'
 
-const show = (element) => element?.scrollIntoView?.({ block: 'nearest' })
+const CLOSED = {
+  finished: ['That was the last question. Thank you.', 'A person from the hiring team will read your answers. You can close this page.'],
+  'wants person': ['The chat is closed.', 'Understood. A person from the hiring team will get in touch.'],
+}
+
+function Head({ chat }) {
+  const { question_number: number, questions } = chat
+  return (
+    <header>
+      <DemoNotice />
+      <div className="chat-head">
+        <h1>Interview for {chat.job_title}</h1>
+        {chat.status === 'started' && <p>You are talking to an AI</p>}
+      </div>
+      {chat.status === 'started' && number > 0 && (
+        <div className="chat-progress">
+          <p>{`Question ${number} of ${questions}`}</p>
+          <div aria-hidden="true">{Array.from({ length: questions }, (_, i) => <span key={i} className={i < number ? 'on' : undefined} />)}</div>
+        </div>
+      )}
+    </header>
+  )
+}
 
 /** The candidate's page. No name or login: the link itself is the key. */
 export default function Chat({ token }) {
@@ -13,6 +40,7 @@ export default function Chat({ token }) {
   const [busy, setBusy] = useState('') // '', 'start', 'send' or 'person'
   const [leaving, setLeaving] = useState(false) // asked for a person, not yet confirmed
   const end = useRef(null)
+  const last = chat?.messages.at(-1)?.id
 
   useEffect(() => {
     api.getChat(token).then((found) => {
@@ -24,13 +52,13 @@ export default function Chat({ token }) {
   }, [token])
 
   useEffect(() => {
-    if (chat) sessionStorage.setItem(saved, JSON.stringify({ to: chat.messages.at(-1)?.id, text: answer }))
+    if (chat) sessionStorage.setItem(saved, JSON.stringify({ to: last, text: answer }))
   }, [answer])
 
-  // Keep the newest question in sight.
+  // Keep the newest words in sight.
   useEffect(() => {
-    if (chat?.messages.length > 1) end.current?.scrollIntoView?.({ block: 'end' })
-  }, [chat?.messages.length])
+    if (chat?.messages.length > 1 || busy === 'send') end.current?.scrollIntoView?.({ block: 'end' })
+  }, [chat?.messages.length, busy])
 
   async function act(name, action) {
     setBusy(name)
@@ -46,82 +74,33 @@ export default function Chat({ token }) {
     setBusy('')
   }
 
-  function send(event) {
-    event.preventDefault()
+  function send() {
     if (!answer.trim()) return setError('Write an answer first.')
-    act('send', () => api.sendAnswer(token, answer, chat.messages.at(-1).id))
+    act('send', () => api.sendAnswer(token, answer, last))
   }
 
-  if (!chat) return error ? <Problem>{error}</Problem> : <p>Loading…</p>
+  if (!chat) return <main className="public-plain">{error ? <Problem>{error}</Problem> : <p>Loading…</p>}</main>
 
-  // It closes the chat for good, so it is asked twice.
-  const person = leaving ? (
-    <div className="panel" ref={show}>
-      <p>This closes the chat. A person from the hiring team will get in touch instead.</p>
-      <div className="buttons">
-        <Button type="button" busy={busy === 'person'} onClick={() => act('person', () => api.askForPerson(token))}>Yes, ask for a person</Button>
-        <button type="button" className="quiet" onClick={() => setLeaving(false)}>Keep chatting</button>
-      </div>
-    </div>
-  ) : (
-    <p>
-      <button type="button" className="plain" disabled={!!busy} onClick={() => setLeaving(true)}>Ask for a person instead</button>
-    </p>
+  const askForPerson = <button type="button" className="plain" disabled={!!busy} onClick={() => setLeaving(true)}>Ask for a person instead</button>
+  const confirm = leaving && (
+    <AskForPerson busy={busy === 'person'} onYes={() => act('person', () => api.askForPerson(token))} onNo={() => setLeaving(false)} />
   )
+  const closed = CLOSED[chat.status]
 
   return (
-    <>
-      <h1>Interview for {chat.job_title}</h1>
-
-      {chat.status === 'invited' && (
-        <>
-          <p><strong>You are talking to an AI, not a person.</strong></p>
-          <p>
-            {chat.questions ? `There are ${chat.questions} questions` : 'There are a few questions'}, and sometimes a short follow-up.
-            Answer in your own words.
-          </p>
-          <ul>
-            <li>Your answers are saved word for word, with the time, and shown to the hiring team.</li>
-            <li>They are sent to an AI model service to be read.</li>
-            <li>A person decides who is hired. The AI does not.</li>
-            <li>You can ask for a person instead, now or at any point.</li>
-            <li>You can close this page and come back: it continues from where you stopped.</li>
-          </ul>
-          <Problem>{error}</Problem>
-          <div className="buttons">
-            <Button type="button" className="wide" busy={busy === 'start'} working="Starting…" onClick={() => act('start', () => api.startChat(token))}>Start</Button>
-          </div>
-          {person}
-        </>
-      )}
-
-      {chat.messages.map((message) => (
-        <div key={message.id} className={message.from === 'scout' ? 'bubble' : 'bubble mine'}>
-          <span className="who">{message.from === 'scout' ? 'AI interviewer' : 'You'}</span>
-          <span className="pasted">{message.text}</span>
-        </div>
-      ))}
-
-      {chat.status === 'started' && (
-        <form onSubmit={send}>
-          {chat.question_number > 0 && <p className="hint">{`Question ${chat.question_number} of ${chat.questions}`}</p>}
-          <label>
-            Your answer
-            <textarea rows="3" maxLength={2000} value={answer} onChange={(e) => setAnswer(e.target.value)} />
-          </label>
-          {answer.length >= 1800 && <p className="hint">{`${2000 - answer.length} characters left.`}</p>}
-          <Problem>{error}</Problem>
-          <div className="buttons">
-            <Button busy={busy === 'send'} working="Sending…">Send</Button>
-          </div>
-          {person}
-        </form>
-      )}
-      <div ref={end} />
-
-      {chat.status === 'finished' && <p className="verdict met">That was the last question. Thank you. A person from the hiring team will read your answers. You can close this page.</p>}
-      {chat.status === 'wants person' && <p className="verdict met">Understood. A person from the hiring team will get in touch. The chat is closed.</p>}
-      {chat.status !== 'invited' && chat.status !== 'started' && <Problem>{error}</Problem>}
-    </>
+    <main className="chat">
+      <Head chat={chat} />
+      <div className="chat-scroll">
+        {chat.status === 'invited' ? <Welcome questions={chat.questions} /> : <Messages messages={chat.messages} sending={busy === 'send' ? answer : null} />}
+        <div ref={end} />
+      </div>
+      <footer>
+        {closed ? <div role="status"><h2>{closed[0]}</h2><p>{closed[1]}</p></div> : confirm || (chat.status === 'invited' ? (
+          <Button type="button" className="wide" busy={busy === 'start'} working="Starting…" onClick={() => act('start', () => api.startChat(token))}>Start</Button>
+        ) : <AnswerBox answer={answer} sending={busy === 'send'} onChange={setAnswer} onSend={send} />)}
+        <Problem>{error}</Problem>
+        {!closed && !leaving && askForPerson}
+      </footer>
+    </main>
   )
 }
