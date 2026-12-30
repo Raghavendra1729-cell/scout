@@ -65,7 +65,7 @@ words such as "not" from the evidence, and a short "yes" to one question could h
 
 - **One-word skills were thrown away.** With "Tally" on its own line in a skills list, the AI quoted just that word, and code
   refused it as too short to be proof. The rule became unclear. Curly quotes and long dashes caused the same. Found by a code
-  review, fixed, and tried with 12 new CVs: all as expected.
+  review, fixed, and tried with 3 new CVs, 2 of them with such lists: all as expected.
 - **Scout asked about languages twice and forgot the first answer.** Two rules were about languages, and each was judged on its
   own question only. Now the whole chat counts for every rule, and the AI sees earlier answers before it asks more. The same
   chat went from 13 questions to 10, and both rules came out right.
