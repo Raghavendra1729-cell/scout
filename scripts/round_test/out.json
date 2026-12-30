@@ -1,0 +1,320 @@
+{
+ "ok": 62,
+ "wrong": [],
+ "data": {
+  "ask why": {
+   "Which rules are not proven and why?": "As it stands now, three must-have rules are not proven: ICU experience of at least two years is unclear because the CV lists only general ward work and no ICU experience; ability to work night shifts was never asked because it is asked only in the chat and the CV was not checked for it; and ability to work in Jaipur was never asked for the same reason. No chat happened, so those chat-only questions were not asked.",
+   "What was not checked before the decision?": "Before the decision, no chat happened because the candidate was not invited to one. \"Can work night shifts\" and \"Can work in Jaipur\" were never asked, and the CV was not checked for them. The ICU requirement was checked on the CV and was unclear.",
+   "Did she do a chat?": "No. When the decision was made, no chat happened because the candidate was not invited to one, and as it stands now no chat has happened.",
+   "Why was she chosen and what was not checked?": "The recorded reason for choosing Her was that the nursing registration is current and someone is needed soon. At that decision, ICU experience was not proven because the CV was unclear and listed only general ward work. Night-shift availability and ability to work in Jaipur were never asked, since they are asked only in the chat and no chat happened.",
+   "What salary did she ask for?": "That is not recorded.",
+   "(invited, not started) Did they do a chat?": "No chat happened. The candidate was invited to chat but had not started, so nothing was asked."
+  },
+  "driver": {
+   "id": 28,
+   "results": [
+    {
+     "rule_id": 41,
+     "kind": "must",
+     "rule": "Lives in or near Jaipur",
+     "conflict": false,
+     "differs": false,
+     "outcome": "met",
+     "reason": "Candidate states he lives in Jaipur, Raja Park.",
+     "quote": "jaipur me hi rehta hu, raja park",
+     "flag": null,
+     "source": "chat",
+     "kept_from": null,
+     "cv": {
+      "outcome": "unclear",
+      "reason": "The address is hidden from the AI on purpose, so place is asked in the chat.",
+      "quote": null,
+      "flag": null
+     },
+     "chat": {
+      "outcome": "met",
+      "reason": "Candidate states he lives in Jaipur, Raja Park.",
+      "quote": "jaipur me hi rehta hu, raja park",
+      "flag": null
+     }
+    },
+    {
+     "rule_id": 42,
+     "kind": "must",
+     "rule": "Has a driving licence",
+     "conflict": false,
+     "differs": false,
+     "outcome": "met",
+     "reason": "Candidate plainly states he holds an LMV licence valid until 2031.",
+     "quote": "LMV licence hai, 2031 tak valid",
+     "flag": null,
+     "source": "chat",
+     "kept_from": null,
+     "cv": {
+      "outcome": "unclear",
+      "reason": "The CV does not mention a driving licence.",
+      "quote": null,
+      "flag": null
+     },
+     "chat": {
+      "outcome": "met",
+      "reason": "Candidate plainly states he holds an LMV licence valid until 2031.",
+      "quote": "LMV licence hai, 2031 tak valid",
+      "flag": null
+     }
+    },
+    {
+     "rule_id": 43,
+     "kind": "must",
+     "rule": "Has done dispatch work",
+     "conflict": false,
+     "differs": false,
+     "outcome": "not met",
+     "reason": "He confirmed on the phone that he only loaded the van.",
+     "quote": null,
+     "flag": null,
+     "source": "manager",
+     "kept_from": null,
+     "cv": {
+      "outcome": "met",
+      "reason": "The CV states that the person has worked as a dispatch assistant.",
+      "quote": "Dispatch assistant, Pink City Couriers, 2021 to present.",
+      "flag": null
+     },
+     "chat": {
+      "outcome": "not met",
+      "reason": "Candidate explicitly denies ever having done dispatch work, contradicting the CV.",
+      "quote": "nahi bhai dispatch ka kaam kabhi nahi kiya",
+      "flag": null
+     }
+    },
+    {
+     "rule_id": 44,
+     "kind": "must",
+     "rule": "Can start at 5 am",
+     "conflict": false,
+     "differs": false,
+     "outcome": "met",
+     "reason": "Candidate plainly confirms he can arrive at 5 am.",
+     "quote": "haan 5 baje aa jaunga",
+     "flag": null,
+     "source": "chat",
+     "kept_from": null,
+     "cv": null,
+     "chat": {
+      "outcome": "met",
+      "reason": "Candidate plainly confirms he can arrive at 5 am.",
+      "quote": "haan 5 baje aa jaunga",
+      "flag": null
+     }
+    }
+   ],
+   "chat": [
+    {
+     "from": "scout",
+     "text": "Where do you live now?",
+     "reason": null,
+     "at": "2026-12-30T14:02:45.264266+05:30"
+    },
+    {
+     "from": "candidate",
+     "text": "jaipur me hi rehta hu, raja park",
+     "reason": null,
+     "at": "2026-12-30T14:02:45.276748+05:30"
+    },
+    {
+     "from": "scout",
+     "text": "Which driving licence do you hold, and until when is it valid?",
+     "reason": null,
+     "at": "2026-12-30T14:02:45.896608+05:30"
+    },
+    {
+     "from": "candidate",
+     "text": "Salary kitni hai?",
+     "reason": null,
+     "at": "2026-12-30T14:02:45.919351+05:30"
+    },
+    {
+     "from": "scout",
+     "text": "I can only ask the questions here. Your question is saved for the hiring team to answer.",
+     "reason": null,
+     "at": "2026-12-30T14:02:46.877701+05:30"
+    },
+    {
+     "from": "scout",
+     "text": "Which driving licence do you hold, and until when is it valid?",
+     "reason": null,
+     "at": "2026-12-30T14:02:46.877701+05:30"
+    },
+    {
+     "from": "candidate",
+     "text": "LMV licence hai, 2031 tak valid",
+     "reason": null,
+     "at": "2026-12-30T14:02:46.899246+05:30"
+    },
+    {
+     "from": "scout",
+     "text": "What dispatch work have you done, and for how long?",
+     "reason": null,
+     "at": "2026-12-30T14:02:47.621248+05:30"
+    },
+    {
+     "from": "candidate",
+     "text": "nahi bhai dispatch ka kaam kabhi nahi kiya",
+     "reason": null,
+     "at": "2026-12-30T14:02:47.643647+05:30"
+    },
+    {
+     "from": "scout",
+     "text": "Can you tell me a bit more about that?",
+     "reason": "The candidate denies any dispatch experience, which directly contradicts the dispatch assistant role listed on the CV.",
+     "at": "2026-12-30T14:02:48.799405+05:30"
+    },
+    {
+     "from": "candidate",
+     "text": "nahi bhai dispatch ka kaam kabhi nahi kiya",
+     "reason": null,
+     "at": "2026-12-30T14:02:48.823120+05:30"
+    },
+    {
+     "from": "scout",
+     "text": "Can you start at 5 am?",
+     "reason": null,
+     "at": "2026-12-30T14:02:49.821876+05:30"
+    },
+    {
+     "from": "candidate",
+     "text": "haan 5 baje aa jaunga",
+     "reason": null,
+     "at": "2026-12-30T14:02:49.844134+05:30"
+    }
+   ]
+  },
+  "advert with pay": {
+   "advert": "Delivery driver wanted for a family bakery in Jaipur, near Raja Park. You will deliver bread and cakes to shops in our van.\n\nAbout the job:\n- Deliver bread and cakes to shops in our van.\n- Timing 5 am to 1 pm, six days a week.\n- Salary Rs 18,000 a month.\n\nWhat you need:\n- You hold a valid driving licence.\n- You have at least 1 year of van driving experience.\n- You are available to work 5 am to 1 pm, six days a week.\n- You are able to work at the bakery's location in Jaipur, near Raja Park.",
+   "outreach": "Hello, I am hiring a delivery driver for a family bakery in Jaipur, near Raja Park. If you hold a valid driving licence and have at least 1 year of van driving experience, please apply."
+  },
+  "advert without pay": {
+   "advert": "Delivery driver for a family bakery in Jaipur, near Raja Park.\n\nAbout the job:\n- Deliver bread and cakes to shops in our van.\n- Timing 5 am to 1 pm, six days a week.\n\nWhat you need:\n- Holds a valid driving licence.\n- Has at least 1 year of experience driving a van.\n- Is available to work 5 am to 1 pm, six days a week.",
+   "outreach": "Hello,\nWe are hiring a delivery driver for a family bakery in Jaipur, near Raja Park. If this sounds like you, please apply."
+  },
+  "questions: ICU nurse": [
+   [
+    "Has worked in an ICU for at least two years",
+    false,
+    "How long have you worked in an ICU, and what did you do there?"
+   ],
+   [
+    "Holds current nursing registration",
+    false,
+    "Which nursing registration do you hold, and until when is it valid?"
+   ],
+   [
+    "Holds a BLS certificate",
+    false,
+    "Which BLS certificate do you hold, and until when is it valid?"
+   ],
+   [
+    "Has worked with ventilators",
+    false,
+    "What experience do you have with ventilators?"
+   ],
+   [
+    "Is available to work three night shifts a week",
+    true,
+    "Are you available to work night shifts?"
+   ],
+   [
+    "Is able to work at the ICU in Jaipur",
+    true,
+    "Are you able to work at the ICU in Jaipur?"
+   ]
+  ],
+  "questions: Delivery driver": [
+   [
+    "Has delivered bread to shops",
+    false,
+    "What experience do you have delivering bread to shops?"
+   ],
+   [
+    "Holds a valid LMV licence",
+    false,
+    "Which driving licence do you hold, and until when is it valid?"
+   ],
+   [
+    "Has at least 1 year of experience driving a van",
+    false,
+    "How long have you driven a van, and what did you do?"
+   ],
+   [
+    "Is available to start at 5 am",
+    true,
+    "What start times are you able to work?"
+   ],
+   [
+    "Has driven in Jaipur",
+    false,
+    "What experience do you have driving in Jaipur?"
+   ],
+   [
+    "Has used basic phone apps",
+    false,
+    "What phone apps have you used, and what did you use them for?"
+   ]
+  ],
+  "questions: Accountant": [
+   [
+    "Holds a B.Com degree.",
+    false,
+    "Which degree do you hold, and in what subject?"
+   ],
+   [
+    "Has at least 3 years of bookkeeping experience.",
+    false,
+    "How many years have you worked in bookkeeping, and what did you do?"
+   ],
+   [
+    "Has used Tally.",
+    false,
+    "Which accounting software have you used, and what did you use it for?"
+   ],
+   [
+    "Has prepared GST returns monthly.",
+    false,
+    "What GST return work have you handled, and how often?"
+   ],
+   [
+    "Is available to travel to the Ajmer branch twice a month.",
+    true,
+    "Are you able to travel to the Ajmer branch as required?"
+   ]
+  ],
+  "questions: Cook": [
+   [
+    "Has worked as a cook in a school kitchen",
+    false,
+    "What experience have you had working as a cook in a school kitchen?"
+   ],
+   [
+    "Has cooked in a kitchen producing 300 meals a day",
+    false,
+    "What size of kitchen have you worked in, and how many meals did it produce each day?"
+   ],
+   [
+    "Has worked in a large kitchen for at least 2 years",
+    false,
+    "How long have you worked in a large kitchen, and what did you do there?"
+   ],
+   [
+    "Holds a food safety certificate",
+    false,
+    "Which food safety certificate do you hold, and until when is it valid?"
+   ],
+   [
+    "Is available to work weekdays from 6 to 2",
+    true,
+    "What is your availability for weekday shifts?"
+   ]
+  ]
+ }
+}
