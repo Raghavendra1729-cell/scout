@@ -3,6 +3,7 @@
 import io
 
 from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
 from psycopg.types.json import Jsonb
 
 from app import db, events, rules, sample
@@ -10,9 +11,6 @@ from app.routes.candidates import add_cv
 from app.routes.manager import Manager
 
 router = APIRouter(prefix="/api/sample")
-# A blank one-page PDF, standing in for a scan. Each object starts its own line, or the reader cannot find them.
-BLANK_PDF = (b"%PDF-1.4\n1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n2 0 obj\n<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n"
-             b"3 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>\nendobj\ntrailer\n<</Root 1 0 R>>\n%%EOF")
 
 
 def _make(state, actor, replace):
@@ -37,7 +35,7 @@ def _make(state, actor, replace):
             connection.execute(
                 """insert into drafts (job_id, kind, text, terms, approved_by, approved_at)
                    values (%s, %s, %s, %s, %s, now())""", [job_id, kind, text, Jsonb({"rules_version": 1}), actor])
-    files = [(name, text.encode()) for name, text in sample.CVS.items()] + [(sample.SCAN, BLANK_PDF)]
+    files = [(name, text.encode()) for name, text in sample.CVS.items()] + [(sample.SCAN, sample.SCAN_FILE.read_bytes())]
     for name, data in files:
         add_cv(state, job_id, actor, UploadFile(io.BytesIO(data), filename=name))
     state.wake.set()
@@ -52,3 +50,9 @@ def open_sample(name: Manager, request: Request):
 @router.post("/reset", status_code=201)
 def reset_sample(name: Manager, request: Request):
     return {"id": _make(request.app.state, name, replace=True)}
+
+
+@router.get("/scan")
+def scan(name: Manager):
+    """The made-up scan, so that whoever tries the sample can read it and type its text."""
+    return FileResponse(sample.SCAN_FILE, media_type="application/pdf")

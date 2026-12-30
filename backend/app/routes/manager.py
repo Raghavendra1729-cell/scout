@@ -138,10 +138,10 @@ def home(name: Manager, request: Request):
     with _connect(request) as connection:
         for job in connection.execute("select id, title, is_sample from jobs where not archived order by id desc").fetchall():
             approved = rules.versions(connection, job["id"])
-            sample_id = job["id"] if job.pop("is_sample") else sample_id
+            sample_id = job["id"] if job["is_sample"] else sample_id
             jobs.append(job | {"version": approved[0]["number"] if approved else None})
-        found = waiting.items(connection)
-    return {"waiting": found, "jobs": jobs, "sample_id": sample_id}
+        found, counts = waiting.items(connection)
+    return {"waiting": found, "jobs": [job | counts[job["id"]] for job in jobs], "sample_id": sample_id}
 
 
 @router.post("/jobs", status_code=201)

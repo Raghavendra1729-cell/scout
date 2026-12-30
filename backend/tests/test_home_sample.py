@@ -57,6 +57,62 @@ def test_with_nothing_unclear_or_nothing_to_ask_the_decision_is_next(manager, mo
     assert waiting(manager) == ["Meera Nair: ready for your decision"] * 2
 
 
+def test_someone_who_failed_a_must_have_is_to_be_decided_and_can_still_be_invited(manager, model):
+    model.answers = {"R1": ("not_met", TARGET)}  # the second rule is unclear, and there is a question for it
+    seen = checked(manager, make_job(manager, ASKABLE))
+
+    assert waiting(manager) == ["Meera Nair: ready for your decision"]
+    assert manager.post(f"/api/candidates/{seen['id']}/invite").status_code == 201  # still the manager's choice
+
+
+def test_a_missing_good_to_have_does_not_skip_the_chat(manager, model):
+    model.answers = {"R1": ("met", TARGET), "R2": ("unclear", ""), "R3": ("not_met", TARGET)}
+    checked(manager, make_job(manager, [*ASKABLE, {"kind": "good", "text": "Has sold software", "question": "Which?"}]))
+
+    assert waiting(manager) == ["Meera Nair: invite to chat"]
+
+
+def test_home_counts_the_cvs_of_each_job_and_how_many_are_done(manager):
+    seen = checked(manager)
+    empty = make_job(manager)
+    jobs = lambda: {job["id"]: (job["cvs"], job["done"]) for job in manager.get("/api/home").json()["jobs"]}
+    assert jobs() == {seen["job_id"]: (1, 0), empty: (0, 0)}
+
+    decide(manager, seen["id"], "no", "No software sales.")
+    assert jobs()[seen["job_id"]] == (1, 0)  # decided, but nobody told them yet
+    manager.post(f"/api/candidates/{seen['id']}/letter", json={})
+    letter = detail(manager, seen["id"])["letter"]["id"]
+    manager.post(f"/api/letters/{letter}/approve")
+    manager.post(f"/api/letters/{letter}/sent")
+
+    assert jobs()[seen["job_id"]] == (1, 1)
+
+
+def test_the_word_sample_stays_out_of_what_an_applicant_reads(manager, visitor):
+    job_id = manager.post("/api/sample").json()["id"]
+    work(manager)
+    job = job_of(manager, job_id)
+    assert manager.get("/api/home").json()["jobs"][0]["is_sample"] is True  # the manager is still told
+
+    person = listing(manager, job_id)["candidates"][0]["id"]
+    decide(manager, person, "yes", "Has led shifts.")
+    manager.post(f"/api/candidates/{person}/letter", json={"company": "Corner Cafe Group"})
+    chat = manager.post(f"/api/candidates/{person}/invite").json()["path"]
+    read = [detail(manager, person)["letter"]["text"], job["advert"]["advert"], job["advert"]["outreach"],
+            visitor.get(f"/api{job['advert']['apply_path']}").json()["title"], visitor.get(f"/api{chat}").json()["job_title"]]
+
+    assert "position of Cafe shift supervisor at Corner Cafe Group" in read[0]
+    assert not [text for text in read if "sample" in text.lower()]
+
+
+def test_the_sample_scan_can_be_opened_so_its_text_can_be_typed(manager, visitor):
+    answer = manager.get("/api/sample/scan")
+
+    assert answer.status_code == 200 and answer.headers["content-type"] == "application/pdf"
+    assert answer.content[:4] == b"%PDF" and len(answer.content) > 5000  # a picture of a page, not a blank
+    assert visitor.get("/api/sample/scan").status_code == 401
+
+
 def test_after_the_chat_what_is_still_unclear_is_for_the_manager_to_decide(manager, visitor, model):
     seen, link = interviewed(manager, model)
 

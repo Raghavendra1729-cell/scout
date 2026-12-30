@@ -5,10 +5,15 @@ from app.routes.candidates import latest_screening
 from app.routes.letters import latest as latest_letter
 
 
+DONE = ("offer sent", "rejection sent")
+
+
 def items(connection):
-    found = []
+    """(what waits for the manager, {job id: {"cvs": how many, "done": how many were told yes or no}})."""
+    found, counts = [], {}
     for job in connection.execute("select id, title from jobs where not archived order by id desc").fetchall():
         approved = rules.versions(connection, job["id"])
+        count = counts[job["id"]] = {"cvs": 0, "done": 0}
 
         def add(what, who=None, candidate_id=None):
             found.append({"job_id": job["id"], "candidate_id": candidate_id, "title": job["title"], "who": who, "what": what})
@@ -22,9 +27,11 @@ def items(connection):
                 "select id, coalesce(applicant_name, name, file_name) as name from candidates where job_id = %s order by id",
                 [job["id"]]).fetchall():
             what, yours = next_step(connection, candidate["id"])
+            count["cvs"] += 1
+            count["done"] += what in DONE
             if yours:
                 add(what, candidate["name"], candidate["id"])
-    return found
+    return found, counts
 
 
 def next_step(connection, candidate_id):
@@ -63,7 +70,9 @@ def next_step(connection, candidate_id):
     if status == "started":
         return "answering the chat now", False
     something_open = to_ask or any(result["outcome"] == "unclear" for result in results)
-    if not status and something_open and _has_questions(connection, screening["rule_version_id"]):
+    # Someone who already failed a must-have goes to the decision. The manager can still choose to invite them.
+    failed = any(result["kind"] == "must" and result["outcome"] == "not met" for result in results)
+    if not status and something_open and not failed and _has_questions(connection, screening["rule_version_id"]):
         return "invite to chat", True
     return "ready for your decision", True
 
