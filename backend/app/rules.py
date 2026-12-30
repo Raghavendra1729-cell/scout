@@ -30,7 +30,8 @@ def versions(connection, job_id):
     ).fetchall()
     for version in found:
         version["rules"] = connection.execute(
-            "select key, kind, text, main_question as question, ask_only as ask from rules where rule_version_id = %s order by id", [version.pop("id")]
+            "select key, kind, text, main_question as question, ask_only as ask from rules"
+            " where rule_version_id = %s order by id", [version.pop("id")]
         ).fetchall()
     return found
 

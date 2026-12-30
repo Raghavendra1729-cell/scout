@@ -2,7 +2,7 @@
 
 import pytest
 
-from app import chat
+from app import chat, follow_ups
 from test_chat import RULES, interviewed, say, scout_said
 from test_screening import detail, rows
 
@@ -18,7 +18,7 @@ MAIN = "Tell me about any team you have led."
     "Have you done it for at least a year?",
 ])
 def test_a_follow_up_that_gives_away_the_answer_is_noticed(question):
-    assert chat.gives_away(question, RULE, MAIN, ["A bit, here and there."])
+    assert follow_ups.gives_away(question, RULE, MAIN, ["A bit, here and there."])
 
 
 @pytest.mark.parametrize("question, said", [
@@ -28,7 +28,7 @@ def test_a_follow_up_that_gives_away_the_answer_is_noticed(question):
     ("Which one was that?", []),
 ])
 def test_words_and_numbers_already_said_may_be_repeated(question, said):
-    assert chat.gives_away(question, RULE, MAIN, said) is None
+    assert follow_ups.gives_away(question, RULE, MAIN, said) is None
 
 
 def test_a_leaking_follow_up_is_replaced_by_a_safe_one(manager, visitor, model, database):
@@ -40,7 +40,7 @@ def test_a_leaking_follow_up_is_replaced_by_a_safe_one(manager, visitor, model, 
     say(visitor, link, "Sometimes.")
 
     said = scout_said(visitor.get(link).json())
-    assert said[1:] == list(chat.SAFE)
+    assert said[1:] == list(follow_ups.SAFE)
     [first, _] = rows(database, "select details, why from events where action = 'follow-up replaced' order by id")
     assert first["details"]["question"] == model.follow_up[0]
 

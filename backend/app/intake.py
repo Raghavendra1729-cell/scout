@@ -7,6 +7,14 @@ from app.ai import prompts
 
 MAX_QUESTIONS = 3
 MAX_RULES = 30
+# Headings of a job description, with nothing after them.
+HEADING = re.compile(
+    r"(?i)(?:about(?: (?:us|you|the \w+(?: \w+)?))?|who we (?:are|want|need)|(?:key |main |your )?(?:responsibilities|duties)"
+    r"|the role|what you(?:'ll| will)? (?:do|bring|need|get)|what we offer|we offer"
+    r"|(?:key |job )?(?:requirements|qualifications|skills)|(?:must|nice|good)[ -](?:to[ -])?haves?"
+    r"|preferred|desirable|essential|benefits|perks|location|how to apply|job (?:description|summary|purpose))\W*")
+# Characters. A shorter line was ended on purpose, a longer one may only have run out of paper.
+WRAPPED = 50
 
 
 def questions(model, job):
@@ -41,22 +49,18 @@ def draft(model, job, asked, answers):
         if not any(earlier["text"].lower() in item["text"].lower() for earlier in refused):
             refused.append(item)
     # A scrap such as "Nice to have:" or "We need a sales executive with" asks for nothing.
-    left_out = [item for item in left_out if key_words(item["text"]) - key_words(job["title"]) and not HEADING.fullmatch(item["text"].strip())]
+    left_out = [item for item in left_out if key_words(item["text"]) - key_words(job["title"])
+                and not HEADING.fullmatch(item["text"].strip())]
     left_out += _missed(job["title"], lines, rules, used, refused + left_out)
     in_a_rule = {lines[number - 1] for number in used if 0 < number <= len(lines)}
     return rules, refused, _answers_once(left_out, answered, rules, in_a_rule)
 
 
-# Headings of a job description, with nothing after them.
-HEADING = re.compile(r"(?i)(?:about(?: (?:us|you|the \w+(?: \w+)?))?|who we (?:are|want|need)|(?:key |main |your )?(?:responsibilities|duties)|the role"
-                     r"|what you(?:'ll| will)? (?:do|bring|need|get)|what we offer|we offer|(?:key |job )?(?:requirements|qualifications|skills)"
-                     r"|(?:must|nice|good)[ -](?:to[ -])?haves?|preferred|desirable|essential|benefits|perks|location|how to apply"
-                     r"|job (?:description|summary|purpose))\W*")
-WRAPPED = 50  # characters. A shorter line was ended on purpose, a longer one may only have run out of paper
 
 
 def _unwrap(description):
-    """Joins a line that a PDF only broke because the page ended there: long, no full stop, and the next goes on in small letters."""
+    """Joins a line that a PDF only broke because the page ended there: it is long, has no full stop,
+    and the next one goes on in small letters."""
     joined = []
     for line in description.splitlines():
         line = line.strip()
@@ -92,7 +96,8 @@ def key_words(text):
 
 
 def _answers_once(left_out, answered, rules, in_a_rule):
-    """Scout's own questions are not lines of the job. The manager's answer is shown instead, once, if the rules do not cover it."""
+    """Scout's own questions are not lines of the job. The manager's answer is shown instead, once,
+    if the rules do not cover it."""
     in_rules = key_words(" ".join(f"{rule['text']} {rule['question'] or ''}" for rule in rules))
     kept, seen = [], set()
     for item in left_out:

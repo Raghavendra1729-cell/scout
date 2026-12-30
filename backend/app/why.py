@@ -5,7 +5,7 @@ The AI only words the answer. Code gathers the entries, and an answer that cites
 import datetime
 import re
 
-from app import chat, hide, results as grouping
+from app import hide, mask, results as grouping
 from app.ai import prompts
 
 NUMBERS = re.compile(r"\s*\(\d+(?:,\s*\d+)*\)")
@@ -39,73 +39,82 @@ def line(pieces):
 
 def entries(connection, candidate_id, job_id):
     """Everything saved about the candidate, oldest first. Each entry is a list of pieces."""
-    found = []
+    now = connection.execute("select clock_timestamp() as now").fetchone()["now"]
+    found = [*_events(connection, candidate_id, job_id), *_results(connection, candidate_id), *_messages(connection, candidate_id)]
+    found.sort(key=lambda entry: entry[0])  # entries of the same moment keep their order
+    found += [(now, pieces) for pieces in _now(connection, candidate_id, now)]
+    # Every entry says when, so "when was it decided?" can be answered.
+    return [[at.astimezone(datetime.timezone.utc).strftime("%d %b %Y, %H:%M UTC:"), *pieces] for at, pieces in found]
 
-    def add(at, *pieces):
-        # Every entry says when, so "when was it decided?" can be answered.
-        when = at.astimezone(datetime.timezone.utc).strftime("%d %b %Y, %H:%M UTC:")
-        found.append((at, len(found), [when, *pieces]))
 
+def _events(connection, candidate_id, job_id):
+    """(when, pieces) for each thing somebody did, and after a decision what was known at that time."""
     for event in connection.execute(
             """select actor, action, why, details, created_at from events
                where action <> 'asked why' and (candidate_id = %s or
                      (job_id = %s and candidate_id is null and action in ('job added', 'rules approved', 'rule refused')))
-               order by id""", [candidate_id, job_id]):
+               order by id""", [candidate_id, job_id]).fetchall():
         details = event["details"] or {}
-        what = event["action"]
-        if what == "rules approved":
-            what = f"approved rules version {details.get('version')}"
-        elif what == "decided":
-            what = f"decided {details.get('choice')} on rules version {details.get('rules_version')}"
-        elif what == "rule refused":
-            what = f"had wording refused as unfair: {details.get('text')}"
-        elif what == "conflict settled":
-            what = f"settled a conflict: \"{details.get('rule')}\" is {details.get('outcome')}"
+        what = {
+            "rules approved": f"approved rules version {details.get('version')}",
+            "decided": f"decided {details.get('choice')} on rules version {details.get('rules_version')}",
+            "rule refused": f"had wording refused as unfair: {details.get('text')}",
+            "conflict settled": f"settled a conflict: \"{details.get('rule')}\" is {details.get('outcome')}",
+        }.get(event["action"], event["action"])
         reason = [".  Reason:", Free(event["why"])] if event["why"] else []
-        add(event["created_at"], f"{event['actor']} {what}", *reason)
+        yield event["created_at"], [f"{event['actor']} {what}", *reason]
         if event["action"] == "decided":
-            check = _check(connection, candidate_id, details.get("screening_id"))
-            check["status"] = details.get("check_status") or check["status"]
-            lead = f"When {event['actor']} decided {details.get('choice')}, on rules version {check['version']}:"
-            for pieces in _standing(connection, candidate_id, check, lead, "was", event["created_at"]):
-                add(event["created_at"], *pieces)
-            if details.get("points"):  # as saved with the decision, never worked out again
-                add(event["created_at"], _score(lead, "was", details["score"], details["points"]))
-            if details.get("suggested_why"):
-                add(event["created_at"], _suggested(f"{lead} Scout suggested", details["suggested"], details["suggested_why"]))
+            for pieces in _at_decision(connection, candidate_id, event, details):
+                yield event["created_at"], pieces
 
+
+def _at_decision(connection, candidate_id, event, details):
+    check = _check(connection, candidate_id, details.get("screening_id"))
+    check["status"] = details.get("check_status") or check["status"]
+    lead = f"When {event['actor']} decided {details.get('choice')}, on rules version {check['version']}:"
+    yield from _standing(connection, candidate_id, check, lead, "was", event["created_at"])
+    if details.get("points"):  # as saved with the decision, never worked out again
+        yield [_score(lead, "was", details["score"], details["points"])]
+    if details.get("suggested_why"):
+        yield [_suggested(f"{lead} Scout suggested", details["suggested"], details["suggested_why"])]
+
+
+def _results(connection, candidate_id):
     for result in connection.execute(
             """select res.*, r.text as rule, r.kind, v.number as version, c.markers from results res
                join candidates c on c.id = res.candidate_id
                join rules r on r.id = res.rule_id join rule_versions v on v.id = r.rule_version_id
-               where res.candidate_id = %s order by res.id""", [candidate_id]):
-        proof = [f"Line quoted from the {QUOTED[result['source']]}:", Free(f'"{hide.in_words(grouping.shown_quote(result, result["markers"]))}"')] if result["quote"] else []
-        add(result["created_at"],
-            f"Result from the {SOURCES[result['source']]}, rules version {result['version']}: "
-            f"\"{result['rule']}\" ({'must have' if result['kind'] == 'must' else 'good to have'}) is "
-            f"{result['outcome']}.", Free(result["reason"] or ""), *proof)
+               where res.candidate_id = %s order by res.id""", [candidate_id]).fetchall():
+        proof = []
+        if result["quote"]:
+            quote = hide.in_words(grouping.shown_quote(result, result["markers"]))
+            proof = [f"Line quoted from the {QUOTED[result['source']]}:", Free(f'"{quote}"')]
+        yield result["created_at"], [
+            f"Result from the {SOURCES[result['source']]}, rules version {result['version']}: {_named(result)} is "
+            f"{result['outcome']}.", Free(result["reason"] or ""), *proof]
 
+
+def _messages(connection, candidate_id):
     for message in connection.execute(
             """select m.sender, m.text, m.follow_up_reason, m.created_at from messages m
-               join interviews i on i.id = m.interview_id where i.candidate_id = %s order by m.id""", [candidate_id]):
+               join interviews i on i.id = m.interview_id where i.candidate_id = %s order by m.id""",
+            [candidate_id]).fetchall():
         why = ["(follow-up because:", Free(f"{message['follow_up_reason']})")] if message["follow_up_reason"] else []
-        add(message["created_at"], f"Chat, {'Scout' if message['sender'] == 'scout' else 'the candidate'} wrote:",
-            Free(message["text"]), *why)
+        who = "Scout" if message["sender"] == "scout" else "the candidate"
+        yield message["created_at"], [f"Chat, {who} wrote:", Free(message["text"]), *why]
 
-    found.sort(key=lambda entry: entry[:2])
+
+def _now(connection, candidate_id, now):
+    """How it stands today."""
     check = _check(connection, candidate_id)
     lead = f"As it stands now, on rules version {check['version']}:"
-    now = connection.execute("select clock_timestamp() as now").fetchone()["now"]
-    for pieces in _standing(connection, candidate_id, check, lead, "is", now):
-        add(now, *pieces)
+    yield from _standing(connection, candidate_id, check, lead, "is", now)
     results, to_ask = grouping.current(connection, candidate_id, check)
     if score := grouping.score(results, to_ask):
-        add(now, _score(lead, "is", score["now"], grouping.points(results, to_ask)))
-    last = _last_of_chat(connection, candidate_id, now)
-    if results and last == "chat assessed":
-        now_suggested = grouping.suggest(connection, candidate_id, results, to_ask)
-        add(now, _suggested(f"{lead} Scout suggests", now_suggested["choice"], now_suggested["why"]))
-    return [pieces for _, _, pieces in found]
+        yield [_score(lead, "is", score["now"], grouping.points(results, to_ask))]
+    if results and _last_of_chat(connection, candidate_id, now) == "chat assessed":
+        suggested = grouping.suggest(connection, candidate_id, results, to_ask)
+        yield [_suggested(f"{lead} Scout suggests", suggested["choice"], suggested["why"])]
 
 
 def _check(connection, candidate_id, screening_id=None):
@@ -170,14 +179,14 @@ def answer(model, person, question, record):
     # All the free text is hidden in one go, so each marker means one thing. Hidden before shortening,
     # so that a cut can never leave half a name behind.
     free = [" ".join(piece.split()) for pieces in record for piece in pieces if isinstance(piece, Free)]
-    hidden_free, markers = chat.mask(person, BETWEEN.join(free))
+    hidden_free, markers = mask.mask(person, BETWEEN.join(free))
     hidden_free = hidden_free.split(BETWEEN)
     if len(hidden_free) != max(len(free), 1):  # hiding disturbed the separators: send nothing rather than guess
         return {"recorded": False, "answer": NOT_RECORDED, "entries": []}
     hidden_free = iter(hidden_free)
     shown = [line(next(hidden_free) if isinstance(piece, Free) else piece for piece in pieces)[:LINE] for pieces in record]
     hidden = "\n".join(f"{number}. {text}" for number, text in enumerate(shown, 1))
-    hidden_question, _ = chat.mask(person, question)
+    hidden_question, _ = mask.mask(person, question)
     found = model.ask("ask why", prompts.ASK, prompts.ask_text(hidden_question, hidden.translate(prompts.SHOWN)),
                       prompts.ASK_SHAPE, prompts.ask_ok)
     used = sorted(set(found["used"]))

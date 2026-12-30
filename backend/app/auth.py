@@ -40,4 +40,3 @@ def require_manager(request: Request):
     if name is None:
         raise HTTPException(401, "Please type your name again to continue.")
     return name
-

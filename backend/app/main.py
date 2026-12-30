@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from app import config, rules, screen, worker
 from app.ai.client import Model, ModelError
-from app.routes import advert, candidates, chat, decisions, letters, manager, public, sample
+from app.routes import advert, candidates, chat, decisions, jobs, letters, manager, public, sample
 
 
 def create_app(database_url=None, static_dir=None, session_secret=None, model=None, files_dir=None):
@@ -36,6 +36,7 @@ def create_app(database_url=None, static_dir=None, session_secret=None, model=No
 
     app.include_router(public.router)
     app.include_router(manager.router)
+    app.include_router(jobs.router)
     app.include_router(candidates.router)
     app.include_router(decisions.router)
     app.include_router(chat.router)
@@ -47,7 +48,8 @@ def create_app(database_url=None, static_dir=None, session_secret=None, model=No
     @app.exception_handler(psycopg.DataError)
     @app.exception_handler(UnicodeEncodeError)
     def cannot_save(request, error):
-        return JSONResponse({"detail": "Some of that text has characters that cannot be saved. Remove unusual symbols and try again."}, status_code=422)
+        return JSONResponse({"detail": "Some of that text has characters that cannot be saved. "
+                                       "Remove unusual symbols and try again."}, status_code=422)
 
     @app.exception_handler(RequestValidationError)
     def invalid(request, error):

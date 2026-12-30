@@ -2,7 +2,7 @@
 
 import json
 
-from app import db, why
+from app import answers, db, follow_ups, why
 from test_chat import ANSWERS, GOOD, finish, interviewed
 from test_decisions import decide
 from test_screening import RULES, TARGET, detail, make_job, work
@@ -106,16 +106,11 @@ def test_a_guessed_gender_is_taken_out_of_a_reason():
     assert hide.neutral("He has the licence.") == "The candidate has the licence."
 
 
-def test_a_chat_of_vague_answers_still_ends(manager, visitor, model, database):
-    from app import chat as chat_module
-
+def test_a_chat_of_vague_answers_still_ends(manager, visitor, model, monkeypatch):
     seen, chat = interviewed(manager, model)
     model.follow_up = ("Can you tell me more?", "It was vague.")
-    chat_module_cap, chat_module.MAX_IN_ONE_CHAT = chat_module.MAX_IN_ONE_CHAT, 3
-    try:
-        finish(visitor, model, chat, ["Hm."] * 6, {})  # 3 questions and 3 follow-ups, not 6
-    finally:
-        chat_module.MAX_IN_ONE_CHAT = chat_module_cap
+    monkeypatch.setattr(follow_ups, "MAX_IN_ONE_CHAT", 3)
+    finish(visitor, model, chat, ["Hm."] * 6, {})  # 3 questions and 3 follow-ups, not 6
     assert detail(manager, seen["id"])["chat"]["status"] == "assessed"
 
 
@@ -140,22 +135,18 @@ def answer(visitor, chat, text):
 
 def test_a_follow_up_about_hours_already_asked_is_not_replaced(model):
     """The main question of a rule asked only in the chat says the hours itself, so nothing is given away."""
-    from app import chat as chat_module
-
     rule = {"text": "Can work 8 pm to 8 am, 6 nights a week", "main_question": "Can you work 8 pm to 8 am, 6 nights a week?"}
     found = {"question": "Can you confirm six nights every week?", "reason": "Not clear."}
-    follow_up, dropped, replaced = chat_module._follow_up(model, found, rule, [(rule["main_question"], "12 hours ok")], 0, False)
-    assert follow_up[0] == found["question"] and not dropped and not replaced
-    assert chat_module.gives_away("Is that six nights?", "Works 6 nights", "Can you work 6 nights?", []) is None
+    chosen = follow_ups.choose(model, found, rule, [(rule["main_question"], "12 hours ok")], 0, False)
+    assert chosen.question == found["question"] and not chosen.action
+    assert follow_ups.gives_away("Is that six nights?", "Works 6 nights", "Can you work 6 nights?", []) is None
 
 
 def test_after_their_own_question_the_safe_follow_up_is_the_main_question(model):
-    from app import chat as chat_module
-
     rule = {"text": "Has two years of night work", "main_question": "What night work have you done?"}
     found = {"question": "Was it two years?", "reason": "Not clear."}
-    follow_up, _, replaced = chat_module._follow_up(model, found, rule, [("What night work have you done?", "Some. Is there a room?")], 0, True)
-    assert follow_up[0] == "What night work have you done?" and replaced
+    chosen = follow_ups.choose(model, found, rule, [("What night work have you done?", "Some. Is there a room?")], 0, True)
+    assert chosen.question == "What night work have you done?" and chosen.action == "follow-up replaced"
 
 
 def test_the_proof_of_an_answer_names_the_message_it_came_from(manager, visitor, model):
@@ -209,9 +200,7 @@ def test_a_cv_line_the_ai_made_up_is_never_shown(manager, visitor, model):
 
 
 def test_a_contradicted_line_shows_hidden_details_in_words(manager, visitor, model):
-    from app import chat as chat_module
-
     found = {"differs_from_cv": True, "cv_line": "Noor Store, [ADDRESS_1]. January 2024"}
-    result = chat_module._against_cv({"reason": "Other date."}, found, "Noor Store, [ADDRESS_1]. January 2024 to now",
+    result = answers._against_cv({"reason": "Other date."}, found, "Noor Store, [ADDRESS_1]. January 2024 to now",
                                      {"markers": {"[ADDRESS_1]": "Indore"}})
     assert result["reason"] == 'Other date. The CV says: "Noor Store, (address hidden). January 2024"'

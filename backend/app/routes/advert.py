@@ -7,9 +7,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from psycopg.types.json import Jsonb
 
-from app import advert, db, events, extract, fairness, rules
-from app.routes.candidates import add_cv
-from app.routes.manager import Manager
+from app import advert, candidates, db, events, extract, fairness, rules
+from app.routes.shared import Manager
 
 router = APIRouter(prefix="/api")
 
@@ -21,19 +20,6 @@ class Words(BaseModel):
 
 class Closed(BaseModel):
     closed: bool
-
-
-def current(connection, job_id):
-    """The approved advert and outreach message, or None."""
-    found = {row["kind"]: row for row in connection.execute(
-        """select distinct on (kind) kind, text, approved_by, terms from drafts
-           where job_id = %s and kind in ('advert', 'outreach') order by kind, id desc""", [job_id])}
-    if "advert" not in found:
-        return None
-    token = connection.execute("select apply_token from jobs where id = %s", [job_id]).fetchone()["apply_token"]
-    return {"advert": found["advert"]["text"], "outreach": found["outreach"]["text"],
-            "approved_by": found["advert"]["approved_by"], "rules_version": found["advert"]["terms"]["rules_version"],
-            "apply_path": f"/apply/{token}"}
 
 
 def _job_and_rules(request, job_id):
@@ -79,7 +65,7 @@ def approve(job_id: int, body: Words, name: Manager, request: Request):
         return refused
     with db.connect(state.database_url) as connection:
         connection.execute("select 1 from jobs where id = %s for update", [job_id])
-        now = current(connection, job_id)
+        now = advert.current(connection, job_id)
         if now and (now["advert"], now["outreach"], now["rules_version"]) == (body.advert, body.outreach, version["number"]):
             return {}  # already approved, as after a double click
         for kind, text in (("advert", body.advert), ("outreach", body.outreach)):
@@ -111,7 +97,7 @@ def _open_page(connection, token):
     job = connection.execute(
         "select id, title, closed_at is null and not archived as open from jobs where apply_token = %s",
         [token]).fetchone()
-    words = job and current(connection, job["id"])
+    words = job and advert.current(connection, job["id"])
     if not words:
         raise HTTPException(404, "This link does not work, or the job is not open yet. Ask the hiring team for a new link.")
     return job, words
@@ -155,7 +141,7 @@ def apply(token: str, name: Name, contact: Short, file: UploadFile, request: Req
         if _already_sent(connection, state.files_dir, job["id"], name, contact, data):
             return {}
         try:
-            added = add_cv(state, job["id"], "Applicant", file, applicant=(name, contact))
+            added = candidates.add(state, job["id"], "Applicant", file, applicant=(name, contact))
         except extract.Refused as error:
             raise HTTPException(422, str(error))
     state.wake.set()

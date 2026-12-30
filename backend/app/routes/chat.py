@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import AfterValidator, BaseModel, Field
 
-from app import chat, db
+from app import answers, chat, db, interviews
 from app.ai.client import ModelError
 
 router = APIRouter(prefix="/api/chat")
@@ -38,11 +38,12 @@ def _find(connection, token):
 def _state(request, token):
     with db.connect(request.app.state.database_url) as connection:
         interview = _find(connection, token)
-        said = chat.messages(connection, interview["id"])
+        said = interviews.messages(connection, interview["id"])
+    since_their_last = said[max((i for i, m in enumerate(said) if m["sender"] == "candidate"), default=0):]
     # Whether Scout has assessed the answers is not the candidate's business.
-    after = [m["text"] for m in said[max((i for i, m in enumerate(said) if m["sender"] == "candidate"), default=0):]]
     status = "finished" if interview["status"] == "assessed" else interview["status"]
-    return {"job_title": interview["title"], "status": status, "offer_person": chat.PERSON_NOTE in after, "questions": interview["questions"],
+    return {"job_title": interview["title"], "status": status, "questions": interview["questions"],
+            "offer_person": any(m["text"] == chat.PERSON_NOTE for m in since_their_last),
             # Follow-ups share a number with their main question.
             "question_number": len({m["rule_id"] for m in said if m["sender"] == "scout"}),
             "messages": [{"id": m["id"], "from": m["sender"], "text": m["text"]} for m in said]}
@@ -62,7 +63,7 @@ def _do(action):
 
 def _assess_if_finished(state, interview_id):
     try:
-        chat.assess(state.database_url, interview_id, state.model)
+        answers.assess(state.database_url, interview_id, state.model)
     except ModelError:
         pass  # the answers are saved; the manager can ask for them to be assessed again
 

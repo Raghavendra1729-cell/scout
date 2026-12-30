@@ -62,9 +62,10 @@ def code_check(text):
 
 
 # A candidate who cannot do something for one of these reasons may have a right to be met halfway.
-_PROTECTED = re.compile(r"(?i)\b(?:church|mosque|masjid|temple|gurdwara|synagogue|pray(?:er|ers|ing)?|namaz|sabbath|religio\w+|ramadan|ramzan"
-                        r"|pregnan\w+|maternity|paternity|breastfeed\w*|disab\w+|wheelchair|epilep\w+|diabet\w+|surgery|illness"
-                        r"|child ?care|my (?:kids?|child|children|son|daughter|baby))\b")
+_PROTECTED = re.compile(
+    r"(?i)\b(?:church|mosque|masjid|temple|gurdwara|synagogue|pray(?:er|ers|ing)?|namaz|sabbath|religio\w+|ramadan|ramzan"
+    r"|pregnan\w+|maternity|paternity|breastfeed\w*|disab\w+|wheelchair|epilep\w+|diabet\w+|surgery|illness"
+    r"|child ?care|my (?:kids?|child|children|son|daughter|baby))\b")
 
 
 def protected_reason(text):

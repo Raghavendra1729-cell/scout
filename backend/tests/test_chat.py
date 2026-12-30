@@ -2,7 +2,7 @@
 
 import datetime
 
-from app import chat as chat_module
+from app import mask
 from app.ai import prompts
 from test_batch import listing
 from test_decisions import decide
@@ -365,7 +365,7 @@ def test_age_and_gender_known_from_the_cv_are_hidden_in_answers_too():
     person = {"name": "Meera Nair", "markers": {"[BIRTH_1]": "29 years old", "[GENDER_1]": "a single mother",
                                                 "[NAME_1]": "Meera Kumari"}}
 
-    hidden, _ = chat_module.mask(person, "I am Kumari, a single mother, 29 years old.")
+    hidden, _ = mask.mask(person, "I am Kumari, a single mother, 29 years old.")
 
     assert "29" not in hidden and "mother" not in hidden and "Kumari" not in hidden
 

@@ -57,3 +57,16 @@ def _ask(model, title, rules, given):
     words = model.ask("advert", prompts.ADVERT, prompts.advert_text(title, rules, given),
                       prompts.ADVERT_SHAPE, prompts.advert_ok)
     return {key: words[key].strip().translate(prompts.WRITTEN) for key in ("advert", "outreach")}
+
+
+def current(connection, job_id):
+    """The approved advert and outreach message, or None."""
+    found = {row["kind"]: row for row in connection.execute(
+        """select distinct on (kind) kind, text, approved_by, terms from drafts
+           where job_id = %s and kind in ('advert', 'outreach') order by kind, id desc""", [job_id])}
+    if "advert" not in found:
+        return None
+    token = connection.execute("select apply_token from jobs where id = %s", [job_id]).fetchone()["apply_token"]
+    return {"advert": found["advert"]["text"], "outreach": found["outreach"]["text"],
+            "approved_by": found["advert"]["approved_by"], "rules_version": found["advert"]["terms"]["rules_version"],
+            "apply_path": f"/apply/{token}"}

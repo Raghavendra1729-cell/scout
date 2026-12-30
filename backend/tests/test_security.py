@@ -4,7 +4,7 @@ import threading
 
 import pytest
 
-from app import chat, extract, hide
+from app import answers, extract, hide, mask
 from files import lines, pdf, word
 from test_advert import send_application
 from test_applicant_privacy import BARE, applied
@@ -50,7 +50,7 @@ def test_an_instruction_warning_is_kept_when_results_are_reused_for_another_appl
 def test_a_kept_cv_line_is_hidden_again_before_it_goes_to_the_chat_ai():
     person = {"name": None, "applicant_name": "Priyanka Iyer", "applicant_contact": None, "markers": {}}
 
-    said = chat.hidden_cv(person, {"outcome": "met", "hidden_quote": "Priyanka Iyer ran the shop"})
+    said = answers.hidden_cv(person, {"outcome": "met", "hidden_quote": "Priyanka Iyer ran the shop"})
 
     assert "Priyanka" not in said["hidden_quote"]
 
@@ -59,7 +59,7 @@ def test_parts_of_the_typed_contact_are_hidden_on_their_own():
     person = {"name": None, "applicant_name": None, "applicant_contact": "insta @priyanka_i, telegram: pri99x",
               "markers": {}}
 
-    hidden, _ = chat.mask(person, "Message @priyanka_i or pri99x.")
+    hidden, _ = mask.mask(person, "Message @priyanka_i or pri99x.")
 
     assert "priyanka" not in hidden and "pri99x" not in hidden
 
@@ -108,7 +108,7 @@ def test_any_part_of_the_typed_contact_that_is_not_a_label_is_hidden():
     person = {"name": None, "applicant_name": None, "markers": {},
               "applicant_contact": "Telegram:priyankaiyer (skype=pri.iyer)"}
 
-    hidden, _ = chat.mask(person, "I am priyankaiyer, or pri.iyer. Reach me on telegram.")
+    hidden, _ = mask.mask(person, "I am priyankaiyer, or pri.iyer. Reach me on telegram.")
 
     assert "priyankaiyer" not in hidden and "pri.iyer" not in hidden
     assert "telegram" in hidden  # the name of a service is not personal
@@ -142,15 +142,15 @@ def person(contact=None, name=None):
 def test_ordinary_words_typed_as_a_contact_do_not_hide_evidence(contact):
     said = "Result: not met. I have never used one, so it is unclear. Yes or no?"
 
-    assert chat.mask(person(contact), said)[0] == said
+    assert mask.mask(person(contact), said)[0] == said
 
 
 def test_an_outcome_word_typed_as_a_name_is_not_hidden():
-    assert chat.mask(person(name="Not Met"), "The rule is not met.")[0] == "The rule is not met."
+    assert mask.mask(person(name="Not Met"), "The rule is not met.")[0] == "The rule is not met."
 
 
 def test_a_handle_after_a_service_name_is_still_hidden():
-    hidden, _ = chat.mask(person("Telegram:priyankaiyer"), "Ask priyankaiyer.")
+    hidden, _ = mask.mask(person("Telegram:priyankaiyer"), "Ask priyankaiyer.")
 
     assert "priyankaiyer" not in hidden
 
@@ -190,7 +190,7 @@ def test_what_an_applicant_types_cannot_change_rule_wording_or_outcomes_in_ask_w
 def test_a_contact_that_is_one_handle_is_hidden():
     person = {"name": None, "applicant_name": None, "applicant_contact": "priyankaiyer", "markers": {}}
 
-    assert "priyankaiyer" not in chat.mask(person, "Ask priyankaiyer.")[0]
+    assert "priyankaiyer" not in mask.mask(person, "Ask priyankaiyer.")[0]
 
 
 def test_an_outcome_word_typed_as_a_name_does_not_hide_it_in_the_cv(manager, visitor, model):
@@ -225,7 +225,7 @@ def test_punctuation_typed_as_a_name_does_not_break_ask_why(manager, visitor, mo
 def test_an_ordinary_word_inside_a_typed_name_stays_readable():
     person = {"name": None, "applicant_name": "Not Smith", "applicant_contact": None, "markers": {}}
 
-    hidden, _ = chat.mask(person, "Smith has not met it. Not Smith agreed.")
+    hidden, _ = mask.mask(person, "Smith has not met it. Not Smith agreed.")
 
     assert "has not met" in hidden and "Smith" not in hidden
 
@@ -240,11 +240,11 @@ def typed_person(name):
 def test_a_denial_typed_as_a_name_stays_readable(typed):
     said = "Not met. No, I do not have a licence."
 
-    assert chat.mask(typed_person(typed), said)[0] == said
+    assert mask.mask(typed_person(typed), said)[0] == said
 
 
 def test_punctuation_inside_a_name_is_not_hidden_on_its_own():
-    hidden, _ = chat.mask(typed_person("\u00a7\u00a7\u00a7 Smith"), "one \u00a7\u00a7\u00a7 two, said Smith")
+    hidden, _ = mask.mask(typed_person("\u00a7\u00a7\u00a7 Smith"), "one \u00a7\u00a7\u00a7 two, said Smith")
 
     assert "\u00a7\u00a7\u00a7 two" in hidden and "Smith" not in hidden
 

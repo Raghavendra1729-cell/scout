@@ -6,9 +6,8 @@ from fastapi import APIRouter, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from psycopg.types.json import Jsonb
 
-from app import db, events, rules, sample
-from app.routes.candidates import add_cv
-from app.routes.manager import Manager
+from app import candidates, db, events, rules, sample
+from app.routes.shared import Manager
 
 router = APIRouter(prefix="/api/sample")
 
@@ -37,7 +36,7 @@ def _make(state, actor, replace):
                    values (%s, %s, %s, %s, %s, now())""", [job_id, kind, text, Jsonb({"rules_version": 1}), actor])
     files = [(name, text.encode()) for name, text in sample.CVS.items()] + [(sample.SCAN, sample.SCAN_FILE.read_bytes())]
     for name, data in files:
-        add_cv(state, job_id, actor, UploadFile(io.BytesIO(data), filename=name))
+        candidates.add(state, job_id, actor, UploadFile(io.BytesIO(data), filename=name))
     state.wake.set()
     return job_id
 

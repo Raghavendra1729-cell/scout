@@ -4,10 +4,9 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app import db, events, letters
-from app.routes.manager import Manager
+from app.routes.shared import Manager
 
 router = APIRouter(prefix="/api")
-KINDS = {"yes": "offer", "no": "rejection"}
 
 
 class Terms(BaseModel):
@@ -21,23 +20,6 @@ class Text(BaseModel):
     text: str = Field(min_length=1, max_length=10_000)
 
 
-def latest(connection, candidate_id):
-    """The newest offer or rejection for a candidate, and whether the decision has since changed."""
-    letter = connection.execute(
-        """select id, kind, text, approved_by, approved_at, sent_by, sent_at from drafts
-           where candidate_id = %s and kind in ('offer', 'rejection') order by id desc limit 1""",
-        [candidate_id]).fetchone()
-    if letter:
-        letter["out_of_date"] = not letter["sent_by"] and letter["kind"] != KINDS.get(_choice(connection, candidate_id))
-    return letter
-
-
-def _choice(connection, candidate_id):
-    row = connection.execute(
-        "select choice from decisions where candidate_id = %s order by id desc limit 1", [candidate_id]).fetchone()
-    return row and row["choice"]
-
-
 @router.post("/candidates/{candidate_id}/letter", status_code=201)
 def draft(candidate_id: int, body: Terms, name: Manager, request: Request):
     with db.connect(request.app.state.database_url) as connection:
@@ -46,16 +28,16 @@ def draft(candidate_id: int, body: Terms, name: Manager, request: Request):
                where c.id = %s for update of c""", [candidate_id]).fetchone()
         if candidate is None:
             raise HTTPException(404, "This candidate does not exist. Go back to the home page.")
-        choice = _choice(connection, candidate_id)
+        choice = letters.choice(connection, candidate_id)
         if choice is None:
             raise HTTPException(409, "Decide yes or no before drafting a letter.")
 
         to = candidate["applicant_name"] or candidate["name"] or "candidate"
-        kind = KINDS[choice]
+        kind = letters.KINDS[choice]
         typed = {key: value.strip() for key, value in body.model_dump().items()}
         text = (letters.offer(candidate["title"], to, name, **typed) if kind == "offer"
                 else letters.rejection(candidate["title"], to, name))
-        before = latest(connection, candidate_id)
+        before = letters.latest(connection, candidate_id)
         if before and not before["sent_by"] and (before["kind"], before["text"]) == (kind, text):
             return {}  # the same draft is already there, as after a double click
         connection.execute(
@@ -72,7 +54,7 @@ def _open_letter(connection, letter_id):
         "select * from drafts where id = %s and kind in ('offer', 'rejection') for update", [letter_id]).fetchone()
     if letter is None:
         raise HTTPException(404, "This letter no longer exists. Reload the page.")
-    current = latest(connection, letter["candidate_id"])
+    current = letters.latest(connection, letter["candidate_id"])
     if current["id"] != letter_id or current["out_of_date"]:
         raise HTTPException(409, "The decision or the draft has changed. Draft the letter again.")
     if letter["sent_by"]:

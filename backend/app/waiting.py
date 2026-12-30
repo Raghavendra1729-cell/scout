@@ -1,9 +1,6 @@
 """What happens next for each person, and what is waiting for the manager. Worked out from the saved records each time."""
 
-from app import results as grouping, rules
-from app.routes.candidates import latest_screening
-from app.routes.letters import latest as latest_letter
-
+from app import candidates, letters, results as grouping, rules
 
 DONE = ("offer sent", "rejection sent")
 
@@ -39,7 +36,7 @@ def next_step(connection, candidate_id):
     decision = connection.execute(
         "select choice from decisions where candidate_id = %s order by id desc limit 1", [candidate_id]).fetchone()
     if decision:
-        letter = latest_letter(connection, candidate_id)
+        letter = letters.latest(connection, candidate_id)
         name = "offer" if decision["choice"] == "yes" else "rejection"
         # A sent offer is not "out of date", but after a change to no it is still the wrong letter.
         if letter is None or letter["out_of_date"] or letter["kind"] != name:
@@ -48,7 +45,7 @@ def next_step(connection, candidate_id):
             return f"{name} sent", False
         return (f"send the {name} and mark it as sent" if letter["approved_by"] else f"approve and send the {name}"), True
 
-    screening = latest_screening(connection, candidate_id)
+    screening = candidates.latest_screening(connection, candidate_id)
     if screening["status"] == "needs text":
         return "could not be read, paste its text", True
     if screening["status"] == "failed":

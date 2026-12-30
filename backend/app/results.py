@@ -89,6 +89,11 @@ def group(results):
     return {"group": name, "good_met": good.count("met"), "good_total": len(good)}
 
 
+def group_of(screening, results):
+    """The group, or none while the CV is not checked."""
+    return group(results) if screening["status"] == "done" else {"group": None, "good_met": 0, "good_total": 0}
+
+
 def points(results, to_ask):
     """(points now, points from the CV alone, points still open, all points). Only a rule that is met gives points."""
     now = sum(POINTS[r["kind"]] for r in results if r["outcome"] == "met")
@@ -162,10 +167,12 @@ def suggestion(results, to_ask, tricked=False, protected=False, never_asked=()):
         reasons.append(f"The CV and the chat disagree about: {named(disagree)}.")
     if differs := [r for r in must if r["differs"]]:
         reasons.append(f"Still met, but the chat gives different details from the CV: {named(differs)}.")
-    if still_open := [r for r in must if r["outcome"] == "unclear" and not r["conflict"]] + [r for r in to_ask if r["kind"] == "must"]:
+    unclear = [r for r in must if r["outcome"] == "unclear" and not r["conflict"]]
+    if still_open := unclear + [r for r in to_ask if r["kind"] == "must"]:
         reasons.append(f"Still not clear: {named(still_open)}.")
     if never_asked:
-        reasons.append(f"The rules changed after the chat, so this was not asked as it is written now: {named(never_asked)}. Invite them again.")
+        reasons.append("The rules changed after the chat, so this was not asked as it is written now: "
+                       f"{named(never_asked)}. Invite them again.")
     if reasons:
         return {"choice": "check", "why": " ".join(reasons)}
     return {"choice": "offer", "why": "Every must-have is met and nothing is left to check."}

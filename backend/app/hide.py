@@ -36,7 +36,8 @@ PRONOUN = re.compile(r"(?i)\b(?:he|she|him|his|her|hers|himself|herself)\b")
 SEPARATOR = re.compile(r"([|;,•·●\t]|(?<=\s)[-–—](?=\s))")
 _GENDER = r"(?P<gender>(?i:male|female)|M|F)"
 _AGE = r"(?P<age>(?:1[6-9]|[2-6]\d)\s*(?i:years?|yrs?)(?:\s+(?i:old))?)"
-PERSONAL_PIECE = re.compile(rf"\s*(?:{_GENDER}(?:\s+{_AGE.replace('age>', 'age1>')})?|{_AGE}(?:\s+{_GENDER.replace('gender>', 'gender2>')})?)\s*")
+PERSONAL_PIECE = re.compile(
+    rf"\s*(?:{_GENDER}(?:\s+{_AGE.replace('age>', 'age1>')})?|{_AGE}(?:\s+{_GENDER.replace('gender>', 'gender2>')})?)\s*")
 
 
 def _hide_in_contact_lines(text, marker):
@@ -86,71 +87,87 @@ def safe_to_hide(typed):
 
 def hide(text, found):
     """Returns the hidden text and {marker: original}. `found` holds what the AI spotted."""
-    markers, known, counts = {}, {}, {}
+    page = _Page(text)
+    page.replace(EMAIL, "EMAIL")
+    page.replace(LINK, "LINK")
+    page.replace(PHONE, "PHONE", when=_is_phone)
+    # What the AI found, longest first.
+    for kind, key, longest in FOUND_BY_AI:
+        for value in sorted(map(str.strip, found.get(key, [])), key=len, reverse=True):
+            if _worth_hiding(kind, value, longest):
+                page.replace(re.compile("(?i)" + _spaced(value)), kind)
+    for pattern in _single_names(found.get("names", [])):
+        page.replace(pattern, "NAME")
+    for kind, pattern in LABELLED.items():
+        page.replace(pattern, kind)
+    page.replace(AGE_IN_A_SENTENCE, "BIRTH")
+    page.replace(GENDER_ON_ITS_OWN, "GENDER")
+    page.replace(TITLE, "TITLE")
+    page.replace(PRONOUN, "PRONOUN")
+    page.text = _hide_in_contact_lines(page.text, page.marker)
+    return page.text, page.markers
 
-    def marker(kind, value):
-        if (kind, value) not in known:
-            counts[kind] = counts.get(kind, 0) + 1
-            known[kind, value] = f"[{kind}_{counts[kind]}]"
-            markers[known[kind, value]] = value
-        return known[kind, value]
 
-    def replace(pattern, kind, when=None):
-        nonlocal text
+# (kind of marker, key in the AI's answer, longest value). Longer "finds" are ignored: they would remove real evidence.
+FOUND_BY_AI = [("ADDRESS", "addresses", 200), ("NAME", "names", 80), ("BIRTH", "birth_or_age", 60), ("GENDER", "gender", 60)]
+
+
+class _Page:
+    """The text while it is being hidden, and the markers used so far. The same value always gets the same marker."""
+
+    def __init__(self, text):
+        self.text, self.markers = text, {}
+        self._known, self._counts = {}, {}
+
+    def marker(self, kind, value):
+        if (kind, value) not in self._known:
+            self._counts[kind] = self._counts.get(kind, 0) + 1
+            self._known[kind, value] = f"[{kind}_{self._counts[kind]}]"
+            self.markers[self._known[kind, value]] = value
+        return self._known[kind, value]
+
+    def replace(self, pattern, kind, when=None):
+        """Hides every match, or only its part called "value" if the pattern has one."""
 
         def swap(match):
             whole = match.group(0)
             if when and not when(whole):
                 return whole
             if "value" not in match.re.groupindex:
-                return marker(kind, whole)
+                return self.marker(kind, whole)
             start, end = match.start("value") - match.start(), match.end("value") - match.start()
-            # Part of the value may be hidden already. Hide whatever is still readable around those markers.
-            pieces = MARKER.split(whole[start:end])
-            for i in range(0, len(pieces), 2):  # the even pieces are the text between markers
-                plain = pieces[i].strip(" ,.-")
-                if plain and any(char.isalnum() for char in plain):
-                    pieces[i] = pieces[i].replace(plain, marker(kind, plain))
-            return whole[:start] + "".join(pieces) + whole[end:]
+            return whole[:start] + self._around_markers(whole[start:end], kind) + whole[end:]
 
-        text = pattern.sub(swap, text)
+        self.text = pattern.sub(swap, self.text)
 
-    replace(EMAIL, "EMAIL")
-    replace(LINK, "LINK")
-    replace(PHONE, "PHONE", when=_is_phone)
+    def _around_markers(self, value, kind):
+        """Part of the value may be hidden already. Hides whatever is still readable around those markers."""
+        pieces = MARKER.split(value)
+        for i in range(0, len(pieces), 2):  # the even pieces are the text between markers
+            plain = pieces[i].strip(" ,.-")
+            if any(char.isalnum() for char in plain):
+                pieces[i] = pieces[i].replace(plain, self.marker(kind, plain))
+        return "".join(pieces)
 
-    # What the AI found, longest first. Very long "finds" are ignored: they would remove real evidence.
-    for kind, key, longest in [("ADDRESS", "addresses", 200), ("NAME", "names", 80),
-                               ("BIRTH", "birth_or_age", 60), ("GENDER", "gender", 60)]:
-        for value in sorted(found.get(key, []), key=len, reverse=True):
-            value = value.strip()
-            if len(value) < 3 or len(value) > longest or (value.isdigit() and len(value) < 4):
-                continue
-            if kind == "GENDER" and value.lower() in ("male", "female"):
-                continue  # "female ward" is work; the labelled and on-its-own patterns handle these
-            if kind == "NAME" and DENIALS & set(re.findall(r"\w+", value.lower())):
-                continue  # not hidden as a phrase, or "No, I do not" typed as a name would erase a denial
-            replace(re.compile("(?i)" + _spaced(value)), kind)
 
-    # First name and surname on their own. Only capitalised, so that "will" or "may" in a sentence stays.
-    for name in found.get("names", []):
-        if len(name) <= 80:
-            for part in name.split():
-                word = part.strip(".,").lower()
-                if len(part.strip(".")) >= 3 and word not in KEPT_WORDS and any(char.isalnum() for char in word):
-                    forms = {part.capitalize(), part.upper()}
-                    if part[0].isupper():
-                        forms.add(part)  # as written, for "McDonald" or "Min-Jung"
-                    replace(re.compile("|".join(_spaced(f) for f in forms)), "NAME")
+def _worth_hiding(kind, value, longest):
+    if len(value) < 3 or len(value) > longest or (value.isdigit() and len(value) < 4):
+        return False
+    if kind == "GENDER" and value.lower() in ("male", "female"):
+        return False  # "female ward" is work; the labelled and on-its-own patterns handle these
+    # Not as a phrase, or "No, I do not" typed as a name would erase a denial.
+    return not (kind == "NAME" and DENIALS & set(re.findall(r"\w+", value.lower())))
 
-    for kind, pattern in LABELLED.items():
-        replace(pattern, kind)
-    replace(AGE_IN_A_SENTENCE, "BIRTH")
-    replace(GENDER_ON_ITS_OWN, "GENDER")
-    replace(TITLE, "TITLE")
-    replace(PRONOUN, "PRONOUN")
-    text = _hide_in_contact_lines(text, marker)
-    return text, markers
+
+def _single_names(names):
+    """A pattern for each first name and surname on its own. Only capitalised, so that "will" or "may" in a sentence stays."""
+    for part in (part for name in names if len(name) <= 80 for part in name.split()):
+        word = part.strip(".,").lower()
+        if len(part.strip(".")) >= 3 and word not in KEPT_WORDS and any(char.isalnum() for char in word):
+            forms = {part.capitalize(), part.upper()}
+            if part[0].isupper():
+                forms.add(part)  # as written, for "McDonald" or "Min-Jung"
+            yield re.compile("|".join(_spaced(form) for form in forms))
 
 
 def restore(text, markers):
@@ -166,7 +183,8 @@ def readable(text, markers):
 
 def in_words(text):
     """"[ADDRESS_1]" as "(address hidden)", for a line of plain text."""
-    return text and re.sub(r"\[([A-Z]+)_\d+\]", lambda match: f"({'age' if match[1] == 'BIRTH' else match[1].lower()} hidden)", text)
+    names = {"BIRTH": "age"}
+    return text and re.sub(r"\[([A-Z]+)_\d+\]", lambda match: f"({names.get(match[1], match[1].lower())} hidden)", text)
 
 
 _NEUTRAL = {"he": "the candidate", "she": "the candidate", "him": "them", "his": "their", "hers": "theirs",
