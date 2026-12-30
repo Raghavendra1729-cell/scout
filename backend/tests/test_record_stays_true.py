@@ -173,11 +173,13 @@ def test_wanting_a_person_on_the_last_question_never_ends_in_a_judgement(manager
     for text in ANSWERS[:2]:
         answer(visitor, chat, text)
     model.wants_person = True  # and they did answer as well
-    for _ in range(4):
+    for _ in range(2):
         state = answer(visitor, chat, "Yes, but I want to talk to a person.")
         assert state["status"] == "started" and state["offer_person"]
-
-    visitor.post(f"{chat}/person")
+    calls = len(model.calls)
+    answer(visitor, chat, "A person, please.")  # the third time it is taken as their choice, so no loop
+    visitor.get(chat)
+    assert len(model.calls) == calls + 1
 
     after = detail(manager, seen["id"])
     assert after["chat"]["status"] == "wants person" and after["suggestion"] is None
@@ -196,10 +198,20 @@ def test_a_date_that_contradicts_an_unclear_cv_is_check_first(manager, visitor, 
     assert after["suggestion"]["choice"] == "check"
 
 
-def test_a_cv_line_the_ai_made_up_is_not_a_contradiction(manager, visitor, model):
+def test_a_cv_line_the_ai_made_up_is_never_shown(manager, visitor, model):
     seen, chat = interviewed(manager, model)
     model.differs, model.cv_lines = {"R2"}, {"R2": "Worked at a company that is not on the CV"}
     finish(visitor, model, chat, ANSWERS, GOOD)
 
     result = detail(manager, seen["id"])["results"][1]
-    assert not result["differs"] and "not on the CV" not in result["chat"]["reason"]
+    assert "not on the CV" not in result["chat"]["reason"] and "Compare them yourself" in result["chat"]["reason"]
+    assert result["differs"]  # a person looks, rather than nobody
+
+
+def test_a_contradicted_line_shows_hidden_details_in_words(manager, visitor, model):
+    from app import chat as chat_module
+
+    found = {"differs_from_cv": True, "cv_line": "Noor Store, [ADDRESS_1]. January 2024"}
+    result = chat_module._against_cv({"reason": "Other date."}, found, "Noor Store, [ADDRESS_1]. January 2024 to now",
+                                     {"markers": {"[ADDRESS_1]": "Indore"}})
+    assert result["reason"] == 'Other date. The CV says: "Noor Store, (address hidden). January 2024"'

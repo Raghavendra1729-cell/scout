@@ -18,7 +18,7 @@ SAFE = ("Can you tell me a bit more about that?", "Is there an example you can g
 NOTE = "I can only ask the questions here. Your question is saved for the hiring team to answer."
 PERSON_NOTE = ("You can have a person instead of me. Press \"Yes, ask for a person\" and I will close this chat, "
                "or press \"Keep chatting\" and answer the question.")
-MAX_REPEATS = 2  # how often one question is asked again because the reply was only a question
+MAX_REPEATS = 2  # how often one question is asked again because the reply was only a question, and a person is offered in words
 
 _NUMBER = re.compile(
     r"\d+|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|fifty|hundred|dozen)\b"
@@ -157,8 +157,12 @@ def advance(database_url, interview_id, model):
         if interview["status"] != "started" or messages(connection, interview_id)[-1]["id"] != said[-1]["id"]:
             return  # another request got there first
         if person:
-            _ask(connection, interview_id, rule_id, PERSON_NOTE)
             _event(connection, interview, "asked about a person", why=reply[:500])
+            if sum(m["text"] == PERSON_NOTE for m in said) >= MAX_REPEATS:  # they said it often enough
+                connection.execute("update interviews set status = 'wants person' where id = %s", [interview_id])
+                _event(connection, interview, "asked for a person")
+                return
+            _ask(connection, interview_id, rule_id, PERSON_NOTE)
         elif repeat or also_asked:
             _ask(connection, interview_id, rule_id, NOTE)
         if only_a_question or also_asked:
@@ -297,8 +301,8 @@ def assess(database_url, interview_id, model):
     found = model.ask("judge chat", prompts.JUDGE, prompts.judge_text(datetime.date.today().isoformat(), shown, cv_text),
                       prompts.JUDGE_SHAPE, prompts.judge_ok(len(items)))
     by_id = {result["rule_id"]: result for result in found["results"]}
-    results = [_against_cv(_verify(by_id[f"R{number}"], interview, item), by_id[f"R{number}"], cv, cv_text, interview)
-               | {"rule_id": rule["id"]} for number, (rule, cv, item) in enumerate(items, 1)]
+    results = [_against_cv(_verify(by_id[f"R{number}"], interview, item), by_id[f"R{number}"], cv_text, interview)
+               | {"rule_id": rule["id"]} for number, (rule, _, item) in enumerate(items, 1)]
 
     with db.connect(database_url) as connection:
         interview = _lock(connection, interview_id)
@@ -321,14 +325,14 @@ def assess(database_url, interview_id, model):
     return True
 
 
-def _against_cv(result, found, cv, cv_text, interview):
+def _against_cv(result, found, cv_text, interview):
     """Whether the answer contradicts the CV. The AI must copy the CV line, and code checks that the line is there."""
-    line = found["cv_line"].translate(prompts.WRITTEN).strip()
-    line = found["differs_from_cv"] and line and quotes.find(line, cv_text)
-    if line:
-        result["reason"] += f' The CV says: "{hide.readable(line, interview["markers"])}"'
-    judged = bool(cv) and cv["outcome"] != "unclear"
-    return result | {"differs": found["differs_from_cv"] and bool(line or judged)}
+    if found["differs_from_cv"]:
+        line = found["cv_line"].translate(prompts.WRITTEN).strip()
+        line = line and quotes.find(line, cv_text.translate(prompts.WRITTEN))
+        result["reason"] += (f' The CV says: "{hide.in_words(hide.readable(line, interview["markers"]))}"' if line
+                             else " This may differ from the CV, but Scout could not point to the line. Compare them yourself.")
+    return result | {"differs": found["differs_from_cv"]}
 
 
 def _verify(found, interview, item):
